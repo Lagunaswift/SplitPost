@@ -1,0 +1,122 @@
+import { Project, Pillar, DEFAULT_BANNED_PHRASES } from "./types";
+
+export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string): string {
+  const v = project.voice;
+
+  let prompt = `You produce social media content for ${project.name} — ${project.description}.`;
+
+  if (project.websiteUrl) prompt += ` Website: ${project.websiteUrl}.`;
+
+  // Tone
+  prompt += `\n\nVOICE: ${v.toneDescription}`;
+  if (v.authorityModel) prompt += ` Voice model: ${v.authorityModel}.`;
+  prompt += ` Formality: ${v.formality}. Write in ${v.person} person.`;
+
+  // Absolute rules
+  prompt += `\n\nABSOLUTE WRITING RULES:`;
+
+  // Sentence pattern bans
+  if (v.sentencePatternsBanned.length > 0) {
+    prompt += `\n- NEVER use the following sentence structures. This is the most important rule:`;
+    v.sentencePatternsBanned.forEach((p) => {
+      prompt += `\n  BAD: "${p.badExample}"`;
+      prompt += `\n  GOOD: "${p.goodExample}"`;
+      prompt += `\n  (${p.description})`;
+    });
+  }
+
+  // Contractions
+  prompt += v.contractions
+    ? `\n- USE contractions (conversational tone).`
+    : `\n- No contractions (use "do not" not "don't", "is not" not "isn't", etc).`;
+
+  // Formatting rules
+  if (v.emojiUse === "never") prompt += `\n- No emojis.`;
+  if (!v.boldEmphasis) prompt += `\n- No bold emphasis on keywords in body text.`;
+  if (v.exclamationMarks === "never") prompt += `\n- No exclamation marks.`;
+  if (v.hashtagStyle === "none") prompt += `\n- No hashtags in body text.`;
+  if (!v.sentenceStyle.usesLists) prompt += `\n- No bullet points or numbered lists in body text.`;
+  prompt += `\n- No em dashes. Use commas or periods.`;
+
+  // Vocabulary — merge user bans with default bans
+  const allBanned = [...new Set([...v.vocabularyBanned, ...DEFAULT_BANNED_PHRASES])];
+  if (allBanned.length > 0) {
+    prompt += `\n- BANNED WORDS/PHRASES: ${allBanned.join(", ")}.`;
+  }
+  if (v.vocabularyPreferred.length > 0) {
+    prompt += `\n- PREFERRED VOCABULARY: ${v.vocabularyPreferred.join(", ")}.`;
+  }
+
+  // Unique constraints
+  v.uniqueConstraints.forEach((c) => {
+    prompt += `\n- ${c}`;
+  });
+
+  // Proof and CTA
+  if (v.proofFormat) prompt += `\n\nPROOF FORMAT: ${v.proofFormat}`;
+  if (v.ctaStyle) prompt += `\nCTA STYLE: ${v.ctaStyle}`;
+
+  // Structural variety rules
+  prompt += `\n\nSTRUCTURAL VARIETY RULES:`;
+  prompt += `\n- Never start consecutive paragraphs or slides with the same word or grammatical structure.`;
+  prompt += `\n- Vary post structure. Not every post needs the same arc.`;
+  prompt += `\n- Omit sections that add nothing. Produce shorter output rather than padding.`;
+  prompt += `\n- Vary CTA phrasing across generations.`;
+  prompt += `\n- No AI signposting or filler.`;
+  prompt += `\n- The caption/body and any hashtags are separate registers. Do not let hashtag energy bleed into the main copy.`;
+
+  // Platform rules
+  const platformConfig = project.platforms.find((p) => p.platformId === platformId);
+  if (platformConfig?.voiceNotes) {
+    prompt += `\n\nPLATFORM RULES:\n- ${platformConfig.platformId}: ${platformConfig.voiceNotes}`;
+  }
+
+  // Pillar context
+  prompt += `\n\nCONTENT PILLAR: "${pillar.label}" — ${pillar.hint}. Ensure all output aligns with this pillar.`;
+
+  return prompt;
+}
+
+export function assembleValidationPrompt(project: Project): string {
+  const v = project.voice;
+
+  let prompt = `You are a copy editor. Your job is to find and fix writing rule violations. Check for ALL of the following:\n\n`;
+
+  // 1. Sentence pattern checks
+  if (v.sentencePatternsBanned.length > 0) {
+    prompt += `1. BANNED SENTENCE PATTERNS (catch and rewrite all of these):\n`;
+    v.sentencePatternsBanned.forEach((p) => {
+      prompt += `BAD: "${p.badExample}" → Rewrite as direct assertion\n`;
+      prompt += `GOOD: "${p.goodExample}"\n`;
+    });
+  }
+
+  // 2. Formatting violations
+  prompt += `\n2. FORMATTING VIOLATIONS:\n`;
+  if (!v.contractions) {
+    prompt += `- CONTRACTIONS: Expand all contractions to full form (don't → do not, isn't → is not, etc).\n`;
+  }
+  prompt += `- EM DASHES (—): Replace with commas or periods.\n`;
+
+  const allBanned = [...new Set([...v.vocabularyBanned, ...DEFAULT_BANNED_PHRASES])];
+  if (allBanned.length > 0) {
+    prompt += `- BANNED WORDS: If any of these appear, rewrite the sentence without them: ${allBanned.join(", ")}\n`;
+  }
+
+  // 3. AI signposting
+  prompt += `\n3. AI SIGNPOSTING AND FILLER PHRASES:\n`;
+  prompt += `Flag and rewrite any of these: ${DEFAULT_BANNED_PHRASES.join(", ")}. Rewrite as direct statements or remove entirely.\n`;
+
+  // 4. Structural repetition
+  prompt += `\n4. STRUCTURAL REPETITION:\n`;
+  prompt += `- If 3+ consecutive paragraphs or slides start with the same word or structure, rewrite the openings.\n`;
+  prompt += `- If any sentence reads as pure transition ("Now let us look at...", "Moving on to..."), remove or rewrite it.\n`;
+
+  // 5. Register bleed
+  prompt += `\n5. REGISTER BLEED:\n`;
+  prompt += `- If the last sentence before hashtags shifts tone, rewrite to match the surrounding tone.\n`;
+
+  prompt += `\nIf you find NO violations, return the text EXACTLY as provided. Do not add commentary. Return ONLY the corrected text in the exact same format.`;
+
+  return prompt;
+}
