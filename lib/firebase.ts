@@ -33,17 +33,3 @@ export function getDbInstance(): Firestore {
   return _db;
 }
 
-// Lazy proxy so imports work without triggering init at module-load time
-/* eslint-disable @typescript-eslint/no-explicit-any */
-export const auth: Auth = new Proxy({} as any, {
-  get(_, prop) {
-    return (getAuthInstance() as any)[prop];
-  },
-});
-
-export const db: Firestore = new Proxy({} as any, {
-  get(_, prop) {
-    return (getDbInstance() as any)[prop];
-  },
-});
-/* eslint-enable @typescript-eslint/no-explicit-any */

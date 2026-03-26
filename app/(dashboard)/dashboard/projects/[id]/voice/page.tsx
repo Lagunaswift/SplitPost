@@ -75,16 +75,16 @@ export default function VoiceEditorPage(props: { params: Promise<{ id: string }>
   return (
     <div className="mx-auto max-w-2xl">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Voice Profile — {project.name}</h1>
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Voice Profile — {project.name}</h1>
         <Link
           href={`/dashboard/projects/${project.id}`}
-          className="text-sm text-indigo-600 hover:text-indigo-500"
+          className="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300"
         >
           Back to project
         </Link>
       </div>
 
-      <div className="mt-6 space-y-6 rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-200">
+      <div className="mt-6 space-y-6 rounded-xl bg-[#F8F8FF] dark:bg-gray-900 p-6 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700">
         <Section title="Tone & Style">
           <Field label="Tone description">
             <textarea value={voice.toneDescription} onChange={(e) => updateVoice({ toneDescription: e.target.value })} rows={2} className="input" />
@@ -148,18 +148,18 @@ export default function VoiceEditorPage(props: { params: Promise<{ id: string }>
 
         <Section title="Sentence Patterns Banned">
           {voice.sentencePatternsBanned.map((p, i) => (
-            <div key={i} className="rounded border border-gray-200 bg-gray-50 p-3 text-sm">
+            <div key={i} className="rounded border border-gray-200 dark:border-gray-700 bg-[#F0F0F8] dark:bg-gray-800 p-3 text-sm">
               <p className="font-medium">{p.description}</p>
               <p className="text-red-600">BAD: {p.badExample}</p>
               <p className="text-green-600">GOOD: {p.goodExample}</p>
               <button onClick={() => removePattern(i)} className="mt-1 text-xs text-red-500">Remove</button>
             </div>
           ))}
-          <div className="space-y-2 rounded border border-gray-200 p-3">
+          <div className="space-y-2 rounded border border-gray-200 dark:border-gray-700 p-3">
             <input value={newPattern.description} onChange={(e) => setNewPattern({ ...newPattern, description: e.target.value })} placeholder="Pattern description" className="input" />
             <input value={newPattern.badExample} onChange={(e) => setNewPattern({ ...newPattern, badExample: e.target.value })} placeholder="BAD example" className="input" />
             <input value={newPattern.goodExample} onChange={(e) => setNewPattern({ ...newPattern, goodExample: e.target.value })} placeholder="GOOD example" className="input" />
-            <button onClick={addPattern} className="text-sm font-medium text-indigo-600">+ Add pattern</button>
+            <button onClick={addPattern} className="text-sm font-medium text-indigo-600 dark:text-indigo-400">+ Add pattern</button>
           </div>
         </Section>
 
@@ -193,7 +193,7 @@ export default function VoiceEditorPage(props: { params: Promise<{ id: string }>
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-3">
-      <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wider">{title}</h2>
+      <h2 className="text-sm font-semibold text-slate-800 dark:text-white uppercase tracking-wider">{title}</h2>
       {children}
     </div>
   );
@@ -202,7 +202,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{label}</label>
       {children}
     </div>
   );

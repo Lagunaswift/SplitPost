@@ -1,22 +1,32 @@
 export function getPlatformInstructions(platformId: string): string {
   switch (platformId) {
     case "instagram":
-      return `OUTPUT FORMAT — INSTAGRAM CAROUSEL:
+      return `OUTPUT FORMAT — INSTAGRAM CAROUSEL (5-6 slides MAXIMUM. Never exceed 6.):
+
+CRITICAL SLIDE RULES — READ CAREFULLY:
+- Each slide must be ONE sentence, maximum 25 words. This is a hard limit. Count the words.
+- If a point needs more than 25 words, split it into two slides.
+- Example of correct slide length: "Heavy squats train your core to resist movement." (10 words) — that is one slide.
+- Example of WRONG slide length: "Heavy squats train your core to resist movement under load, which is important for stability, but they leave dynamic rotational movement patterns completely untrained." — that is a paragraph, NOT a slide. Split it.
+- Slides are scannable headlines. A reader absorbs each in 2 seconds.
+- The CAPTION carries depth, explanation, storytelling. The slides carry the compressed scannable version. They are NOT the same text.
+- Do NOT put explanations, evidence, or multiple sentences on a single slide.
+
 Return exactly this structure:
 [SLIDE 1]
-(Hook slide — one punchy sentence or question)
+(Hook — one punchy sentence or question, max 25 words)
 [SLIDE 2]
-(First key point — short paragraph, 2-3 sentences max)
+(First key point — one sentence, max 25 words)
 [SLIDE 3]
-(Second key point)
+(Second key point — one sentence, max 25 words)
 [SLIDE 4]
-(Third key point or supporting evidence)
+(Third key point — one sentence, max 25 words)
 [SLIDE 5]
-(CTA or summary slide — one sentence)
+(CTA or takeaway — one sentence, max 25 words)
 [CAPTION]
-(Instagram caption — conversational, under 2200 characters)
+(Instagram caption — this is where all the depth, context, and nuance goes. Conversational, under 2200 characters)
 [HASHTAGS]
-(Relevant hashtags, separated by spaces)`;
+(Relevant hashtags, separated by spaces — double-check spelling of every word in every hashtag)`;
 
     case "linkedin":
       return `OUTPUT FORMAT — LINKEDIN:

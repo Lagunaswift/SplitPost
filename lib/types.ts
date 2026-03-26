@@ -92,9 +92,9 @@ export interface Generation {
 }
 
 export const PLAN_LIMITS = {
-  free: { projects: 1, pillars: 3, platforms: 3, generations: 10 },
-  pro: { projects: 5, pillars: 999, platforms: 999, generations: 100 },
-  agency: { projects: 20, pillars: 999, platforms: 999, generations: 300 },
+  free: { projects: 1, pillars: 3, platforms: 3, generations: 10, masterContentChars: 5000 },
+  pro: { projects: 5, pillars: 999, platforms: 999, generations: 100, masterContentChars: 15000 },
+  agency: { projects: 20, pillars: 999, platforms: 999, generations: 300, masterContentChars: 25000 },
 } as const;
 
 export const DEFAULT_BANNED_PHRASES = [

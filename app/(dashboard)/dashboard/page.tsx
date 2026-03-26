@@ -38,8 +38,8 @@ export default function DashboardPage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Projects</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Projects</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {user.generationsUsed}/{limit.generations} generations used this period
           </p>
         </div>
@@ -60,7 +60,7 @@ export default function DashboardPage() {
               New Project
             </Link>
           ) : (
-            <span className="rounded-lg bg-gray-100 px-4 py-2 text-sm text-gray-500">
+            <span className="rounded-lg bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm text-gray-500 dark:text-gray-400">
               Project limit reached ({limit.projects})
             </span>
           )}
@@ -73,7 +73,7 @@ export default function DashboardPage() {
         </div>
       ) : projects.length === 0 ? (
         <div className="mt-12 text-center">
-          <p className="text-gray-500">No projects yet. Create your first one to get started.</p>
+          <p className="text-gray-500 dark:text-gray-400">No projects yet. Create your first one to get started.</p>
           <Link
             href="/dashboard/projects/new"
             className="mt-4 inline-block rounded-lg bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-500"
@@ -87,29 +87,29 @@ export default function DashboardPage() {
             <Link
               key={project.id}
               href={`/dashboard/projects/${project.id}`}
-              className="group rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-200 transition hover:shadow-md"
+              className="group rounded-xl bg-[#F8F8FF] dark:bg-gray-900 p-6 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 transition hover:shadow-md"
             >
               <div className="flex items-center gap-3">
                 <div
                   className="h-4 w-4 rounded-full"
                   style={{ backgroundColor: project.color || "#6366f1" }}
                 />
-                <h2 className="text-lg font-semibold text-gray-900 group-hover:text-indigo-600">
+                <h2 className="text-lg font-semibold text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
                   {project.name}
                 </h2>
               </div>
-              <p className="mt-2 text-sm text-gray-500 line-clamp-2">{project.description}</p>
+              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">{project.description}</p>
               <div className="mt-4 flex gap-2">
                 {project.platforms.map((p) => (
                   <span
                     key={p.platformId}
-                    className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600 capitalize"
+                    className="rounded bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs text-gray-600 dark:text-gray-400 capitalize"
                   >
                     {p.platformId}
                   </span>
                 ))}
               </div>
-              <p className="mt-3 text-xs text-gray-400">
+              <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
                 {project.pillars.length} pillar{project.pillars.length !== 1 ? "s" : ""}
               </p>
             </Link>

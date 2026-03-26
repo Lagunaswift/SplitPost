@@ -11,22 +11,26 @@ import {
   orderBy,
   Timestamp,
 } from "firebase/firestore";
-import { db } from "./firebase";
-import { User, Project, Generation } from "./types";
+import { getDbInstance } from "./firebase";
+import { User, Project, Generation, PLAN_LIMITS } from "./types";
+
+function db() {
+  return getDbInstance();
+}
 
 // ── Users ──
 
 export async function getUser(uid: string): Promise<User | null> {
-  const snap = await getDoc(doc(db, "users", uid));
+  const snap = await getDoc(doc(db(), "users", uid));
   return snap.exists() ? (snap.data() as User) : null;
 }
 
 export async function createUser(uid: string, data: Partial<User>): Promise<void> {
-  await setDoc(doc(db, "users", uid), {
+  await setDoc(doc(db(),"users", uid), {
     id: uid,
     email: data.email ?? "",
     name: data.name ?? "",
-    plan: "free",
+    plan: process.env.NODE_ENV === "development" ? "agency" : "free",
     generationsUsed: 0,
     billingPeriodStart: new Date().toISOString(),
     createdAt: new Date().toISOString(),
@@ -35,43 +39,61 @@ export async function createUser(uid: string, data: Partial<User>): Promise<void
 }
 
 export async function updateUser(uid: string, data: Partial<User>): Promise<void> {
-  await updateDoc(doc(db, "users", uid), data);
+  await updateDoc(doc(db(),"users", uid), data);
 }
 
 // ── Projects ──
 
 export async function getProjects(userId: string): Promise<Project[]> {
-  const q = query(collection(db, "projects"), where("userId", "==", userId), orderBy("createdAt", "desc"));
+  const q = query(collection(db(),"projects"), where("userId", "==", userId), orderBy("createdAt", "desc"));
   const snap = await getDocs(q);
   return snap.docs.map((d) => d.data() as Project);
 }
 
 export async function getProject(projectId: string): Promise<Project | null> {
-  const snap = await getDoc(doc(db, "projects", projectId));
+  const snap = await getDoc(doc(db(),"projects", projectId));
   return snap.exists() ? (snap.data() as Project) : null;
 }
 
-export async function createProject(project: Project): Promise<void> {
-  await setDoc(doc(db, "projects", project.id), project);
+export async function validateProjectLimits(userId: string): Promise<string | null> {
+  const user = await getUser(userId);
+  if (!user) return "User not found";
+  const limits = PLAN_LIMITS[user.plan];
+
+  const projects = await getProjects(userId);
+  if (projects.length >= limits.projects) {
+    return `Project limit reached (${limits.projects} on ${user.plan} plan). Upgrade for more.`;
+  }
+
+  return null;
+}
+
+export async function createProject(project: Project): Promise<string | null> {
+  // Server-side project count enforcement
+  const error = await validateProjectLimits(project.userId);
+  if (error) return error;
+
+  await setDoc(doc(db(),"projects", project.id), project);
+  return null;
 }
 
 export async function updateProject(projectId: string, data: Partial<Project>): Promise<void> {
-  await updateDoc(doc(db, "projects", projectId), data as Record<string, unknown>);
+  await updateDoc(doc(db(),"projects", projectId), data as Record<string, unknown>);
 }
 
 export async function deleteProject(projectId: string): Promise<void> {
-  await deleteDoc(doc(db, "projects", projectId));
+  await deleteDoc(doc(db(),"projects", projectId));
 }
 
 // ── Generations ──
 
 export async function createGeneration(generation: Generation): Promise<void> {
-  await setDoc(doc(db, "generations", generation.id), generation);
+  await setDoc(doc(db(),"generations", generation.id), generation);
 }
 
 export async function getGenerations(userId: string, projectId: string): Promise<Generation[]> {
   const q = query(
-    collection(db, "generations"),
+    collection(db(),"generations"),
     where("userId", "==", userId),
     where("projectId", "==", projectId),
     orderBy("createdAt", "desc")

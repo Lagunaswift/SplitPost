@@ -23,6 +23,7 @@ export default function NewProjectPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   // Step 1: Basics
   const [name, setName] = useState("");
@@ -70,6 +71,9 @@ export default function NewProjectPage() {
   const handleSave = async () => {
     if (!user) return;
     setSaving(true);
+    setSaveError("");
+
+    const filteredPillars = pillars.filter((p) => p.label.trim());
 
     const project: Project = {
       id: uuid(),
@@ -86,11 +90,16 @@ export default function NewProjectPage() {
         uniqueConstraints: constraintInput.split("\n").map((s) => s.trim()).filter(Boolean),
         sentencePatternsBanned: patterns,
       },
-      pillars: pillars.filter((p) => p.label.trim()),
+      pillars: filteredPillars,
       platforms: selectedPlatforms,
     };
 
-    await createProject(project);
+    const createError = await createProject(project);
+    if (createError) {
+      setSaveError(createError);
+      setSaving(false);
+      return;
+    }
     router.push(`/dashboard/projects/${project.id}`);
   };
 
@@ -98,7 +107,7 @@ export default function NewProjectPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900">Create Project</h1>
+      <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Create Project</h1>
 
       {/* Step indicator */}
       <div className="mt-6 flex gap-2">
@@ -110,8 +119,8 @@ export default function NewProjectPage() {
               i === step
                 ? "bg-indigo-600 text-white"
                 : i < step
-                ? "bg-indigo-100 text-indigo-700 cursor-pointer"
-                : "bg-gray-100 text-gray-400"
+                ? "bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 cursor-pointer"
+                : "bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500"
             }`}
           >
             {s}
@@ -119,44 +128,44 @@ export default function NewProjectPage() {
         ))}
       </div>
 
-      <div className="mt-8 rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-200">
+      <div className="mt-8 rounded-xl bg-[#F8F8FF] dark:bg-gray-900 p-6 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700">
         {/* STEP 1: Basics */}
         {step === 0 && (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Project name</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Project name</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. My SaaS Brand"
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Short description</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Short description</label>
               <input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="One line about this brand"
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Website URL (optional)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Website URL (optional)</label>
               <input
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
                 placeholder="https://..."
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Brand colour</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Brand colour</label>
               <input
                 type="color"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
-                className="mt-1 h-10 w-20 cursor-pointer rounded border border-gray-300"
+                className="mt-1 h-10 w-20 cursor-pointer rounded border border-gray-300 dark:border-gray-600"
               />
             </div>
           </div>
@@ -166,46 +175,46 @@ export default function NewProjectPage() {
         {step === 1 && (
           <div className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Describe your brand&apos;s personality in one sentence
               </label>
               <textarea
                 value={voice.toneDescription}
                 onChange={(e) => updateVoice({ toneDescription: e.target.value })}
                 rows={2}
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 If your brand were a person speaking, who would they sound like?
               </label>
               <input
                 value={voice.authorityModel}
                 onChange={(e) => updateVoice({ authorityModel: e.target.value })}
                 placeholder='e.g. "stern professor", "knowledgeable friend", "sharp journalist"'
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Contractions?</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Contractions?</label>
                 <select
                   value={voice.contractions ? "yes" : "no"}
                   onChange={(e) => updateVoice({ contractions: e.target.value === "yes" })}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 >
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Emojis?</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Emojis?</label>
                 <select
                   value={voice.emojiUse}
                   onChange={(e) => updateVoice({ emojiUse: e.target.value as Voice["emojiUse"] })}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 >
                   <option value="never">Never</option>
                   <option value="sparingly">Sparingly</option>
@@ -213,11 +222,11 @@ export default function NewProjectPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Hashtags?</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Hashtags?</label>
                 <select
                   value={voice.hashtagStyle}
                   onChange={(e) => updateVoice({ hashtagStyle: e.target.value as Voice["hashtagStyle"] })}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 >
                   <option value="none">None</option>
                   <option value="minimal">3-5 per post</option>
@@ -225,7 +234,7 @@ export default function NewProjectPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Technical level?</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Technical level?</label>
                 <select
                   value={voice.sentenceStyle.technicalDensity}
                   onChange={(e) =>
@@ -233,7 +242,7 @@ export default function NewProjectPage() {
                       sentenceStyle: { ...voice.sentenceStyle, technicalDensity: e.target.value as "low" | "medium" | "high" },
                     })
                   }
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 >
                   <option value="low">Plain language</option>
                   <option value="medium">Some jargon</option>
@@ -241,11 +250,11 @@ export default function NewProjectPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Formality</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Formality</label>
                 <select
                   value={voice.formality}
                   onChange={(e) => updateVoice({ formality: e.target.value as Voice["formality"] })}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 >
                   <option value="casual">Casual</option>
                   <option value="conversational">Conversational</option>
@@ -254,11 +263,11 @@ export default function NewProjectPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700">Person</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Person</label>
                 <select
                   value={voice.person}
                   onChange={(e) => updateVoice({ person: e.target.value as Voice["person"] })}
-                  className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 >
                   <option value="first">First person</option>
                   <option value="second">Second person</option>
@@ -269,7 +278,7 @@ export default function NewProjectPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Words/phrases your brand uses often (comma-separated)
               </label>
               <textarea
@@ -277,12 +286,12 @@ export default function NewProjectPage() {
                 onChange={(e) => setPreferredInput(e.target.value)}
                 rows={2}
                 placeholder="e.g. actionable, compound growth, first principles"
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Words/phrases your brand should NEVER use (comma-separated)
               </label>
               <textarea
@@ -290,19 +299,19 @@ export default function NewProjectPage() {
                 onChange={(e) => setBannedInput(e.target.value)}
                 rows={2}
                 placeholder='e.g. synergy, circle back, deep dive, "game changer"'
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Sentence patterns you hate (describe or give examples)
               </label>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 e.g. &quot;Not X, but Y&quot; constructions, rhetorical questions, starting with &quot;So,&quot;
               </p>
               {patterns.map((p, i) => (
-                <div key={i} className="mt-2 rounded border border-gray-200 bg-gray-50 p-3 text-sm">
+                <div key={i} className="mt-2 rounded border border-gray-200 dark:border-gray-700 bg-[#F0F0F8] dark:bg-gray-800 p-3 text-sm">
                   <p className="font-medium">{p.description}</p>
                   <p className="text-red-600">BAD: {p.badExample}</p>
                   <p className="text-green-600">GOOD: {p.goodExample}</p>
@@ -314,53 +323,53 @@ export default function NewProjectPage() {
                   </button>
                 </div>
               ))}
-              <div className="mt-2 space-y-2 rounded border border-gray-200 p-3">
+              <div className="mt-2 space-y-2 rounded border border-gray-200 dark:border-gray-700 p-3">
                 <input
                   value={newPattern.description}
                   onChange={(e) => setNewPattern({ ...newPattern, description: e.target.value })}
                   placeholder="Pattern description"
-                  className="block w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+                  className="block w-full rounded border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-2 py-1.5 text-sm"
                 />
                 <input
                   value={newPattern.badExample}
                   onChange={(e) => setNewPattern({ ...newPattern, badExample: e.target.value })}
                   placeholder="BAD example"
-                  className="block w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+                  className="block w-full rounded border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-2 py-1.5 text-sm"
                 />
                 <input
                   value={newPattern.goodExample}
                   onChange={(e) => setNewPattern({ ...newPattern, goodExample: e.target.value })}
                   placeholder="GOOD example"
-                  className="block w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+                  className="block w-full rounded border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-2 py-1.5 text-sm"
                 />
-                <button onClick={addPattern} className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                <button onClick={addPattern} className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500">
                   + Add pattern
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">CTA style</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">CTA style</label>
               <input
                 value={voice.ctaStyle}
                 onChange={(e) => updateVoice({ ctaStyle: e.target.value })}
                 placeholder="How do your posts typically end?"
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">Proof format</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Proof format</label>
               <input
                 value={voice.proofFormat}
                 onChange={(e) => updateVoice({ proofFormat: e.target.value })}
                 placeholder="How do you demonstrate credibility? Data, testimonials, credentials?"
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Any other unique constraints? (one per line)
               </label>
               <textarea
@@ -368,7 +377,7 @@ export default function NewProjectPage() {
                 onChange={(e) => setConstraintInput(e.target.value)}
                 rows={3}
                 placeholder="e.g. Always refer to the product as 'the platform', never 'the app'"
-                className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
           </div>
@@ -377,8 +386,11 @@ export default function NewProjectPage() {
         {/* STEP 3: Pillars */}
         {step === 2 && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">
-              What are the 3-7 main topics or angles you post about? (max {planLimit.pillars})
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              What are the 3-7 main topics or angles you post about?
+              {planLimit.pillars < 999 && (
+                <span className="ml-1 text-amber-600 dark:text-amber-400">({planLimit.pillars} on {user?.plan} plan)</span>
+              )}
             </p>
             {pillars.map((pillar, i) => (
               <div key={pillar.id} className="flex gap-2">
@@ -391,7 +403,7 @@ export default function NewProjectPage() {
                       setPillars(updated);
                     }}
                     placeholder="Pillar name (e.g. Myth-Bust)"
-                    className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
                   <input
                     value={pillar.hint}
@@ -401,23 +413,23 @@ export default function NewProjectPage() {
                       setPillars(updated);
                     }}
                     placeholder="Short description / hint"
-                    className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
                 {pillars.length > 1 && (
                   <button
                     onClick={() => setPillars(pillars.filter((_, j) => j !== i))}
-                    className="self-start rounded p-2 text-gray-400 hover:text-red-500"
+                    className="self-start rounded p-2 text-gray-400 dark:text-gray-500 hover:text-red-500"
                   >
                     &times;
                   </button>
                 )}
               </div>
             ))}
-            {pillars.length < planLimit.pillars && (
+            {pillars.length < 7 && (
               <button
                 onClick={() => setPillars([...pillars, { id: uuid(), label: "", hint: "" }])}
-                className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
+                className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
               >
                 + Add pillar
               </button>
@@ -428,13 +440,16 @@ export default function NewProjectPage() {
         {/* STEP 4: Platforms */}
         {step === 3 && (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">
-              Which platforms do you post on? (max {planLimit.platforms})
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Which platforms do you post on?
+              {planLimit.platforms < 999 && (
+                <span className="ml-1 text-amber-600 dark:text-amber-400">({planLimit.platforms} on {user?.plan} plan)</span>
+              )}
             </p>
             <div className="grid grid-cols-2 gap-3">
               {PLATFORMS.map((platform) => {
                 const selected = selectedPlatforms.some((p) => p.platformId === platform.id);
-                const atLimit = !selected && selectedPlatforms.length >= planLimit.platforms;
+                const atLimit = false;
                 return (
                   <button
                     key={platform.id}
@@ -442,14 +457,14 @@ export default function NewProjectPage() {
                     disabled={atLimit}
                     className={`rounded-lg border p-3 text-left text-sm font-medium transition ${
                       selected
-                        ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                        ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300"
                         : atLimit
-                        ? "border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed"
-                        : "border-gray-200 text-gray-700 hover:border-indigo-300"
+                        ? "border-gray-200 dark:border-gray-700 bg-[#F0F0F8] dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed"
+                        : "border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-indigo-300"
                     }`}
                   >
                     {platform.label}
-                    <span className="block text-xs font-normal text-gray-500">{platform.maxChars} char limit</span>
+                    <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{platform.maxChars} char limit</span>
                   </button>
                 );
               })}
@@ -457,15 +472,15 @@ export default function NewProjectPage() {
 
             {selectedPlatforms.length > 0 && (
               <div className="space-y-3 pt-4">
-                <p className="text-sm font-medium text-gray-700">Platform-specific voice notes (optional)</p>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Platform-specific voice notes (optional)</p>
                 {selectedPlatforms.map((p) => (
                   <div key={p.platformId}>
-                    <label className="block text-sm text-gray-600 capitalize">{p.platformId}</label>
+                    <label className="block text-sm text-gray-600 dark:text-gray-400 capitalize">{p.platformId}</label>
                     <input
                       value={p.voiceNotes}
                       onChange={(e) => updatePlatformNotes(p.platformId, e.target.value)}
                       placeholder={`e.g. "${p.platformId} is my authority channel — longer, more technical"`}
-                      className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 text-slate-800 dark:text-gray-100 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
                 ))}
@@ -474,12 +489,14 @@ export default function NewProjectPage() {
           </div>
         )}
 
+        {saveError && <p className="mt-4 text-sm text-red-600">{saveError}</p>}
+
         {/* Navigation */}
         <div className="mt-8 flex justify-between">
           {step > 0 ? (
             <button
               onClick={() => setStep(step - 1)}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-[#F0F0F8] dark:hover:bg-gray-800"
             >
               Back
             </button>

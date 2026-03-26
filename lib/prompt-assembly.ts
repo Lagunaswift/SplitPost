@@ -116,6 +116,25 @@ export function assembleValidationPrompt(project: Project): string {
   prompt += `\n5. REGISTER BLEED:\n`;
   prompt += `- If the last sentence before hashtags shifts tone, rewrite to match the surrounding tone.\n`;
 
+  // 6. Project-specific unique constraints
+  if (v.uniqueConstraints.length > 0) {
+    prompt += `\n6. PROJECT-SPECIFIC CONSTRAINTS:\nCheck for violations of these rules and rewrite if found:\n`;
+    v.uniqueConstraints.forEach((c) => {
+      prompt += `- ${c}\n`;
+    });
+  }
+
+  // 7. Spelling in hashtags
+  prompt += `\n7. HASHTAG SPELLING:\n`;
+  prompt += `- Check every hashtag for spelling errors. Common mistakes: doubled letters dropped (e.g. #BarbelTraining → #BarbellTraining), words run together incorrectly. Fix any misspelled hashtags.\n`;
+
+  // 8. Carousel slide length
+  prompt += `\n8. CAROUSEL SLIDE LENGTH (if applicable):\n`;
+  prompt += `- If the text contains [SLIDE] markers, each slide MUST be one sentence, maximum 25 words. This is a hard limit.\n`;
+  prompt += `- If any slide exceeds 25 words, compress it to one scannable sentence or split into two slides.\n`;
+  prompt += `- Example of correct slide length: "Heavy squats train your core to resist movement. They leave dynamic movement untrained." — that is TWO slides, not one.\n`;
+  prompt += `- The [CAPTION] section carries the depth. Slides are compressed headlines only.\n`;
+
   prompt += `\nIf you find NO violations, return the text EXACTLY as provided. Do not add commentary. Return ONLY the corrected text in the exact same format.`;
 
   return prompt;

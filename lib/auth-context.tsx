@@ -10,7 +10,7 @@ import {
   signOut as fbSignOut,
   User as FirebaseUser,
 } from "firebase/auth";
-import { auth } from "./firebase";
+import { getAuthInstance } from "./firebase";
 import { getUser, createUser } from "./db";
 import { User } from "./types";
 
@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+    const unsub = onAuthStateChanged(getAuthInstance(), async (fbUser) => {
       setFirebaseUser(fbUser);
       if (fbUser) {
         let dbUser = await getUser(fbUser.uid);
@@ -53,21 +53,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email, password);
+    await signInWithEmailAndPassword(getAuthInstance(), email, password);
   };
 
   const signUp = async (email: string, password: string, name: string) => {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    const cred = await createUserWithEmailAndPassword(getAuthInstance(), email, password);
     await createUser(cred.user.uid, { email, name });
   };
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
+    await signInWithPopup(getAuthInstance(), provider);
   };
 
   const signOut = async () => {
-    await fbSignOut(auth);
+    await fbSignOut(getAuthInstance());
     setUser(null);
   };
 

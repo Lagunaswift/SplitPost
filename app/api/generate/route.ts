@@ -4,8 +4,8 @@ import { assembleSystemPrompt, assembleValidationPrompt } from "@/lib/prompt-ass
 import { getPlatformInstructions } from "@/lib/platforms";
 import { parseCarouselSlides } from "@/lib/parse";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage";
-import { getProject } from "@/lib/db";
-import { PlatformResult, PLATFORMS } from "@/lib/types";
+import { getProject, getUser } from "@/lib/db";
+import { PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -27,10 +27,46 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check master content length against plan limit
+    const user = await getUser(userId);
+    if (user) {
+      const charLimit = PLAN_LIMITS[user.plan].masterContentChars;
+      if (masterContent.length > charLimit) {
+        return NextResponse.json(
+          { error: `Content exceeds ${charLimit.toLocaleString()} character limit for ${user.plan} plan.` },
+          { status: 400 }
+        );
+      }
+    }
+
     // Load project
     const project = await getProject(projectId);
     if (!project || project.userId !== userId) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    // Enforce tier limits on pillars and platforms
+    if (user) {
+      const limits = PLAN_LIMITS[user.plan];
+
+      // Check pillar is within unlocked range
+      const pillarIndex = project.pillars.findIndex((p) => p.id === pillarId);
+      if (pillarIndex >= limits.pillars) {
+        return NextResponse.json(
+          { error: `This pillar requires a ${user.plan === "free" ? "Pro" : "Agency"} plan.` },
+          { status: 403 }
+        );
+      }
+
+      // Check all requested platforms are within unlocked range
+      const unlockedPlatformIds = project.platforms.slice(0, limits.platforms).map((p) => p.platformId);
+      const lockedRequested = platformIds.filter((pid: string) => !unlockedPlatformIds.includes(pid));
+      if (lockedRequested.length > 0) {
+        return NextResponse.json(
+          { error: `Platform(s) ${lockedRequested.join(", ")} require a ${user.plan === "free" ? "Pro" : "Agency"} plan.` },
+          { status: 403 }
+        );
+      }
     }
 
     const pillar = project.pillars.find((p) => p.id === pillarId);
