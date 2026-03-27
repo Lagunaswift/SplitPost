@@ -1,0 +1,78 @@
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+import { NextResponse } from "next/server";
+
+let redis: Redis | null = null;
+
+function getRedis(): Redis {
+  if (!redis) redis = Redis.fromEnv();
+  return redis;
+}
+
+function lazyRedis(): Redis {
+  return new Proxy({} as Redis, {
+    get: (_, prop: string) =>
+      (...args: unknown[]) => {
+        const r = getRedis() as unknown as Record<string, (...a: unknown[]) => unknown>;
+        return r[prop]?.(...args);
+      },
+  });
+}
+
+export const rateLimiters = {
+  generate: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(20, "60 s"),
+    prefix: "ratelimit:generate",
+    analytics: false,
+  }),
+
+  stripeCheckout: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(5, "3600 s"),
+    prefix: "ratelimit:stripe-checkout",
+    analytics: false,
+  }),
+
+  demo: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(3, "86400 s"),
+    prefix: "ratelimit:demo",
+    analytics: false,
+  }),
+
+  fetchArticle: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(30, "3600 s"),
+    prefix: "ratelimit:fetch-article",
+    analytics: false,
+  }),
+
+  globalIp: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(200, "60 s"),
+    prefix: "ratelimit:global-ip",
+    analytics: false,
+  }),
+};
+
+export function rateLimitExceededResponse(reset: number) {
+  return NextResponse.json(
+    { error: "Too many requests. Please slow down." },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": Math.ceil((reset - Date.now()) / 1000).toString(),
+        "X-RateLimit-Reset": reset.toString(),
+      },
+    }
+  );
+}
+
+export function getClientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim()
+    ?? request.headers.get("x-real-ip")
+    ?? "unknown";
+  return ip === "::1" ? "127.0.0.1" : ip;
+}

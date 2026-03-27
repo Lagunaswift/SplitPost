@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { getProjects } from "@/lib/db";
 import { Project, PLAN_LIMITS } from "@/lib/types";
 import Link from "next/link";
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, getIdToken } = useAuth();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,11 +25,17 @@ export default function DashboardPage() {
   const limit = PLAN_LIMITS[user.plan];
   const canCreateProject = projects.length < limit.projects;
 
-  const handleUpgrade = async () => {
+  const handleUpgrade = async (plan: "pro" | "agency" = "pro") => {
+    const token = await getIdToken();
+    if (!token) return;
+
     const res = await fetch("/api/stripe/checkout", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: user.id, email: user.email }),
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify({ plan }),
     });
     const data = await res.json();
     if (data.url) window.location.href = data.url;
@@ -46,7 +53,7 @@ export default function DashboardPage() {
         <div className="flex gap-3">
           {user.plan === "free" && (
             <button
-              onClick={handleUpgrade}
+              onClick={() => handleUpgrade("pro")}
               className="rounded-3xl bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--white)] hover:opacity-90 transition-opacity"
             >
               Upgrade to Pro
@@ -69,7 +76,7 @@ export default function DashboardPage() {
 
       {loading ? (
         <div className="mt-12 flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
+          <LoadingLogo messages={["Loading your projects..."]} size={56} />
         </div>
       ) : projects.length === 0 ? (
         <div className="mt-12 text-center">

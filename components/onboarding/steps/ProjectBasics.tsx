@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { WEBSITE_FETCH_MESSAGES } from "@/lib/loading-messages";
+
 interface ProjectBasicsProps {
   projectName: string;
   onProjectNameChange: (value: string) => void;
@@ -9,6 +12,8 @@ interface ProjectBasicsProps {
   onWebsiteUrlChange: (value: string) => void;
   brandColour: string;
   onBrandColourChange: (value: string) => void;
+  isFetchingWebsite: boolean;
+  websiteFetchError: string;
 }
 
 export function ProjectBasics({
@@ -20,6 +25,8 @@ export function ProjectBasics({
   onWebsiteUrlChange,
   brandColour,
   onBrandColourChange,
+  isFetchingWebsite,
+  websiteFetchError,
 }: ProjectBasicsProps) {
   return (
     <div>
@@ -60,15 +67,30 @@ export function ProjectBasics({
           Website URL
         </label>
         <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
-          Optional. Helps us understand your brand context.
+          Optional. We&apos;ll read your homepage copy and pre-fill your voice profile.
         </p>
         <input
-          type="text"
+          type="url"
           value={websiteUrl}
           onChange={(e) => onWebsiteUrlChange(e.target.value)}
-          placeholder="https://..."
+          placeholder="https://yourbrand.com"
           className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
         />
+        {isFetchingWebsite && (
+          <div className="mt-3">
+            <LoadingLogo
+              messages={WEBSITE_FETCH_MESSAGES}
+              size={48}
+              direction="row"
+              intervalMs={2000}
+            />
+          </div>
+        )}
+        {websiteFetchError && !isFetchingWebsite && (
+          <p className="mt-2 text-[13px] text-amber-600 dark:text-amber-400">
+            {websiteFetchError}
+          </p>
+        )}
       </div>
 
       <div className="mb-7">

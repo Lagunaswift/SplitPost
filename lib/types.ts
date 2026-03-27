@@ -8,6 +8,7 @@ export interface User {
   generationsUsed: number;
   billingPeriodStart: string; // ISO date
   createdAt: string;
+  agreedTermsAt?: string; // ISO date — when user accepted Terms & Privacy
 }
 
 export interface SentencePattern {
@@ -46,6 +47,7 @@ export interface Pillar {
   label: string;
   hint: string;
   structure: string;
+  generatingStructure?: boolean; // UI-only, never saved to Firestore
 }
 
 export interface PlatformConfig {
@@ -53,6 +55,37 @@ export interface PlatformConfig {
   isPrimary: boolean;
   voiceNotes: string;
 }
+
+// ── VOICE PROVENANCE ─────────────────────────────────────────────────────
+
+export type VoiceFieldOrigin = "website" | "extraction" | "questionnaire" | "manual";
+
+export interface VoiceFieldSource {
+  origin: VoiceFieldOrigin;
+  sourceText?: string;
+  url?: string;
+  fetchedAt?: string;
+}
+
+export type VoiceSources = Partial<Record<
+  | "toneDescription"
+  | "authorityModel"
+  | "formality"
+  | "person"
+  | "contractions"
+  | "emojiUse"
+  | "emojiInCopy"
+  | "boldEmphasis"
+  | "exclamationMarks"
+  | "hashtagStyle"
+  | "vocabularyPreferred"
+  | "vocabularyBanned"
+  | "sentencePatternsBanned"
+  | "ctaStyle"
+  | "proofFormat"
+  | "uniqueConstraints",
+  VoiceFieldSource
+>>;
 
 export interface Project {
   id: string;
@@ -63,13 +96,76 @@ export interface Project {
   color: string;
   createdAt: string;
   voice: Voice;
+  voiceSources?: VoiceSources;
   pillars: Pillar[];
   platforms: PlatformConfig[];
+  carouselBranding?: CarouselBranding;
 }
 
 export interface Slide {
   heading: string;
   body: string;
+}
+
+// ── CAROUSEL VISUALS ─────────────────────────────────────────────────────
+
+export interface CarouselBranding {
+  // Colors
+  primaryColor: string;       // hex — brand color for backgrounds + accents
+  secondaryColor: string;     // hex — accent highlights on text
+  lightBg: string;            // hex — light slide background
+  darkText: string;           // hex — text on light backgrounds
+
+  // Typography
+  headingFont: string;        // Google Font name
+  bodyFont: string;           // Google Font name
+
+  // Branding
+  authorName: string;
+  authorHandle: string;       // e.g. "@splitpost"
+  avatarUrl: string;          // URL to profile image
+  logoUrl: string;            // optional brand logo URL
+
+  // Template
+  templateId: string;         // which template set (default: "modern")
+  slideRatio: "1:1" | "4:5";  // 1080x1080 or 1080x1350
+
+  // CTA defaults
+  ctaLabel: string;           // default CTA button text
+  ctaSubtitle: string;        // default CTA subtitle
+}
+
+export interface CarouselCover {
+  subtitle: string;
+  heading: string;
+  description: string;
+}
+
+export interface CarouselCta {
+  subtitle: string;
+  heading: string;
+  button: string;
+}
+
+export interface CarouselParsed {
+  cover: CarouselCover | null;
+  slides: Slide[];
+  cta: CarouselCta | null;
+  caption: string;
+  hashtags: string;
+}
+
+export interface VisualSlide {
+  type: "cover" | "content" | "cta";
+  heading: string;
+  body: string;
+  subtitle?: string;
+  description?: string;
+  buttonText?: string;
+  accentWord?: string;
+  slideNumber?: number;
+  slideRole?: "stakes" | "insight" | "summary";
+  variant?: "light" | "brand";
 }
 
 export interface ThreadTweet {
@@ -96,6 +192,8 @@ export interface PlatformResult {
   characterCount: number;
   // Instagram Carousel
   slides?: Slide[];
+  cover?: CarouselCover;
+  cta?: CarouselCta;
   hashtags?: string;
   // Threads / Twitter Thread
   tweets?: ThreadTweet[];    // individual thread posts
@@ -121,8 +219,8 @@ export interface Generation {
 
 export const PLAN_LIMITS = {
   free: { projects: 1, pillars: 3, platforms: 3, generations: 10, masterContentChars: 5000 },
-  pro: { projects: 5, pillars: 999, platforms: 999, generations: 150, masterContentChars: 15000 },
-  agency: { projects: 20, pillars: 999, platforms: 999, generations: 500, masterContentChars: 25000 },
+  pro: { projects: 5, pillars: 7, platforms: 999, generations: 150, masterContentChars: 15000 },
+  agency: { projects: 20, pillars: 7, platforms: 999, generations: 500, masterContentChars: 25000 },
 } as const;
 
 export const DEFAULT_BANNED_PHRASES = [

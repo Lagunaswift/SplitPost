@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
+import { verifyAuthToken } from "@/lib/auth-server";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -44,6 +45,11 @@ Be specific. Base everything on evidence from the text, not assumptions.`;
 
 export async function POST(req: NextRequest) {
   try {
+    const authenticatedUid = await verifyAuthToken(req);
+    if (!authenticatedUid) {
+      return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+    }
+
     const { content } = await req.json();
 
     if (!content || typeof content !== "string" || content.trim().length < 50) {
@@ -103,7 +109,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ voice });
   } catch (error) {
-    console.error("Voice extraction error:", error);
+    console.error("[extract-voice] Error:", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "Voice extraction failed. Please try again." }, { status: 500 });
   }
 }

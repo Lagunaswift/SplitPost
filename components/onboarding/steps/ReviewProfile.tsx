@@ -1,21 +1,15 @@
 "use client";
 
-import { Voice, SentencePattern } from "@/lib/types";
+import { Voice, SentencePattern, VoiceSources } from "@/lib/types";
+import { ProvenanceBadge } from "@/components/ui/ProvenanceBadge";
 
 interface ReviewProfileProps {
   voice: Voice;
   onVoiceChange: (partial: Partial<Voice>) => void;
+  voiceSources?: VoiceSources;
 }
 
-function Badge() {
-  return (
-    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] font-medium ml-2">
-      auto-detected
-    </span>
-  );
-}
-
-export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
+export function ReviewProfile({ voice, onVoiceChange, voiceSources }: ReviewProfileProps) {
   const updatePattern = (index: number, field: keyof SentencePattern, value: string) => {
     const updated = voice.sentencePatternsBanned.map((p, i) =>
       i === index ? { ...p, [field]: value } : p
@@ -31,16 +25,47 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
 
   return (
     <div>
-      <div className="p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 text-[13px] text-[var(--sage-dark)] leading-relaxed mb-7">
-        Your voice profile has been extracted. Review and edit the values below
-        before continuing.
-      </div>
+      {/* Dynamic info banner */}
+      {(() => {
+        const websiteFields = Object.values(voiceSources ?? {}).filter(s => s?.origin === "website").length;
+        const extractionFields = Object.values(voiceSources ?? {}).filter(s => s?.origin === "extraction").length;
+
+        if (websiteFields > 0 && extractionFields > 0) {
+          return (
+            <div className="p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 text-[13px] text-[var(--sage-dark)] leading-relaxed mb-7">
+              Your voice profile was built from your website ({websiteFields} fields) and your writing samples ({extractionFields} fields). Review and adjust anything below.
+            </div>
+          );
+        }
+        if (websiteFields > 0) {
+          return (
+            <div className="p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 text-[13px] text-[var(--sage-dark)] leading-relaxed mb-7">
+              {websiteFields} fields were pre-filled from your website. Review and adjust anything that doesn&apos;t look right.
+            </div>
+          );
+        }
+        if (extractionFields > 0) {
+          return (
+            <div className="p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 text-[13px] text-[var(--sage-dark)] leading-relaxed mb-7">
+              Your voice profile has been extracted from your writing samples. Review and adjust the values below.
+            </div>
+          );
+        }
+        return (
+          <div className="p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 text-[13px] text-[var(--sage-dark)] leading-relaxed mb-7">
+            Your voice profile has been extracted. Review and edit the values below
+            before continuing.
+          </div>
+        );
+      })()}
 
       {/* Tone and style */}
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)] relative">
           Tone and style
-          <Badge />
+          {voiceSources?.toneDescription && (
+            <ProvenanceBadge source={voiceSources.toneDescription} />
+          )}
         </label>
         <div className="space-y-3">
           <div>
@@ -55,8 +80,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
             />
           </div>
           <div>
-            <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+            <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
               Authority model
+              {voiceSources?.authorityModel && (
+                <ProvenanceBadge source={voiceSources.authorityModel} />
+              )}
             </span>
             <input
               type="text"
@@ -67,8 +95,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+              <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
                 Formality
+                {voiceSources?.formality && (
+                  <ProvenanceBadge source={voiceSources.formality} />
+                )}
               </span>
               <input
                 type="text"
@@ -82,8 +113,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
               />
             </div>
             <div>
-              <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+              <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
                 Person
+                {voiceSources?.person && (
+                  <ProvenanceBadge source={voiceSources.person} />
+                )}
               </span>
               <input
                 type="text"
@@ -102,12 +136,14 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
       <div className="mb-7">
         <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
           Language rules
-          <Badge />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+            <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
               Contractions
+              {voiceSources?.contractions && (
+                <ProvenanceBadge source={voiceSources.contractions} />
+              )}
             </span>
             <input
               type="text"
@@ -121,8 +157,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
             />
           </div>
           <div>
-            <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+            <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
               Emoji use
+              {voiceSources?.emojiUse && (
+                <ProvenanceBadge source={voiceSources.emojiUse} />
+              )}
             </span>
             <input
               type="text"
@@ -136,8 +175,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
             />
           </div>
           <div>
-            <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+            <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
               Exclamation marks
+              {voiceSources?.exclamationMarks && (
+                <ProvenanceBadge source={voiceSources.exclamationMarks} />
+              )}
             </span>
             <input
               type="text"
@@ -151,8 +193,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
             />
           </div>
           <div>
-            <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+            <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
               Hashtag style
+              {voiceSources?.hashtagStyle && (
+                <ProvenanceBadge source={voiceSources.hashtagStyle} />
+              )}
             </span>
             <input
               type="text"
@@ -170,9 +215,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
 
       {/* Banned phrases */}
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)] relative">
           Banned phrases
-          <Badge />
+          {voiceSources?.vocabularyBanned && (
+            <ProvenanceBadge source={voiceSources.vocabularyBanned} />
+          )}
         </label>
         <textarea
           value={voice.vocabularyBanned.join(", ")}
@@ -192,9 +239,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
 
       {/* Preferred vocabulary */}
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)] relative">
           Preferred vocabulary
-          <Badge />
+          {voiceSources?.vocabularyPreferred && (
+            <ProvenanceBadge source={voiceSources.vocabularyPreferred} />
+          )}
         </label>
         <textarea
           value={voice.vocabularyPreferred.join(", ")}
@@ -216,7 +265,6 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
       <div className="mb-7">
         <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
           Patterns detected
-          <Badge />
         </label>
         {voice.sentencePatternsBanned.length === 0 && (
           <p className="text-[13px] text-[var(--navy-faint)]">
@@ -271,12 +319,14 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
       <div className="mb-7">
         <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
           Proof and CTAs
-          <Badge />
         </label>
         <div className="space-y-3">
           <div>
-            <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+            <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
               Proof format
+              {voiceSources?.proofFormat && (
+                <ProvenanceBadge source={voiceSources.proofFormat} />
+              )}
             </span>
             <input
               type="text"
@@ -286,8 +336,11 @@ export function ReviewProfile({ voice, onVoiceChange }: ReviewProfileProps) {
             />
           </div>
           <div>
-            <span className="text-[13px] text-[var(--navy-faint)] mb-1 block">
+            <span className="text-[13px] text-[var(--navy-faint)] mb-1 inline-flex items-center">
               CTA style
+              {voiceSources?.ctaStyle && (
+                <ProvenanceBadge source={voiceSources.ctaStyle} />
+              )}
             </span>
             <input
               type="text"

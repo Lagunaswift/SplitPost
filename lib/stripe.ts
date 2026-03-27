@@ -13,14 +13,14 @@ export function getStripe(): Stripe {
   return _stripe;
 }
 
-export async function createCheckoutSession(userId: string, userEmail: string): Promise<string> {
+export async function createCheckoutSession(userId: string, userEmail: string, priceId: string): Promise<string> {
   const stripe = getStripe();
   const session = await stripe.checkout.sessions.create({
     customer_email: userEmail,
     mode: "subscription",
     line_items: [
       {
-        price: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID!,
+        price: priceId,
         quantity: 1,
       },
     ],

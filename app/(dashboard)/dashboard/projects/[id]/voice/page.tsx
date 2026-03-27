@@ -4,7 +4,12 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { getProject, updateProject } from "@/lib/db";
-import { Project, Voice, Pillar, SentencePattern } from "@/lib/types";
+import { Project, Voice, Pillar, SentencePattern, VoiceSources, CarouselBranding, PLAN_LIMITS } from "@/lib/types";
+import { getDefaultCarouselBranding } from "@/lib/carousel-branding";
+import { BrandingPanel } from "@/components/carousel/BrandingPanel";
+
+const MAX_PILLARS_PER_PROJECT = 7;
+import { ProvenanceBadge } from "@/components/ui/ProvenanceBadge";
 import { v4 as uuid } from "uuid";
 import { ToggleChip } from "@/components/ui/ToggleChip";
 import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
@@ -17,11 +22,13 @@ import { AUTHORITY_MODELS } from "@/components/onboarding/presets/AUTHORITY_MODE
 
 export default function VoiceEditorPage() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { user, firebaseUser } = useAuth();
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [voice, setVoice] = useState<Voice | null>(null);
   const [pillars, setPillars] = useState<Pillar[]>([]);
+  const [voiceSources, setVoiceSources] = useState<VoiceSources>({});
+  const [carouselBranding, setCarouselBranding] = useState<CarouselBranding | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -40,6 +47,8 @@ export default function VoiceEditorPage() {
         setProject(p);
         setVoice(p.voice);
         setPillars(p.pillars);
+        setVoiceSources(p.voiceSources ?? {});
+        setCarouselBranding(p.carouselBranding || getDefaultCarouselBranding(p.color));
         const matchedModel = AUTHORITY_MODELS.find((m) => m.label === p.voice.authorityModel);
         if (!matchedModel && p.voice.authorityModel) {
           setCustomAuthorityModel(p.voice.authorityModel);
@@ -63,6 +72,14 @@ export default function VoiceEditorPage() {
 
   const updateVoice = (partial: Partial<Voice>) => setVoice((v) => (v ? { ...v, ...partial } : v));
 
+  const clearProvenance = (field: keyof VoiceSources) => {
+    setVoiceSources((prev) => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSave = async () => {
     if (!voice || !project) return;
     setSaving(true);
@@ -71,7 +88,13 @@ export default function VoiceEditorPage() {
     if (customAuthorityModel) {
       finalVoice.authorityModel = customAuthorityModel;
     }
-    await updateProject(project.id, { voice: finalVoice, pillars });
+    const cleanedPillars = pillars.map(({ generatingStructure: _, ...p }) => p);
+    await updateProject(project.id, {
+      voice: finalVoice,
+      pillars: cleanedPillars,
+      voiceSources,
+      ...(carouselBranding && { carouselBranding }),
+    });
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -120,9 +143,66 @@ export default function VoiceEditorPage() {
     setNewPattern({ description: "", badExample: "", goodExample: "" });
   };
 
+  const pillarLimit = Math.min(
+    user ? PLAN_LIMITS[user.plan].pillars : 3,
+    MAX_PILLARS_PER_PROJECT,
+  );
+  const atPillarLimit = pillars.length >= pillarLimit;
+
   const addPillarPreset = (preset: typeof PILLAR_PRESETS[number]) => {
+    if (atPillarLimit) return;
     if (pillars.find((p) => p.label === preset.label)) return;
     setPillars([...pillars, { id: uuid(), ...preset }]);
+  };
+
+  const addCustomPillar = async () => {
+    const trimmed = newPillarName.trim();
+    if (!trimmed || atPillarLimit) return;
+
+    const newId = uuid();
+    const newPillar: Pillar = {
+      id: newId,
+      label: trimmed,
+      hint: "",
+      structure: "",
+      generatingStructure: true,
+    };
+
+    setPillars((prev) => [...prev, newPillar]);
+    setNewPillarName("");
+
+    try {
+      const token = await firebaseUser?.getIdToken();
+      const res = await fetch("/api/generate-pillar-structure", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          label: trimmed,
+          hint: "",
+          projectName: project.name,
+          projectDescription: project.description,
+          voiceTone: voice.toneDescription,
+        }),
+      });
+
+      const data = await res.json();
+      setPillars((prev) =>
+        prev.map((p) =>
+          p.id === newId
+            ? { ...p, structure: data.structure ?? "", generatingStructure: false }
+            : p
+        )
+      );
+    } catch {
+      setPillars((prev) =>
+        prev.map((p) =>
+          p.id === newId ? { ...p, generatingStructure: false } : p
+        )
+      );
+    }
   };
 
   return (
@@ -155,7 +235,12 @@ export default function VoiceEditorPage() {
           }}
         />
         <div className="mt-6">
-          <label className="text-sm font-medium mb-1.5 block">Tone description</label>
+          <label className="text-sm font-medium mb-1.5 block relative">
+            Tone description
+            {voiceSources.toneDescription && (
+              <ProvenanceBadge source={voiceSources.toneDescription} onClear={() => clearProvenance("toneDescription")} />
+            )}
+          </label>
           <textarea
             value={voice.toneDescription}
             onChange={(e) => updateVoice({ toneDescription: e.target.value })}
@@ -294,7 +379,12 @@ export default function VoiceEditorPage() {
       {/* Vocabulary & Patterns */}
       <Section label="Vocabulary & patterns">
         <div className="mb-6">
-          <p className="text-sm font-medium mb-2">Preferred vocabulary</p>
+          <p className="text-sm font-medium mb-2 relative">
+            Preferred vocabulary
+            {voiceSources.vocabularyPreferred && (
+              <ProvenanceBadge source={voiceSources.vocabularyPreferred} onClear={() => clearProvenance("vocabularyPreferred")} />
+            )}
+          </p>
           <div className="flex flex-wrap gap-2">
             {VOCAB_PRESETS.map((word) => (
               <ToggleChip
@@ -407,21 +497,49 @@ export default function VoiceEditorPage() {
           })}
         </div>
         <p className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--navy-hint)] mb-2"
-          style={{ color: pillars.length >= 3 && pillars.length <= 7 ? "var(--sage)" : pillars.length > 7 ? "var(--rose)" : undefined }}
+          style={{ color: pillars.length >= 3 && pillars.length <= pillarLimit ? "var(--sage)" : undefined }}
         >
-          {pillars.length} pillar{pillars.length !== 1 ? "s" : ""} (aim for 3-7)
+          {pillars.length}/{pillarLimit} pillar{pillars.length !== 1 ? "s" : ""}
+          {pillars.length < 3 && " (aim for 3-7)"}
         </p>
+        {atPillarLimit && pillars.length >= MAX_PILLARS_PER_PROJECT && (
+          <p className="text-[11px] text-[var(--navy-faint)] mb-2">
+            7 pillars is the recommended maximum for a consistent content strategy.
+            Consider retiring an existing pillar before adding a new one.
+          </p>
+        )}
+        {atPillarLimit && pillars.length < MAX_PILLARS_PER_PROJECT && (
+          <p className="text-[11px] text-[var(--rose-deep)] mb-2">
+            Upgrade your plan to add up to {MAX_PILLARS_PER_PROJECT} pillars per project.
+          </p>
+        )}
+        {/* Generating pillars (loading state) */}
+        {pillars.filter((p) => p.generatingStructure).length > 0 && (
+          <div className="space-y-2 mb-2.5">
+            {pillars.filter((p) => p.generatingStructure).map((pillar) => (
+              <div
+                key={pillar.id}
+                className="p-4 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] overflow-hidden"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="h-3.5 w-3.5 rounded-full border-2 border-[var(--rose)] border-t-transparent animate-spin flex-shrink-0" />
+                  <span className="text-sm font-medium">{pillar.label}</span>
+                  <span className="text-[12px] text-[var(--navy-faint)] italic">Generating structure...</span>
+                </div>
+                <div className="mt-2 h-0.5 bg-gradient-to-r from-[var(--rose-light)] via-[var(--rose)] to-[var(--rose-light)] bg-[length:200%_100%] animate-[shimmer_1.5s_ease-in-out_infinite]" />
+              </div>
+            ))}
+          </div>
+        )}
         <div className="space-y-2.5">
-          {pillars.map((pillar, i) => (
+          {pillars.filter((p) => !p.generatingStructure).map((pillar, i) => (
             <PillarCard
               key={pillar.id}
               pillar={pillar}
               onChange={(updated) => {
-                const newPillars = [...pillars];
-                newPillars[i] = updated;
-                setPillars(newPillars);
+                setPillars((prev) => prev.map((p) => p.id === updated.id ? updated : p));
               }}
-              onRemove={() => setPillars(pillars.filter((_, j) => j !== i))}
+              onRemove={() => setPillars((prev) => prev.filter((p) => p.id !== pillar.id))}
             />
           ))}
         </div>
@@ -429,17 +547,15 @@ export default function VoiceEditorPage() {
           <input
             value={newPillarName}
             onChange={(e) => setNewPillarName(e.target.value)}
-            placeholder="Custom pillar name..."
-            className="flex-1 px-3.5 py-2.5 rounded-3xl border-[1.5px] border-dashed border-[var(--border)] text-sm text-[var(--navy)] bg-transparent placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:border-solid focus:outline-none"
+            onKeyDown={(e) => e.key === "Enter" && addCustomPillar()}
+            placeholder={atPillarLimit ? "Pillar limit reached" : "Custom pillar name..."}
+            disabled={atPillarLimit}
+            className="flex-1 px-3.5 py-2.5 rounded-3xl border-[1.5px] border-dashed border-[var(--border)] text-sm text-[var(--navy)] bg-transparent placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:border-solid focus:outline-none disabled:opacity-50"
           />
           <button
-            onClick={() => {
-              if (newPillarName.trim()) {
-                setPillars([...pillars, { id: uuid(), label: newPillarName.trim(), hint: "", structure: "" }]);
-                setNewPillarName("");
-              }
-            }}
-            className="px-4 py-2 rounded-3xl text-sm font-medium bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)]"
+            disabled={atPillarLimit || !newPillarName.trim()}
+            onClick={addCustomPillar}
+            className="px-4 py-2 rounded-3xl text-sm font-medium bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)] disabled:opacity-50"
           >
             Add
           </button>
@@ -449,7 +565,12 @@ export default function VoiceEditorPage() {
       {/* Proof & CTAs */}
       <Section label="Proof & CTAs">
         <div className="mb-5">
-          <label className="text-sm font-medium mb-1.5 block">Proof format</label>
+          <label className="text-sm font-medium mb-1.5 block relative">
+            Proof format
+            {voiceSources.proofFormat && (
+              <ProvenanceBadge source={voiceSources.proofFormat} onClear={() => clearProvenance("proofFormat")} />
+            )}
+          </label>
           <textarea
             value={voice.proofFormat}
             onChange={(e) => updateVoice({ proofFormat: e.target.value })}
@@ -459,7 +580,12 @@ export default function VoiceEditorPage() {
           />
         </div>
         <div className="mb-5">
-          <label className="text-sm font-medium mb-1.5 block">CTA style</label>
+          <label className="text-sm font-medium mb-1.5 block relative">
+            CTA style
+            {voiceSources.ctaStyle && (
+              <ProvenanceBadge source={voiceSources.ctaStyle} onClear={() => clearProvenance("ctaStyle")} />
+            )}
+          </label>
           <textarea
             value={voice.ctaStyle}
             onChange={(e) => updateVoice({ ctaStyle: e.target.value })}
@@ -479,6 +605,13 @@ export default function VoiceEditorPage() {
           />
         </div>
       </Section>
+
+      {/* Carousel Style */}
+      {carouselBranding && (
+        <Section label="Carousel Style">
+          <BrandingPanel branding={carouselBranding} onChange={setCarouselBranding} />
+        </Section>
+      )}
 
       {/* Save */}
       <div className="sticky bottom-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6 -mx-6 flex items-center justify-end gap-3">

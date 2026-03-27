@@ -2,11 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { GENERATION_MESSAGES } from "@/lib/loading-messages";
 
 interface DemoResults {
   instagram: { slides: string[]; caption: string };
   linkedin: string;
   twitter: string;
+}
+
+interface Violation {
+  rule: string;
+  matches: string[];
 }
 
 const PLACEHOLDER = "I had a client last year who asked me to match the tone of a competitor's Instagram. I said no. Their audience is not your audience, their voice is not your voice, and copying someone else's content strategy is how you end up sounding like everyone else. We built her voice from scratch instead. Three months later her engagement had doubled and not one of those posts sounded like the competitor.";
@@ -16,6 +23,7 @@ export function LandingDemo() {
   const [generating, setGenerating] = useState(false);
   const [results, setResults] = useState<DemoResults | null>(null);
   const [activeTab, setActiveTab] = useState<"instagram" | "linkedin" | "twitter">("instagram");
+  const [violations, setViolations] = useState<Violation[]>([]);
   const [error, setError] = useState("");
   const [rateLimited, setRateLimited] = useState(false);
 
@@ -24,6 +32,7 @@ export function LandingDemo() {
     setGenerating(true);
     setError("");
     setResults(null);
+    setViolations([]);
 
     try {
       const res = await fetch("/api/demo", {
@@ -46,6 +55,7 @@ export function LandingDemo() {
       }
 
       setResults(data.results);
+      setViolations(data.violations ?? []);
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -85,22 +95,17 @@ export function LandingDemo() {
 
       {/* Generate button */}
       <div className="px-5 pb-4 flex justify-center">
-        <button
-          onClick={handleGenerate}
-          disabled={generating || !content.trim() || overLimit || rateLimited}
-          className="px-8 py-2.5 rounded-3xl bg-[var(--rose)] text-white text-[13px] font-medium hover:scale-[1.03] disabled:opacity-50 transition-transform"
-        >
-          {generating ? (
-            <span className="flex items-center gap-2">
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              Generating...
-            </span>
-          ) : rateLimited ? (
-            "Demo used"
-          ) : (
-            "Generate preview"
-          )}
-        </button>
+        {generating ? (
+          <LoadingLogo messages={GENERATION_MESSAGES} size={56} />
+        ) : (
+          <button
+            onClick={handleGenerate}
+            disabled={!content.trim() || overLimit || rateLimited}
+            className="px-8 py-2.5 rounded-3xl bg-[var(--rose)] text-white text-[13px] font-medium hover:scale-[1.03] disabled:opacity-50 transition-transform"
+          >
+            {rateLimited ? "Demo used" : "Generate preview"}
+          </button>
+        )}
       </div>
 
       {error && !rateLimited && <p className="px-5 pb-3 text-sm text-[var(--rose-deep)]">{error}</p>}
@@ -210,17 +215,38 @@ export function LandingDemo() {
             </div>
 
             {/* Voice check badge */}
-            <div className="mx-5 mb-4 p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 flex gap-3">
-              <div className="w-6 h-6 rounded-full bg-[var(--sage)] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
-                &#10003;
+            {violations.length === 0 ? (
+              <div className="mx-5 mb-4 p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 flex gap-3">
+                <div className="w-6 h-6 rounded-full bg-[var(--sage)] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                  &#10003;
+                </div>
+                <div>
+                  <h4 className="text-[13px] font-medium text-[var(--sage-dark)] mb-1">Voice check passed</h4>
+                  <p className="text-xs text-[var(--sage-deep)] leading-relaxed">
+                    All output validated against demo voice rules. <strong>0 violations found.</strong>
+                  </p>
+                </div>
               </div>
-              <div>
-                <h4 className="text-[13px] font-medium text-[var(--sage-dark)] mb-1">Voice check passed</h4>
-                <p className="text-xs text-[var(--sage-deep)] leading-relaxed">
-                  All output validated against demo voice rules. <strong>0 violations remaining.</strong>
-                </p>
+            ) : (
+              <div className="mx-5 mb-4 p-3.5 rounded-xl bg-[var(--rose-light)] border border-[var(--rose)]/15 flex gap-3">
+                <div className="w-6 h-6 rounded-full bg-[var(--rose)] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                  {violations.length}
+                </div>
+                <div>
+                  <h4 className="text-[13px] font-medium text-[var(--rose-deep)] mb-1">
+                    Voice check flagged {violations.length} {violations.length === 1 ? "rule" : "rules"}
+                  </h4>
+                  <ul className="text-xs text-[var(--rose-deep)] leading-relaxed space-y-0.5">
+                    {violations.map((v, i) => (
+                      <li key={i}>
+                        <strong>{v.rule}</strong>
+                        <span className="text-[var(--navy-hint)]"> — {v.matches.join(", ")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Upsell */}

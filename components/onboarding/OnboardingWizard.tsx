@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { v4 as uuid } from "uuid";
 import { useAuth } from "@/lib/auth-context";
 import { createProject } from "@/lib/db";
-import { Voice, Pillar, Project, SentencePattern, getDefaultVoice } from "@/lib/types";
+import { Voice, Pillar, PlatformConfig, Project, SentencePattern, VoiceSources, getDefaultVoice } from "@/lib/types";
 import { ProjectBasics } from "@/components/onboarding/steps/ProjectBasics";
 import { PathSelect } from "@/components/onboarding/steps/PathSelect";
 import { VoiceIdentity } from "@/components/onboarding/steps/VoiceIdentity";
@@ -16,6 +16,9 @@ import { ContentPillars } from "@/components/onboarding/steps/ContentPillars";
 import { ProofCTAs } from "@/components/onboarding/steps/ProofCTAs";
 import { PasteContent } from "@/components/onboarding/steps/PasteContent";
 import { ReviewProfile } from "@/components/onboarding/steps/ReviewProfile";
+import { PlatformSelect } from "@/components/onboarding/steps/PlatformSelect";
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { PROJECT_SAVING_MESSAGES } from "@/lib/loading-messages";
 
 interface OnboardingState {
   selectedPath: "guided" | "extract";
@@ -25,7 +28,11 @@ interface OnboardingState {
   websiteUrl: string;
   brandColour: string;
   voice: Voice;
+  voiceSources: VoiceSources;
+  isFetchingWebsite: boolean;
+  websiteFetchError: string;
   pillars: Pillar[];
+  platforms: PlatformConfig[];
   extractedContent: string;
   isExtracting: boolean;
   customAuthorityModel: string;
@@ -39,6 +46,7 @@ const PATH_A_STEPS = [
   "a-banned",
   "a-vocab",
   "pillars",
+  "platforms",
   "proof",
 ] as const;
 
@@ -48,6 +56,7 @@ const PATH_B_STEPS = [
   "b-paste",
   "b-review",
   "pillars",
+  "platforms",
   "proof",
 ] as const;
 
@@ -82,6 +91,10 @@ const STEP_META: Record<StepId, { title: string; subtitle: string }> = {
     title: "Content pillars",
     subtitle: "The recurring topics and angles you post about.",
   },
+  platforms: {
+    title: "Platforms",
+    subtitle: "Choose where you publish content.",
+  },
   proof: {
     title: "Proof and CTAs",
     subtitle: "How you demonstrate credibility and close your posts.",
@@ -97,7 +110,7 @@ const STEP_META: Record<StepId, { title: string; subtitle: string }> = {
 };
 
 export function OnboardingWizard() {
-  const { user } = useAuth();
+  const { user, getIdToken } = useAuth();
   const router = useRouter();
 
   const [state, setState] = useState<OnboardingState>({
@@ -108,7 +121,11 @@ export function OnboardingWizard() {
     websiteUrl: "",
     brandColour: "#C47A8A",
     voice: getDefaultVoice(),
+    voiceSources: {},
+    isFetchingWebsite: false,
+    websiteFetchError: "",
     pillars: [],
+    platforms: [],
     extractedContent: "",
     isExtracting: false,
     customAuthorityModel: "",
@@ -137,8 +154,61 @@ export function OnboardingWizard() {
     }
   };
 
+  const handleWebsiteFetch = async (url: string) => {
+    if (!url || !user) return;
+    update({ isFetchingWebsite: true, websiteFetchError: "" });
+
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/fetch-website-voice", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ url }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        update({
+          isFetchingWebsite: false,
+          websiteFetchError: data.error ?? "Could not fetch website. You can continue without it.",
+        });
+        return;
+      }
+
+      if (data.voice) {
+        setState((prev) => ({
+          ...prev,
+          voice: { ...prev.voice, ...data.voice },
+          voiceSources: { ...prev.voiceSources, ...data.voiceSources },
+          isFetchingWebsite: false,
+          websiteFetchError: "",
+        }));
+      }
+    } catch {
+      update({
+        isFetchingWebsite: false,
+        websiteFetchError: "Could not reach that URL. You can continue without it.",
+      });
+    }
+  };
+
   const goNext = () => {
     if (!isLastStep) {
+      if (currentStep === "basics" && state.websiteUrl.trim()) {
+        handleWebsiteFetch(state.websiteUrl.trim());
+      }
+      // Clean generatingStructure flag before advancing
+      if (currentStep === "pillars") {
+        update({
+          pillars: state.pillars.map(({ generatingStructure: _, ...p }) => p),
+          currentStepIndex: state.currentStepIndex + 1,
+        });
+        return;
+      }
       update({ currentStepIndex: state.currentStepIndex + 1 });
     }
   };
@@ -157,9 +227,13 @@ export function OnboardingWizard() {
   const handleAnalyse = async () => {
     update({ isExtracting: true });
     try {
+      const token = await getIdToken();
       const res = await fetch("/api/extract-voice", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ content: state.extractedContent }),
       });
       if (res.ok) {
@@ -187,6 +261,8 @@ export function OnboardingWizard() {
         state.customAuthorityModel || state.voice.authorityModel,
     };
 
+    const cleanedPillars = state.pillars.map(({ generatingStructure: _, ...pillar }) => pillar);
+
     const project: Project = {
       id: uuid(),
       userId: user.id,
@@ -196,8 +272,9 @@ export function OnboardingWizard() {
       color: state.brandColour,
       createdAt: new Date().toISOString(),
       voice: finalVoice,
-      pillars: state.pillars,
-      platforms: [],
+      voiceSources: state.voiceSources,
+      pillars: cleanedPillars,
+      platforms: state.platforms,
     };
 
     const error = await createProject(project);
@@ -222,6 +299,8 @@ export function OnboardingWizard() {
             onWebsiteUrlChange={(v) => update({ websiteUrl: v })}
             brandColour={state.brandColour}
             onBrandColourChange={(v) => update({ brandColour: v })}
+            isFetchingWebsite={state.isFetchingWebsite}
+            websiteFetchError={state.websiteFetchError}
           />
         );
       case "path-select":
@@ -272,6 +351,21 @@ export function OnboardingWizard() {
           <ContentPillars
             pillars={state.pillars}
             onPillarsChange={(pillars) => update({ pillars })}
+            projectName={state.projectName}
+            projectDescription={state.projectDescription}
+            voiceTone={state.voice.toneDescription}
+            getToken={async () => {
+              try { return (await getIdToken()) ?? undefined; }
+              catch { return undefined; }
+            }}
+          />
+        );
+      case "platforms":
+        return (
+          <PlatformSelect
+            platforms={state.platforms}
+            onPlatformsChange={(platforms) => update({ platforms })}
+            plan={user?.plan}
           />
         );
       case "proof":
@@ -289,7 +383,11 @@ export function OnboardingWizard() {
         );
       case "b-review":
         return (
-          <ReviewProfile voice={state.voice} onVoiceChange={updateVoice} />
+          <ReviewProfile
+            voice={state.voice}
+            onVoiceChange={updateVoice}
+            voiceSources={state.voiceSources}
+          />
         );
       default:
         return null;
@@ -357,14 +455,18 @@ export function OnboardingWizard() {
           )}
 
           {isLastStep ? (
-            <button
-              type="button"
-              onClick={handleCreate}
-              disabled={saving || !state.projectName.trim()}
-              className="px-6 py-2.5 rounded-xl bg-[var(--sage)] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {saving ? "Creating..." : "Create project"}
-            </button>
+            saving ? (
+              <LoadingLogo messages={PROJECT_SAVING_MESSAGES} size={36} direction="row" />
+            ) : (
+              <button
+                type="button"
+                onClick={handleCreate}
+                disabled={!state.projectName.trim()}
+                className="px-6 py-2.5 rounded-xl bg-[var(--sage)] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Create project
+              </button>
+            )
           ) : currentStep === "b-paste" ? (
             // On paste step, the analyse button is inside the step. Show a skip option.
             <button

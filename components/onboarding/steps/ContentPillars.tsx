@@ -4,31 +4,113 @@ import { useState } from "react";
 import { v4 as uuid } from "uuid";
 import { Pillar } from "@/lib/types";
 import { PILLAR_PRESETS } from "@/components/onboarding/presets/PILLAR_PRESETS";
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { getPillarMessages } from "@/lib/loading-messages";
+
+// ── Max pillars constant ──────────────────────────────────────────────────
+
+const MAX_PILLARS = 7;
+
+// ── Main component ────────────────────────────────────────────────────────
 
 interface ContentPillarsProps {
   pillars: Pillar[];
   onPillarsChange: (pillars: Pillar[]) => void;
+  // Project context for better structure generation
+  projectName?: string;
+  projectDescription?: string;
+  voiceTone?: string;
+  // Auth token for API call
+  getToken: () => Promise<string | undefined>;
 }
 
-export function ContentPillars({ pillars, onPillarsChange }: ContentPillarsProps) {
+export function ContentPillars({
+  pillars,
+  onPillarsChange,
+  projectName = "",
+  projectDescription = "",
+  voiceTone = "",
+  getToken,
+}: ContentPillarsProps) {
   const [customInput, setCustomInput] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [atLimit, setAtLimit] = useState(false);
+
+  const presetLabels = PILLAR_PRESETS.map((p) => p.label);
+  const isAtMax = pillars.filter((p) => !p.generatingStructure).length >= MAX_PILLARS;
+
+  // ── Generate structure in background ──────────────────────────────────
+
+  const generateStructure = async (pillarId: string, label: string, hint: string) => {
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/generate-pillar-structure", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          label,
+          hint,
+          projectName,
+          projectDescription,
+          voiceTone,
+        }),
+      });
+
+      const data = await res.json();
+
+      onPillarsChange(
+        pillars.map((p) =>
+          p.id === pillarId
+            ? { ...p, structure: data.structure ?? "", generatingStructure: false }
+            : p
+        )
+      );
+    } catch {
+      // Fail silently — pillar is still usable without structure
+      onPillarsChange(
+        pillars.map((p) =>
+          p.id === pillarId ? { ...p, generatingStructure: false } : p
+        )
+      );
+    }
+  };
+
+  // ── Add preset pillar (has structure already — no generation needed) ──
 
   const addPreset = (preset: Omit<Pillar, "id">) => {
     const exists = pillars.find((p) => p.label === preset.label);
     if (exists) {
       onPillarsChange(pillars.filter((p) => p.label !== preset.label));
-    } else {
-      onPillarsChange([...pillars, { id: uuid(), ...preset }]);
+      return;
     }
+    if (isAtMax) { setAtLimit(true); setTimeout(() => setAtLimit(false), 2500); return; }
+    onPillarsChange([...pillars, { id: uuid(), ...preset }]);
   };
 
-  const addCustom = () => {
+  // ── Add custom pillar (no structure — trigger background generation) ──
+
+  const addCustom = async () => {
     const trimmed = customInput.trim();
-    if (trimmed && !pillars.find((p) => p.label === trimmed)) {
-      onPillarsChange([...pillars, { id: uuid(), label: trimmed, hint: "", structure: "" }]);
-      setCustomInput("");
-    }
+    if (!trimmed || pillars.find((p) => p.label === trimmed)) return;
+    if (isAtMax) { setAtLimit(true); setTimeout(() => setAtLimit(false), 2500); return; }
+
+    const newId = uuid();
+    const newPillar: Pillar = {
+      id: newId,
+      label: trimmed,
+      hint: "",
+      structure: "",
+      generatingStructure: true,
+    };
+
+    onPillarsChange([...pillars, newPillar]);
+    setCustomInput("");
+
+    // Fire generation in background — don't await
+    generateStructure(newId, trimmed, "");
   };
 
   const removePillar = (id: string) => {
@@ -42,42 +124,48 @@ export function ContentPillars({ pillars, onPillarsChange }: ContentPillarsProps
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
   };
 
-  const presetLabels = PILLAR_PRESETS.map((p) => p.label);
+  const activePillars = pillars.filter((p) => !p.generatingStructure);
+  const pendingPillars = pillars.filter((p) => p.generatingStructure);
 
   return (
     <div>
+
+      {/* ── Preset chips ── */}
       <div className="mb-7">
         <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
           Choose content pillars
         </label>
         <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
-          These are the recurring topics or angles you post about. Click a preset
-          to add it, or type your own below.
+          Recurring topics and angles you post about. Click a preset to add it, or type your own below. Maximum {MAX_PILLARS}.
         </p>
         <div className="flex gap-2 flex-wrap">
-          {PILLAR_PRESETS.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => addPreset(preset)}
-              className={`px-3.5 py-1.5 rounded-full text-[13px] cursor-pointer transition-all duration-150 select-none border-[1.5px] ${
-                pillars.find((p) => p.label === preset.label)
-                  ? "bg-[var(--sage-light)] text-[var(--sage-dark)] border-[var(--sage)]"
-                  : "bg-[var(--card-bg)] text-[var(--navy-faint)] border-[var(--border)] hover:border-[var(--navy-hint)]"
-              }`}
-            >
-              {preset.label}
-            </button>
-          ))}
+          {PILLAR_PRESETS.map((preset) => {
+            const isActive = !!pillars.find((p) => p.label === preset.label);
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => addPreset(preset)}
+                disabled={!isActive && isAtMax}
+                className={`px-3.5 py-1.5 rounded-full text-[13px] cursor-pointer transition-all duration-150 select-none border-[1.5px] disabled:opacity-40 disabled:cursor-not-allowed ${
+                  isActive
+                    ? "bg-[var(--sage-light)] text-[var(--sage-dark)] border-[var(--sage)]"
+                    : "bg-[var(--card-bg)] text-[var(--navy-faint)] border-[var(--border)] hover:border-[var(--navy-hint)]"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
+      {/* ── Custom pillar input ── */}
       <div className="mb-7">
         <div className="flex gap-2">
           <input
@@ -85,37 +173,70 @@ export function ContentPillars({ pillars, onPillarsChange }: ContentPillarsProps
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && addCustom()}
-            placeholder="Add a custom pillar"
-            className="flex-1 px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+            placeholder="Add a custom pillar (e.g. Brew guides)"
+            disabled={isAtMax}
+            className="flex-1 px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-40"
           />
           <button
             type="button"
             onClick={addCustom}
-            className="px-4 py-3 rounded-xl bg-[var(--navy)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+            disabled={!customInput.trim() || isAtMax}
+            className="px-4 py-3 rounded-xl bg-[var(--navy)] text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Add
           </button>
         </div>
+
+        {/* At-limit flash message */}
+        {atLimit && (
+          <p className="mt-2 text-[13px] text-[var(--rose-deep)]">
+            {MAX_PILLARS} is the recommended maximum for a consistent content strategy. Remove a pillar before adding another.
+          </p>
+        )}
       </div>
 
-      {/* Counter */}
+      {/* ── Counter ── */}
       <div className="mb-5">
         <span
           className={`text-[13px] font-medium ${
-            pillars.length >= 3 && pillars.length <= 7
+            activePillars.length >= 3 && activePillars.length <= MAX_PILLARS
               ? "text-[var(--sage-dark)]"
-              : pillars.length > 7
+              : activePillars.length > MAX_PILLARS
               ? "text-[var(--rose-deep)]"
               : "text-[var(--navy-faint)]"
           }`}
         >
-          {pillars.length} pillar{pillars.length !== 1 ? "s" : ""} (aim for 3-7)
+          {activePillars.length} pillar{activePillars.length !== 1 ? "s" : ""} — aim for 3–{MAX_PILLARS}
         </span>
       </div>
 
-      {/* Pillar cards */}
+      {/* ── Pending pillars (loading state) ── */}
+      {pendingPillars.length > 0 && (
+        <div className="space-y-2 mb-3">
+          {pendingPillars.map((pillar) => (
+            <div
+              key={pillar.id}
+              className="rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-4 py-3">
+                <span className="text-sm font-medium text-[var(--navy)]">{pillar.label}</span>
+                <LoadingLogo
+                  messages={getPillarMessages(pillar.label)}
+                  size={32}
+                  direction="row"
+                  intervalMs={1800}
+                />
+              </div>
+              {/* Shimmer bar */}
+              <div className="h-0.5 bg-gradient-to-r from-[var(--rose-light)] via-[var(--rose)] to-[var(--rose-light)] bg-[length:200%_100%] animate-[shimmer_1.5s_ease-in-out_infinite]" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Active pillar cards ── */}
       <div className="space-y-3">
-        {pillars.map((pillar) => (
+        {activePillars.map((pillar) => (
           <div
             key={pillar.id}
             className="rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] overflow-hidden"
@@ -125,9 +246,22 @@ export function ContentPillars({ pillars, onPillarsChange }: ContentPillarsProps
                 <span className="text-sm font-medium text-[var(--navy)]">
                   {pillar.label}
                 </span>
-                {presetLabels.includes(pillar.label) && (
+                {presetLabels.includes(pillar.label) ? (
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] font-medium">
                     preset
+                  </span>
+                ) : (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] font-medium">
+                    custom
+                  </span>
+                )}
+                {/* Show a tick if structure exists */}
+                {pillar.structure && (
+                  <span
+                    title="Structure template ready"
+                    className="text-[10px] text-[var(--sage-dark)] opacity-60"
+                  >
+                    ✓ structured
                   </span>
                 )}
               </div>
@@ -149,7 +283,7 @@ export function ContentPillars({ pillars, onPillarsChange }: ContentPillarsProps
               </div>
             </div>
 
-            {/* Editable fields */}
+            {/* Editable fields (expanded) */}
             {expandedIds.has(pillar.id) && (
               <div className="px-4 pb-4 pt-1 border-t border-[var(--border-light)] space-y-3">
                 <div>
@@ -167,11 +301,14 @@ export function ContentPillars({ pillars, onPillarsChange }: ContentPillarsProps
                 <div>
                   <label className="text-[13px] font-medium text-[var(--navy-faint)] mb-1 block">
                     Structure guidelines
+                    <span className="ml-2 text-[11px] font-normal text-[var(--navy-hint)]">
+                      Auto-generated — edit to refine
+                    </span>
                   </label>
                   <textarea
                     value={pillar.structure}
                     onChange={(e) => updatePillar(pillar.id, "structure", e.target.value)}
-                    placeholder="How should content in this pillar be structured?"
+                    placeholder="How should posts in this pillar be structured?"
                     rows={4}
                     className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
                   />

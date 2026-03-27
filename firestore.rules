@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: verify request is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper: verify the requester owns the resource
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // USERS — read own, no direct client writes to billing/plan fields
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      // Allow create (signup), but not setting privileged fields
+      allow create: if isOwner(userId)
+        && !('plan' in request.resource.data)
+        && !('stripeCustomerId' in request.resource.data)
+        && !('stripeSubscriptionId' in request.resource.data)
+        && !('generationsUsed' in request.resource.data);
+
+      // Allow update only for non-privileged fields
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['plan', 'stripeCustomerId', 'stripeSubscriptionId', 'generationsUsed']);
+    }
+
+    // PROJECTS — full CRUD for owner only
+    match /projects/{projectId} {
+      allow read, update, delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // GENERATIONS — full CRUD for owner only
+    match /generations/{generationId} {
+      allow read, update, delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // ARTICLES — full CRUD for owner only
+    match /articles/{articleId} {
+      allow read, update, delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // DEMO LIMITS — no client access at all (Admin SDK only)
+    match /demo_limits/{document} {
+      allow read, write: if false;
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

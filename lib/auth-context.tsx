@@ -11,16 +11,17 @@ import {
   User as FirebaseUser,
 } from "firebase/auth";
 import { getAuthInstance } from "./firebase";
-import { getUser, createUser } from "./db";
+import { getUser, createUser, updateUser } from "./db";
 import { User } from "./types";
 
 interface AuthState {
   firebaseUser: FirebaseUser | null;
   user: User | null;
   loading: boolean;
+  getIdToken: () => Promise<string | null>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
+  signUp: (email: string, password: string, name: string, agreedTermsAt?: string) => Promise<void>;
+  signInWithGoogle: (agreedTermsAt?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -56,14 +57,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(getAuthInstance(), email, password);
   };
 
-  const signUp = async (email: string, password: string, name: string) => {
+  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string) => {
     const cred = await createUserWithEmailAndPassword(getAuthInstance(), email, password);
-    await createUser(cred.user.uid, { email, name });
+    await createUser(cred.user.uid, { email, name, agreedTermsAt });
   };
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (agreedTermsAt?: string) => {
     const provider = new GoogleAuthProvider();
-    await signInWithPopup(getAuthInstance(), provider);
+    const cred = await signInWithPopup(getAuthInstance(), provider);
+    // For new Google users, the onAuthStateChanged handler creates the user doc.
+    // Update it with the terms consent timestamp.
+    if (agreedTermsAt) {
+      await updateUser(cred.user.uid, { agreedTermsAt });
+    }
+  };
+
+  const getIdToken = async (): Promise<string | null> => {
+    if (!firebaseUser) return null;
+    return firebaseUser.getIdToken();
   };
 
   const signOut = async () => {
@@ -72,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ firebaseUser, user, loading, signIn, signUp, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ firebaseUser, user, loading, getIdToken, signIn, signUp, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );

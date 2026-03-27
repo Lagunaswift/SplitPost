@@ -4,31 +4,44 @@ export function getPlatformInstructions(platformId: string): string {
     // ── EXISTING PLATFORMS (improved) ─────────────────────────────────────
 
     case "instagram":
-      return `OUTPUT FORMAT — INSTAGRAM CAROUSEL (5-6 slides MAXIMUM. Never exceed 6.):
+      return `OUTPUT FORMAT — INSTAGRAM CAROUSEL:
+
+STRUCTURE — 6 visual slides total (cover + 4 content + CTA). Each has a specific job:
+
+[COVER]
+Subtitle: (3-5 word topic label — the content pillar or angle, e.g. "Training Myth Debunked")
+Heading: (main topic, 3-7 words — this is the hook, e.g. "Your Core Training Is Incomplete")
+Description: (one sentence expanding the hook, max 15 words)
+
+[SLIDE 1]
+(WHY IT MATTERS — give the reader a reason to care. Set the stakes. One sentence, max 25 words.)
+
+[SLIDE 2]
+(KEY INSIGHT — first piece of value. One sentence, max 25 words.)
+
+[SLIDE 3]
+(KEY INSIGHT — second piece of value. One sentence, max 25 words.)
+
+[SLIDE 4]
+(SUMMARY — reinforce the key takeaway. One sentence, max 25 words. Not new information — a compression of slides 1-3.)
+
+[CTA]
+Subtitle: (2-4 words, e.g. "Want the Full Guide?")
+Heading: (one sentence call to action, max 15 words)
+Button: (2-5 words for CTA button, e.g. "Follow for More")
+
+[CAPTION]
+(Instagram caption — this is where all the depth, context, and nuance goes. Conversational, under 2200 characters. The caption tells the story. The slides are the scannable version.)
+
+[HASHTAGS]
+(Relevant hashtags, separated by spaces — double-check spelling of every word in every hashtag)
 
 CRITICAL SLIDE RULES:
-- Each slide must be ONE sentence, maximum 25 words. This is a hard limit. Count the words.
-- If a point needs more than 25 words, split it into two slides.
-- CORRECT: "Heavy squats train your core to resist movement." (10 words)
-- WRONG: "Heavy squats train your core to resist movement under load, which is important for stability, but they leave dynamic rotational movement patterns completely untrained." — this is a paragraph, split it.
+- Each content slide (1-4) must be ONE sentence, maximum 25 words. Hard limit.
 - Slides are scannable headlines. A reader absorbs each in 2 seconds.
-- The CAPTION carries depth, explanation, storytelling. The slides carry compressed scannable points. They are not the same text.
-
-Return exactly this structure:
-[SLIDE 1]
-(Hook — one punchy sentence or question, max 25 words)
-[SLIDE 2]
-(First key point — one sentence, max 25 words)
-[SLIDE 3]
-(Second key point — one sentence, max 25 words)
-[SLIDE 4]
-(Third key point — one sentence, max 25 words)
-[SLIDE 5]
-(CTA or takeaway — one sentence, max 25 words)
-[CAPTION]
-(Instagram caption — all the depth, context, and nuance. Conversational, under 2200 characters)
-[HASHTAGS]
-(Relevant hashtags separated by spaces — double-check spelling of every word in every hashtag)`;
+- The CAPTION carries depth and explanation. Slides carry the compressed version. They are NOT the same text.
+- Do NOT put explanations, evidence, or multiple sentences on a single slide.
+- COVER and CTA are separate from the content slides. They frame the carousel, not deliver the value.`;
 
     case "linkedin":
       return `OUTPUT FORMAT — LINKEDIN:

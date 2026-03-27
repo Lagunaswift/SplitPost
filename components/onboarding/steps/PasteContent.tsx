@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { VOICE_EXTRACTION_MESSAGES } from "@/lib/loading-messages";
+
 interface PasteContentProps {
   extractedContent: string;
   onExtractedContentChange: (value: string) => void;
@@ -76,10 +79,8 @@ export function PasteContent({
       </button>
 
       {isExtracting && (
-        <div className="mt-4 space-y-2">
-          <div className="p-3.5 rounded-xl bg-[var(--rose-light)] border border-[var(--rose)]/15 text-[13px] text-[var(--rose-deep)] leading-relaxed">
-            Reading your writing samples...
-          </div>
+        <div className="flex items-center justify-center py-12">
+          <LoadingLogo messages={VOICE_EXTRACTION_MESSAGES} size={64} />
         </div>
       )}
     </div>

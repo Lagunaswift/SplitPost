@@ -1,9 +1,11 @@
-import { Slide } from "./types";
+import { Slide, CarouselParsed, CarouselCover, CarouselCta } from "./types";
 
-export function parseCarouselSlides(content: string): { slides: Slide[]; caption: string; hashtags: string } {
+export function parseCarouselSlides(content: string): CarouselParsed {
   const slides: Slide[] = [];
   let caption = "";
   let hashtags = "";
+  let cover: CarouselCover | null = null;
+  let cta: CarouselCta | null = null;
 
   // Extract hashtags section
   const hashtagMatch = content.match(/\[HASHTAGS\]\s*\n([\s\S]*?)$/i);
@@ -19,8 +21,35 @@ export function parseCarouselSlides(content: string): { slides: Slide[]; caption
     content = content.slice(0, captionMatch.index).trim();
   }
 
+  // Extract CTA section
+  const ctaMatch = content.match(/\[CTA\]\s*\n([\s\S]*?)(?=\[CAPTION\]|\[HASHTAGS\]|$)/i);
+  if (ctaMatch) {
+    const block = ctaMatch[1].trim();
+    const subtitle = block.match(/^Subtitle:\s*(.+)$/im)?.[1]?.trim() || "";
+    const heading = block.match(/^Heading:\s*(.+)$/im)?.[1]?.trim() || "";
+    const button = block.match(/^Button:\s*(.+)$/im)?.[1]?.trim() || "";
+    if (subtitle || heading || button) {
+      cta = { subtitle, heading, button };
+    }
+    content = content.slice(0, ctaMatch.index).trim();
+  }
+
+  // Extract cover section
+  const coverMatch = content.match(/\[COVER\]\s*\n([\s\S]*?)(?=\[SLIDE|\[CTA\]|$)/i);
+  if (coverMatch) {
+    const block = coverMatch[1].trim();
+    const subtitle = block.match(/^Subtitle:\s*(.+)$/im)?.[1]?.trim() || "";
+    const heading = block.match(/^Heading:\s*(.+)$/im)?.[1]?.trim() || "";
+    const description = block.match(/^Description:\s*(.+)$/im)?.[1]?.trim() || "";
+    if (subtitle || heading || description) {
+      cover = { subtitle, heading, description };
+    }
+    content = content.slice(0, coverMatch.index).trim() +
+      content.slice((coverMatch.index || 0) + coverMatch[0].length);
+  }
+
   // Extract slides
-  const slideRegex = /\[SLIDE\s*(\d+)\]\s*\n([\s\S]*?)(?=\[SLIDE|\[CAPTION|\[HASHTAGS|$)/gi;
+  const slideRegex = /\[SLIDE\s*(\d+)\]\s*\n([\s\S]*?)(?=\[SLIDE|\[CTA\]|\[CAPTION\]|\[HASHTAGS\]|$)/gi;
   let match;
   while ((match = slideRegex.exec(content)) !== null) {
     const body = match[2].trim();
@@ -32,7 +61,7 @@ export function parseCarouselSlides(content: string): { slides: Slide[]; caption
     });
   }
 
-  return { slides, caption, hashtags };
+  return { cover, slides, cta, caption, hashtags };
 }
 
 export function parseRedditPost(content: string): { title: string; body: string } {

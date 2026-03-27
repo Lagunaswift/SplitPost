@@ -73,10 +73,22 @@ export function generateMarkdownExport(
       const limit = platformDef?.maxChars ?? 0;
       const status = limit && result.characterCount > limit ? " ⚠️ OVER LIMIT" : "";
       md += `> ${result.characterCount.toLocaleString()}${limit ? ` / ${limit.toLocaleString()}` : ""} chars${status}\n\n`;
+      if (result.cover) {
+        md += `### Cover\n\n`;
+        md += `**Subtitle:** ${result.cover.subtitle}\n`;
+        md += `**Heading:** ${result.cover.heading}\n`;
+        md += `**Description:** ${result.cover.description}\n\n`;
+      }
       md += `### Slides\n\n`;
       result.slides.forEach((slide) => {
         md += `**${slide.heading}**\n${slide.body}\n\n`;
       });
+      if (result.cta) {
+        md += `### CTA\n\n`;
+        md += `**Subtitle:** ${result.cta.subtitle}\n`;
+        md += `**Heading:** ${result.cta.heading}\n`;
+        md += `**Button:** ${result.cta.button}\n\n`;
+      }
       if (result.caption) {
         md += `### Caption\n\n${result.caption}\n\n`;
       }

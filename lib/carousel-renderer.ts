@@ -1,0 +1,170 @@
+import satori from "satori";
+import { Resvg } from "@resvg/resvg-js";
+import { CarouselBranding, CarouselParsed, VisualSlide } from "./types";
+import { CoverSlide, ContentSlide, CtaSlide } from "@/components/carousel/SlideModern";
+import { readFile } from "fs/promises";
+import { join } from "path";
+
+// ── Font cache ───────────────────────────────────────────────────────────
+
+let fontCache: { regular: ArrayBuffer; bold: ArrayBuffer } | null = null;
+
+async function loadFonts() {
+  if (fontCache) return fontCache;
+  const fontsDir = join(process.cwd(), "public", "fonts");
+  const [regular, bold] = await Promise.all([
+    readFile(join(fontsDir, "Inter-Regular.ttf")),
+    readFile(join(fontsDir, "Inter-Bold.ttf")),
+  ]);
+  fontCache = {
+    regular: regular.buffer as ArrayBuffer,
+    bold: bold.buffer as ArrayBuffer,
+  };
+  return fontCache;
+}
+
+// ── Accent word detection ────────────────────────────────────────────────
+
+export function getAccentWord(heading: string): string {
+  const words = heading.trim().split(/\s+/);
+  return words[words.length - 1] || "";
+}
+
+// ── Map parsed data to visual slides ─────────────────────────────────────
+
+export function mapToVisualSlides(
+  parsed: CarouselParsed,
+  branding: CarouselBranding,
+): VisualSlide[] {
+  const slides: VisualSlide[] = [];
+
+  // Cover
+  if (parsed.cover) {
+    slides.push({
+      type: "cover",
+      heading: parsed.cover.heading,
+      body: "",
+      subtitle: parsed.cover.subtitle,
+      description: parsed.cover.description,
+      accentWord: getAccentWord(parsed.cover.heading),
+    });
+  } else if (parsed.slides.length > 0) {
+    // Fallback: derive cover from first slide
+    slides.push({
+      type: "cover",
+      heading: parsed.slides[0].body.split(".")[0] || parsed.slides[0].body,
+      body: "",
+      subtitle: "",
+      description: "",
+      accentWord: getAccentWord(parsed.slides[0].body),
+    });
+  }
+
+  // Content slides
+  const roleMap: Record<number, "stakes" | "insight" | "summary"> = {
+    0: "stakes",
+    1: "insight",
+    2: "insight",
+    3: "summary",
+  };
+
+  parsed.slides.forEach((slide, i) => {
+    slides.push({
+      type: "content",
+      heading: slide.heading,
+      body: slide.body,
+      slideNumber: i + 1,
+      slideRole: roleMap[i] || "insight",
+      variant: i % 2 === 0 ? "light" : "brand",
+      accentWord: getAccentWord(slide.body),
+    });
+  });
+
+  // CTA
+  if (parsed.cta) {
+    slides.push({
+      type: "cta",
+      heading: parsed.cta.heading,
+      body: "",
+      subtitle: parsed.cta.subtitle,
+      buttonText: parsed.cta.button,
+      accentWord: getAccentWord(parsed.cta.heading),
+    });
+  } else {
+    slides.push({
+      type: "cta",
+      heading: branding.ctaLabel,
+      body: "",
+      subtitle: branding.ctaSubtitle,
+      buttonText: branding.ctaLabel,
+    });
+  }
+
+  return slides;
+}
+
+// ── Render a single slide to SVG ─────────────────────────────────────────
+
+function getSlideComponent(slide: VisualSlide, branding: CarouselBranding) {
+  switch (slide.type) {
+    case "cover":
+      return CoverSlide({ slide, branding });
+    case "content":
+      return ContentSlide({ slide, branding });
+    case "cta":
+      return CtaSlide({ slide, branding });
+  }
+}
+
+function getSlideDimensions(branding: CarouselBranding): { width: number; height: number } {
+  return branding.slideRatio === "1:1"
+    ? { width: 1080, height: 1080 }
+    : { width: 1080, height: 1350 };
+}
+
+export async function renderSlideToSvg(
+  slide: VisualSlide,
+  branding: CarouselBranding,
+): Promise<string> {
+  const fonts = await loadFonts();
+  const { width, height } = getSlideDimensions(branding);
+  const element = getSlideComponent(slide, branding);
+
+  const svg = await satori(element, {
+    width,
+    height,
+    fonts: [
+      { name: "Inter", data: fonts.regular, weight: 400, style: "normal" },
+      { name: "Inter", data: fonts.bold, weight: 700, style: "normal" },
+    ],
+  });
+
+  return svg;
+}
+
+// ── Convert SVG to PNG buffer ────────────────────────────────────────────
+
+export function renderSvgToPng(svg: string): Buffer {
+  const resvg = new Resvg(svg, {
+    fitTo: { mode: "width", value: 1080 },
+  });
+  const pngData = resvg.render();
+  return Buffer.from(pngData.asPng());
+}
+
+// ── Full pipeline: parsed → PNG buffers ──────────────────────────────────
+
+export async function renderCarousel(
+  parsed: CarouselParsed,
+  branding: CarouselBranding,
+): Promise<Buffer[]> {
+  const visualSlides = mapToVisualSlides(parsed, branding);
+  const pngs: Buffer[] = [];
+
+  for (const slide of visualSlides) {
+    const svg = await renderSlideToSvg(slide, branding);
+    pngs.push(renderSvgToPng(svg));
+  }
+
+  return pngs;
+}

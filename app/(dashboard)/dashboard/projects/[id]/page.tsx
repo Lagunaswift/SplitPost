@@ -14,10 +14,14 @@ import {
 } from "@/lib/types";
 import { v4 as uuid } from "uuid";
 import Link from "next/link";
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { CarouselPreview } from "@/components/carousel/CarouselPreview";
+import { isCarouselBrandingReady } from "@/lib/carousel-branding";
+import { GENERATION_MESSAGES } from "@/lib/loading-messages";
 
 export default function ProjectPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
-  const { user } = useAuth();
+  const { user, getIdToken } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -54,11 +58,14 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     setResults([]);
 
     try {
+      const token = await getIdToken();
       const res = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
-          userId: user.id,
           projectId: project.id,
           pillarId,
           masterContent,
@@ -281,11 +288,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         {/* Results */}
         <div className="lg:col-span-2">
           {generating && (
-            <div className="flex flex-col items-center justify-center py-20">
-              <div className="h-10 w-10 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
-              <p className="mt-4 text-sm text-[var(--navy-faint)]">
-                Running two-pass generation (Opus + Sonnet validation)...
-              </p>
+            <div className="flex items-center justify-center py-20">
+              <LoadingLogo messages={GENERATION_MESSAGES} size={72} />
             </div>
           )}
 
@@ -311,7 +315,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               </div>
 
               {results.map((result) => (
-                <ResultCard key={result.platform} result={result} />
+                <ResultCard key={result.platform} result={result} project={project} getIdToken={getIdToken} />
               ))}
             </div>
           )}
@@ -327,10 +331,53 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   );
 }
 
-function ResultCard({ result }: { result: PlatformResult }) {
+function ResultCard({ result, project, getIdToken }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null> }) {
   const [copied, setCopied] = useState(false);
+  const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; url: string }> | null>(null);
+  const [carouselZipUrl, setCarouselZipUrl] = useState<string | null>(null);
+  const [renderingCarousel, setRenderingCarousel] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
   const platformDef = PLATFORMS.find((p) => p.id === result.platform);
   const label = platformDef?.label ?? result.platform;
+
+  const canRenderCarousel = result.slides?.length &&
+    result.platform === "instagram" &&
+    project.carouselBranding &&
+    isCarouselBrandingReady(project.carouselBranding);
+
+  const handleRenderCarousel = async () => {
+    if (!project.carouselBranding) return;
+    setRenderingCarousel(true);
+    setRenderError(null);
+    try {
+      const token = await getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const res = await fetch("/api/carousel/render", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          cover: result.cover || null,
+          slides: result.slides,
+          cta: result.cta || null,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Render failed");
+      }
+      const data = await res.json();
+      setCarouselImages(data.images);
+      setCarouselZipUrl(data.zipUrl);
+    } catch (err) {
+      setRenderError(err instanceof Error ? err.message : "Render failed");
+    } finally {
+      setRenderingCarousel(false);
+    }
+  };
 
   const getCopyText = (): string => {
     if (result.tweets?.length) {
@@ -394,6 +441,18 @@ function ResultCard({ result }: { result: PlatformResult }) {
       {/* ── INSTAGRAM CAROUSEL ── */}
       {result.slides && result.slides.length > 0 && (
         <div className="mt-3 space-y-2">
+          {/* Cover */}
+          {result.cover && (
+            <>
+              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Cover</p>
+              <div className="rounded-xl bg-[var(--rose-light)] ring-1 ring-[var(--rose)] p-3">
+                <p className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)] mb-1">{result.cover.subtitle}</p>
+                <p className="text-sm font-semibold text-[var(--navy)]">{result.cover.heading}</p>
+                <p className="mt-1 text-xs text-[var(--navy-soft)]">{result.cover.description}</p>
+              </div>
+            </>
+          )}
+
           <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Carousel Slides</p>
           {result.slides.map((slide, i) => (
             <div key={i} className="rounded-xl bg-[var(--white-deep)] p-3">
@@ -401,11 +460,45 @@ function ResultCard({ result }: { result: PlatformResult }) {
               <p className="mt-1 text-sm text-[var(--navy)] whitespace-pre-wrap">{slide.body}</p>
             </div>
           ))}
+
+          {/* CTA */}
+          {result.cta && (
+            <>
+              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">CTA</p>
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">{result.cta.subtitle}</p>
+                <p className="text-sm font-semibold text-[var(--navy)]">{result.cta.heading}</p>
+                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">{result.cta.button}</p>
+              </div>
+            </>
+          )}
+
           {result.caption && (
             <div className="mt-2">
               <p className="text-xs font-medium text-[var(--navy-hint)] mb-1">Caption</p>
               <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
             </div>
+          )}
+
+          {/* Generate Carousel Images button */}
+          {canRenderCarousel && !carouselImages && (
+            <div className="mt-3">
+              <button
+                onClick={handleRenderCarousel}
+                disabled={renderingCarousel}
+                className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
+              >
+                {renderingCarousel ? "Rendering..." : "Generate Carousel Images"}
+              </button>
+              {renderError && (
+                <p className="mt-2 text-xs text-[var(--rose-deep)]">{renderError}</p>
+              )}
+            </div>
+          )}
+
+          {/* Visual preview */}
+          {carouselImages && carouselZipUrl && (
+            <CarouselPreview images={carouselImages} zipUrl={carouselZipUrl} />
           )}
         </div>
       )}

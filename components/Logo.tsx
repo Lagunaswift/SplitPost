@@ -2,7 +2,7 @@
 
 export function LogoSvg({ width = 100, height = 36, className = "" }: { width?: number; height?: number; className?: string }) {
   return (
-    <svg width={width} height={height} viewBox="0 0 280 72" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <svg width={width} height={height} viewBox="0 0 75 72" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
       {/* Structural elements use currentColor (inherits --navy, auto-flips in dark) */}
       <circle cx="14" cy="36" r="7" fill="currentColor"/>
       <line x1="21" y1="36" x2="34" y2="36" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="nav-beam"/>

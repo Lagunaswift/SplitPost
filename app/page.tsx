@@ -59,9 +59,9 @@ export default function HomePage() {
 
       {/* ── 1. NAV ── */}
       <StickyNav>
-        <div className="max-w-[1140px] mx-auto px-12 max-md:px-6 h-full flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <LogoSvg width={100} height={36} />
+        <div className="max-w-[1400px] mx-auto px-12 max-md:px-6 h-full flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <LogoSvg width={44} height={42} />
             <span className="font-[family-name:var(--font-display)] text-xl tracking-tight text-[var(--navy)]">
               SplitPost
             </span>
@@ -89,7 +89,7 @@ export default function HomePage() {
 
       <main>
         {/* ── 2. HERO ── */}
-        <section className="pt-[120px] pb-28 max-w-[1140px] mx-auto px-12 max-md:px-6">
+        <section className="pt-[120px] pb-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <div className="grid md:grid-cols-[1fr_1.3fr] gap-12 items-center">
             <div>
               <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
@@ -123,7 +123,7 @@ export default function HomePage() {
         </section>
 
         {/* ── 3. BEFORE / AFTER ── */}
-        <section className="py-28 max-w-[1140px] mx-auto px-12 max-md:px-6">
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             The difference
           </p>
@@ -153,7 +153,7 @@ export default function HomePage() {
         </section>
 
         {/* ── 4. PAIN POINTS ── */}
-        <section className="py-28 max-w-[1140px] mx-auto px-12 max-md:px-6">
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             Sound familiar?
           </p>
@@ -223,7 +223,7 @@ export default function HomePage() {
         </section>
 
         {/* ── 5. HOW IT WORKS ── */}
-        <section id="how-it-works" className="py-28 scroll-mt-20 max-w-[1140px] mx-auto px-12 max-md:px-6">
+        <section id="how-it-works" className="py-28 scroll-mt-20 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             How it works
           </p>
@@ -286,7 +286,7 @@ export default function HomePage() {
         </section>
 
         {/* ── 6. FEATURES ── */}
-        <section id="features" className="py-28 scroll-mt-20 max-w-[1140px] mx-auto px-12 max-md:px-6">
+        <section id="features" className="py-28 scroll-mt-20 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             Features
           </p>
@@ -405,7 +405,7 @@ export default function HomePage() {
         </section>
 
         {/* ── 7. USER FLOW ── */}
-        <section className="py-28 max-w-[1140px] mx-auto px-12 max-md:px-6">
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             The workflow
           </p>
@@ -476,7 +476,7 @@ export default function HomePage() {
         </section>
 
         {/* ── 8. PRICING ── */}
-        <section id="pricing" className="py-28 scroll-mt-20 max-w-[1140px] mx-auto px-12 max-md:px-6">
+        <section id="pricing" className="py-28 scroll-mt-20 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             Pricing
           </p>
@@ -565,7 +565,7 @@ export default function HomePage() {
         </section>
 
         {/* ── 9. FAQ ── */}
-        <section className="py-28 max-w-[1140px] mx-auto px-12 max-md:px-6">
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             FAQ
           </p>
@@ -600,7 +600,7 @@ export default function HomePage() {
         </section>
 
         {/* ── 10. CTA ── */}
-        <section className="py-28 max-w-[1140px] mx-auto px-12 max-md:px-6 text-center">
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6 text-center">
           <h2 className="font-[family-name:var(--font-display)] text-4xl max-md:text-3xl font-normal leading-tight tracking-tight max-w-[640px] mx-auto">
             Content repurposing tools match your voice. <em className="text-[var(--rose)]">SplitPost enforces it.</em>
           </h2>
@@ -618,7 +618,7 @@ export default function HomePage() {
 
       {/* ── 11. FOOTER ── */}
       <footer className="border-t border-[var(--border)]">
-        <div className="max-w-[1140px] mx-auto px-12 max-md:px-6 py-12">
+        <div className="max-w-[1400px] mx-auto px-12 max-md:px-6 py-12">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div className="flex items-center gap-2.5">
               <LogoSvg width={80} height={28} />

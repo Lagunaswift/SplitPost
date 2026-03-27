@@ -11,19 +11,24 @@ export default function SignupPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!agreedTerms) {
+      setError("You must agree to the Terms and Privacy Policy.");
+      return;
+    }
     if (password.length < 6) {
       setError("Password must be at least 6 characters.");
       return;
     }
     setLoading(true);
     try {
-      await signUp(email, password, name);
+      await signUp(email, password, name, new Date().toISOString());
       router.push("/dashboard/projects/new");
     } catch {
       setError("Could not create account. Email may already be in use.");
@@ -34,8 +39,12 @@ export default function SignupPage() {
 
   const handleGoogle = async () => {
     setError("");
+    if (!agreedTerms) {
+      setError("You must agree to the Terms and Privacy Policy.");
+      return;
+    }
     try {
-      await signInWithGoogle();
+      await signInWithGoogle(new Date().toISOString());
       router.push("/dashboard/projects/new");
     } catch {
       setError("Google sign-in failed.");
@@ -71,7 +80,22 @@ export default function SignupPage() {
               className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 px-3 py-2 text-sm text-slate-800 dark:text-gray-100 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
           </div>
 
-          <button type="submit" disabled={loading}
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={agreedTerms}
+              onChange={(e) => setAgreedTerms(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" className="text-indigo-600 dark:text-indigo-400 underline hover:text-indigo-500">Terms of Service</Link>
+              {" "}and{" "}
+              <Link href="/privacy" target="_blank" className="text-indigo-600 dark:text-indigo-400 underline hover:text-indigo-500">Privacy Policy</Link>
+            </span>
+          </label>
+
+          <button type="submit" disabled={loading || !agreedTerms}
             className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
             {loading ? "Creating account..." : "Create account"}
           </button>

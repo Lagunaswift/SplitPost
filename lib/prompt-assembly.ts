@@ -133,11 +133,14 @@ export function assembleValidationPrompt(project: Project): string {
   prompt += `\n7. HASHTAG SPELLING:\n`;
   prompt += `- Check every hashtag for spelling errors. Common mistakes: doubled letters dropped (e.g. #BarbelTraining → #BarbellTraining), words run together incorrectly. Fix any misspelled hashtags.\n`;
 
-  // 8. Carousel slide length
-  prompt += `\n8. CAROUSEL SLIDE LENGTH (if applicable):\n`;
-  prompt += `- If the text contains [SLIDE] markers, each slide MUST be one sentence, maximum 25 words. This is a hard limit.\n`;
-  prompt += `- If any slide exceeds 25 words, compress it to one scannable sentence or split into two slides.\n`;
-  prompt += `- Example of correct slide length: "Heavy squats train your core to resist movement. They leave dynamic movement untrained." — that is TWO slides, not one.\n`;
+  // 8. Carousel structure
+  prompt += `\n8. CAROUSEL STRUCTURE (if applicable):\n`;
+  prompt += `- If the text contains [COVER], [SLIDE], and [CTA] markers, validate the full structure.\n`;
+  prompt += `- COVER must have Subtitle (3-5 words), Heading (3-7 words), and Description (max 15 words).\n`;
+  prompt += `- Each content slide (SLIDE 1-4) MUST be one sentence, maximum 25 words. Compress or split if over.\n`;
+  prompt += `- SLIDE 1 must set stakes / "why it matters" — not a key point. If it reads as a standalone tip, rewrite to frame the problem.\n`;
+  prompt += `- SLIDE 4 must be a summary/reinforcement — not new information. If it introduces a new point, rewrite as a compression of slides 1-3.\n`;
+  prompt += `- CTA must have Subtitle (2-4 words), Heading (max 15 words), and Button (2-5 words).\n`;
   prompt += `- The [CAPTION] section carries the depth. Slides are compressed headlines only.\n`;
 
   prompt += `\nIf you find NO violations, return the text EXACTLY as provided. Do not add commentary. Return ONLY the corrected text in the exact same format.`;
