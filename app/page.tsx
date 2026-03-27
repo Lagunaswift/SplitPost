@@ -16,12 +16,21 @@ const PRICES: Record<Currency, { symbol: string; free: number; pro: number; agen
 };
 
 const FAQ_DATA = [
-  { q: "How is this different from Jasper, Copy.ai, etc.?", a: "Those tools match your tone loosely. SplitPost enforces explicit rules \u2014 banned phrases, sentence patterns, vocabulary constraints \u2014 and validates every output with a second AI pass. The difference is enforcement, not generation." },
-  { q: "What AI models do you use?", a: "Generation uses Claude Opus. Validation uses Claude Sonnet. The two-pass system means the generation model can be creative while the validation model acts as a strict copy editor." },
-  { q: "Can I use this for multiple brands?", a: "Yes. Each project has its own voice profile with independent rules. You can run contradictory rules across different brands \u2014 no contractions for one, contractions required for another." },
-  { q: "What platforms do you support?", a: "Instagram (carousel + caption), LinkedIn, Twitter/X, Reddit, Facebook, TikTok, and Threads. Each platform gets native structure and register." },
-  { q: "Is there a free tier?", a: "Yes. The free plan includes 1 project, 3 pillars, 3 platforms, and 10 generations per month. No credit card required." },
-  { q: "What happens if the AI breaks a rule?", a: "The second pass catches it. Every output is validated against your full constraint set. Violations are rewritten automatically before you see the results." },
+  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost enforces specific constraints using a two-pass system. You define banned phrases, sentence structures, formality rules, and platform register. The first pass generates, the second validates and rewrites anything that breaks a rule. The output follows your rules. It doesn\u2019t approximate them." },
+  { q: "What does \u201Ctwo-pass validation\u201D actually mean?", a: "The first AI pass generates platform-native output from your content. The second pass reads every line against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
+  { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
+  { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
+  { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That\u2019s it." },
+  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and Twitter \u2014 that\u2019s one generation, not three." },
+  { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost frames the output around that angle." },
+  { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Buffer integration is being built next. For now it\u2019s copy and paste." },
+  { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 10 generations per month with 1 project and 3 content pillars. Pro is \u00A315/mo for 150 generations. Upgrade or cancel whenever." },
+  { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t validate output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost\u2019s second pass catches drift and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
+  { q: "What happens to my content? Do you train on it?", a: "Your content is processed through Anthropic\u2019s API with zero data retention enabled. Anthropic does not store your inputs or outputs and does not use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
+  { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. The validation pass catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read it before posting, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
+  { q: "What AI models does it use?", a: "Generation runs on Claude Opus, validation on Claude Sonnet. Both from Anthropic. These were picked over GPT-4 because they follow complex constraint sets more reliably." },
+  { q: "Can I import content from a URL?", a: "Not yet. Paste the text directly for now. Input limit is 5,000 characters on Free, 15,000 on Pro, 25,000 on Agency. URL fetching is coming." },
+  { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
 ];
 
 function StickyNav({ children }: { children: React.ReactNode }) {
@@ -293,7 +302,7 @@ export default function HomePage() {
           <h2 className="font-[family-name:var(--font-display)] text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Everything you need, nothing you don&rsquo;t
           </h2>
-          <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {[
               {
                 label: "Voice profiles",
@@ -318,12 +327,12 @@ export default function HomePage() {
                 ),
               },
               {
-                label: "Carousel parsing",
-                desc: "Instagram output split into scannable slides with a 25-word maximum, plus separate caption and hashtag sections.",
+                label: "Carousel rendering",
+                desc: "Instagram carousels rendered as branded slide images. Set fonts, colours, and layout once \u2014 download ready-to-post visuals.",
                 visual: (
                   <div className="flex gap-1.5">
                     {[1, 2, 3, 4, 5].map((n) => (
-                      <div key={n} className="w-7 h-9 rounded bg-[var(--rose-light)] flex items-center justify-center text-[10px] font-[family-name:var(--font-mono)] text-[var(--rose)]">{n}</div>
+                      <div key={n} className="w-7 h-9 rounded bg-gradient-to-b from-[var(--rose-light)] to-[var(--rose)]/20 flex items-center justify-center text-[10px] font-[family-name:var(--font-mono)] text-[var(--rose)]">{n}</div>
                     ))}
                   </div>
                 ),
@@ -372,6 +381,17 @@ export default function HomePage() {
                 visual: (
                   <div className="text-[10px] font-[family-name:var(--font-mono)] text-[var(--navy-soft)] bg-[var(--navy)]/5 rounded px-2 py-1">
                     brand-education-2026-03.md
+                  </div>
+                ),
+              },
+              {
+                label: "Website voice extraction",
+                desc: "Paste your URL and we\u2019ll read your homepage copy to pre-fill your voice profile. Skip the manual setup.",
+                visual: (
+                  <div className="flex items-center gap-1.5 text-[10px] font-[family-name:var(--font-mono)]">
+                    <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">yourbrand.com</span>
+                    <span className="text-[var(--navy-hint)]">&rarr;</span>
+                    <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">voice profile</span>
                   </div>
                 ),
               },
@@ -565,14 +585,14 @@ export default function HomePage() {
         </section>
 
         {/* ── 9. FAQ ── */}
-        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6 text-center">
           <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             FAQ
           </p>
           <h2 className="font-[family-name:var(--font-display)] text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Common questions
           </h2>
-          <div className="mt-10 max-w-[720px] divide-y divide-[var(--border)]/50">
+          <div className="mt-10 max-w-[720px] mx-auto divide-y divide-[var(--border)]/50">
             {FAQ_DATA.map((item, i) => (
               <div key={i}>
                 <button

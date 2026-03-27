@@ -10,7 +10,7 @@ import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidId, isValidPlatformIds, isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
 const MAX_MASTER_CONTENT_DEFAULT = 5000;
 

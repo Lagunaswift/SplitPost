@@ -5,7 +5,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  signInWithPopup,
+  signInWithRedirect,
   GoogleAuthProvider,
   signOut as fbSignOut,
   User as FirebaseUser,
@@ -33,17 +33,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(getAuthInstance(), async (fbUser) => {
+    const auth = getAuthInstance();
+
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
       if (fbUser) {
         let dbUser = await getUser(fbUser.uid);
-        if (!dbUser) {
+
+        // Check if this came from a Google redirect with stored consent
+        const stored = sessionStorage.getItem("splitpost_google_auth");
+        if (stored) {
+          sessionStorage.removeItem("splitpost_google_auth");
+          const { agreedTermsAt } = JSON.parse(stored);
+
+          if (!dbUser && !agreedTermsAt) {
+            // New user from login page (no consent) — sign out, send to signup
+            await fbSignOut(auth);
+            return; // onAuthStateChanged will fire again with null
+          }
+
+          if (!dbUser) {
+            // New user from signup page — create with consent
+            await createUser(fbUser.uid, {
+              email: fbUser.email ?? "",
+              name: fbUser.displayName ?? "",
+              agreedTermsAt,
+            });
+            dbUser = await getUser(fbUser.uid);
+          } else if (agreedTermsAt) {
+            await updateUser(fbUser.uid, { agreedTermsAt });
+          }
+        } else if (!dbUser) {
+          // Normal sign-up (email/password) — user already created in signUp()
           await createUser(fbUser.uid, {
             email: fbUser.email ?? "",
             name: fbUser.displayName ?? "",
           });
           dbUser = await getUser(fbUser.uid);
         }
+
         setUser(dbUser);
       } else {
         setUser(null);
@@ -64,12 +92,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = async (agreedTermsAt?: string) => {
     const provider = new GoogleAuthProvider();
-    const cred = await signInWithPopup(getAuthInstance(), provider);
-    // For new Google users, the onAuthStateChanged handler creates the user doc.
-    // Update it with the terms consent timestamp.
-    if (agreedTermsAt) {
-      await updateUser(cred.user.uid, { agreedTermsAt });
-    }
+    sessionStorage.setItem(
+      "splitpost_google_auth",
+      JSON.stringify({
+        agreedTermsAt: agreedTermsAt || null,
+        returnTo: agreedTermsAt ? "/dashboard/projects/new" : "/dashboard",
+      }),
+    );
+    await signInWithRedirect(getAuthInstance(), provider);
   };
 
   const getIdToken = async (): Promise<string | null> => {

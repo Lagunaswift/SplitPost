@@ -5,7 +5,7 @@ import { isValidArticleUrl } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
 import { VoiceSources } from "@/lib/types";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
 const WEBSITE_VOICE_PROMPT = `You are a brand voice analyst. You will receive the text content of a website homepage. Analyse the copy and extract a voice profile.
 

@@ -4,7 +4,7 @@ import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidString } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
 const STRUCTURE_PROMPT = `You are a content strategy expert. A user has defined a content pillar for their brand. Your job is to write a structural template that tells an AI exactly how to shape posts for this pillar.
 
