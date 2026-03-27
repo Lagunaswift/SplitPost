@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/**)",
+      "Bash(xargs grep:*)",
+      "Bash(npm install:*)",
+      "Bash(iconv -f UTF-16 -t UTF-8 .env.local)",
+      "Bash(sed 's/^ //')",
+      "Bash(npx next:*)",
+      "Bash(node -e \"console.log\\(''KEY:'', JSON.stringify\\(process.env.NEXT_PUBLIC_FIREBASE_API_KEY\\)\\)\")",
+      "Bash(node -e \"require\\(''dotenv''\\).config\\({path:''.env.local''}\\); console.log\\(''KEY:'', JSON.stringify\\(process.env.NEXT_PUBLIC_FIREBASE_API_KEY\\)\\)\")",
+      "Bash(xxd -l 32 .env.local)",
+      "Bash(iconv -f UTF-16LE -t UTF-8 .env.local)",
+      "Bash(sed /^$/d)",
+      "Bash(mv .env.local.tmp .env.local)",
+      "Bash(npm ls:*)",
+      "Bash(npx --version)",
+      "Bash(node -e \":*)",
+      "Bash(node --env-file=.env.local scripts/set-agency.mjs)",
+      "Bash(find '/c/Users/PC USER/Desktop/prism/public' -name *.png -newer '/c/Users/PC USER/Desktop/prism/public/wordmark.png' -o -name *.png -newer '/c/Users/PC USER/Desktop/prism/public/icon-512.png')",
+      "Bash(ls -lt /c/Users/PC USER/Desktop/prism/public/*.png)",
+      "Bash(sed -i '2s/\"\"name\"\": \"\"prism\"\"/\"\"name\"\": \"\"splitpost\"\"/' package-lock.json)",
+      "Bash(sed -i '8s/\"\"name\"\": \"\"prism\"\"/\"\"name\"\": \"\"splitpost\"\"/' package-lock.json)",
+      "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/wordmark.png''\\).metadata\\(\\).then\\(m => console.log\\(m.width, ''x'', m.height\\)\\)\")",
+      "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/Logo/FullWordmark/full wordmarklogo.png''\\).metadata\\(\\).then\\(m => console.log\\(m.width, ''x'', m.height\\)\\)\")",
+      "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/Logo/FullWordmark/full wordmarklogo.png''\\).resize\\(1000, 1000\\).png\\(\\).toFile\\(''public/wordmark.png''\\).then\\(\\(\\) => console.log\\(''done''\\)\\)\")",
+      "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/wordmark.png''\\).trim\\(\\).toFile\\(''public/wordmark-trimmed.png''\\).then\\(info => console.log\\(''trimmed to'', info.width, ''x'', info.height\\)\\)\")"
+    ]
+  }
+}

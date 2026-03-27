@@ -46,7 +46,7 @@ export default function SignupPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#F0F0F8] dark:bg-gray-950 px-4">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
-          <img src="/icon-192.png" alt="SplitPost" className="mx-auto h-12 w-12" />
+          <img src="/icon-192.png" alt="SplitPost" className="mx-auto h-14 w-14" />
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Create your account</p>
         </div>
 

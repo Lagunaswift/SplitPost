@@ -8,50 +8,97 @@ export function generateMarkdownExport(
   const date = new Date(generation.createdAt);
   const dateStr = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const timeStr = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  const platformNames = generation.results.map((r) => r.platform).join(", ");
+  const platformNames = generation.results.map((r) => {
+    const def = PLATFORMS.find((p) => p.id === r.platform);
+    return def?.label ?? r.platform;
+  }).join(", ");
 
   let md = "";
 
-  // Header block — scannable at a glance
   md += `# ${projectName}\n\n`;
   md += `| | |\n|---|---|\n`;
   md += `| **Pillar** | ${pillarLabel || generation.pillarId} |\n`;
   md += `| **Platforms** | ${platformNames} |\n`;
   md += `| **Generated** | ${dateStr} at ${timeStr} |\n`;
   md += `| **Master content** | ${generation.masterContent.length.toLocaleString()} chars |\n\n`;
-
   md += `---\n\n`;
 
-  // Platform results
   generation.results.forEach((result: PlatformResult) => {
     const platformDef = PLATFORMS.find((p) => p.id === result.platform);
     const label = platformDef?.label || result.platform;
-    const limit = platformDef?.maxChars || 0;
-    const status = limit && result.characterCount > limit ? " OVER LIMIT" : "";
 
     md += `## ${label}\n\n`;
-    md += `> ${result.characterCount.toLocaleString()}${limit ? ` / ${limit.toLocaleString()}` : ""} chars${status}\n\n`;
 
-    if (result.slides && result.slides.length > 0) {
-      md += `### Carousel Slides\n\n`;
+    // ── Thread (Twitter or Threads) ──
+    if (result.tweets?.length) {
+      const perMax = result.platform === "twitter-thread" ? 280 : 500;
+      result.tweets.forEach((tweet) => {
+        const overFlag = tweet.characterCount > perMax ? " ⚠️ OVER LIMIT" : "";
+        md += `### ${tweet.number}/\n`;
+        md += `> ${tweet.characterCount}/${perMax} chars${overFlag}\n\n`;
+        md += `${tweet.content}\n\n`;
+      });
+      md += `---\n\n`;
+      return;
+    }
+
+    // ── Reel Script ──
+    if (result.reelSections?.length) {
+      result.reelSections.forEach((section) => {
+        md += `### ${section.label}\n\n${section.content}\n\n`;
+      });
+      if (result.caption) {
+        md += `### Caption\n\n${result.caption}\n\n`;
+      }
+      if (result.hashtags) {
+        md += `**Hashtags:** ${result.hashtags}\n\n`;
+      }
+      md += `---\n\n`;
+      return;
+    }
+
+    // ── Story Frames ──
+    if (result.storyFrames?.length) {
+      result.storyFrames.forEach((frame) => {
+        md += `### Frame ${frame.number}\n\n**${frame.text}**\n`;
+        if (frame.notes) md += `*→ ${frame.notes}*\n`;
+        md += `\n`;
+      });
+      md += `---\n\n`;
+      return;
+    }
+
+    // ── Instagram Carousel ──
+    if (result.slides?.length) {
+      const limit = platformDef?.maxChars ?? 0;
+      const status = limit && result.characterCount > limit ? " ⚠️ OVER LIMIT" : "";
+      md += `> ${result.characterCount.toLocaleString()}${limit ? ` / ${limit.toLocaleString()}` : ""} chars${status}\n\n`;
+      md += `### Slides\n\n`;
       result.slides.forEach((slide) => {
         md += `**${slide.heading}**\n${slide.body}\n\n`;
       });
-      md += `### Caption\n\n`;
+      if (result.caption) {
+        md += `### Caption\n\n${result.caption}\n\n`;
+      }
+      if (result.hashtags) {
+        md += `**Hashtags:** ${result.hashtags}\n\n`;
+      }
+      md += `---\n\n`;
+      return;
     }
 
+    // ── Default (LinkedIn, Twitter, Reddit, Facebook, TikTok, Threads) ──
+    const limit = platformDef?.maxChars ?? 0;
+    const status = limit && result.characterCount > limit ? " ⚠️ OVER LIMIT" : "";
+    md += `> ${result.characterCount.toLocaleString()}${limit ? ` / ${limit.toLocaleString()}` : ""} chars${status}\n\n`;
     md += `${result.content}\n\n`;
-
     if (result.hashtags) {
       md += `**Hashtags:** ${result.hashtags}\n\n`;
     }
-
     md += `---\n\n`;
   });
 
-  // Master content at the end for reference
-  md += `## Source: Master Content\n\n`;
-  md += `${generation.masterContent}\n`;
+  md += `## Source: Master Content\n\n${generation.masterContent}\n`;
 
   return md;
 }

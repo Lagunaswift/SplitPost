@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { LogoSvg } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -19,8 +19,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F8FF] dark:bg-gray-950">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+      <div className="flex min-h-screen items-center justify-center bg-[var(--white)]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
       </div>
     );
   }
@@ -28,21 +28,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-[#F0F0F8] dark:bg-gray-950">
-      <nav className="border-b border-gray-200 dark:border-gray-800 bg-[#F8F8FF] dark:bg-gray-900">
+    <div className="min-h-screen bg-[var(--white-deep)]">
+      <nav className="border-b border-[var(--border)] bg-[var(--white)]">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/dashboard">
-              <Image src="/icon-192.png" alt="SplitPost" width={32} height={32} />
-            </Link>
+          <Link href="/dashboard" className="flex items-center gap-2 text-[var(--navy)]">
+            <LogoSvg width={80} height={28} />
+            <span className="font-[family-name:var(--font-display)] text-lg tracking-tight hidden sm:inline">SplitPost</span>
+          </Link>
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <span className="text-sm text-gray-600 dark:text-gray-400">{user.email}</span>
-            <span className="rounded-full bg-indigo-100 dark:bg-indigo-900 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 capitalize">
+            <span className="text-sm text-[var(--navy-faint)]">{user.email}</span>
+            <span className="rounded-full bg-[var(--rose-light)] px-2.5 py-0.5 text-xs font-medium text-[var(--rose-deep)] capitalize">
               {user.plan}
             </span>
             <button
               onClick={() => signOut()}
-              className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+              className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
             >
               Sign out
             </button>

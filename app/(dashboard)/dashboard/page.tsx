@@ -38,8 +38,8 @@ export default function DashboardPage() {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Projects</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">Projects</h1>
+          <p className="mt-1 text-sm text-[var(--navy-faint)]">
             {user.generationsUsed}/{limit.generations} generations used this period
           </p>
         </div>
@@ -47,7 +47,7 @@ export default function DashboardPage() {
           {user.plan === "free" && (
             <button
               onClick={handleUpgrade}
-              className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 px-4 py-2 text-sm font-semibold text-white hover:from-indigo-600 hover:to-purple-700"
+              className="rounded-3xl bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--white)] hover:opacity-90 transition-opacity"
             >
               Upgrade to Pro
             </button>
@@ -55,12 +55,12 @@ export default function DashboardPage() {
           {canCreateProject ? (
             <Link
               href="/dashboard/projects/new"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+              className="rounded-3xl bg-[var(--rose)] px-5 py-2 text-sm font-medium text-white hover:shadow-md transition-shadow"
             >
               New Project
             </Link>
           ) : (
-            <span className="rounded-lg bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm text-gray-500 dark:text-gray-400">
+            <span className="rounded-3xl bg-[var(--white-dark)] px-5 py-2 text-sm text-[var(--navy-hint)]">
               Project limit reached ({limit.projects})
             </span>
           )}
@@ -69,14 +69,14 @@ export default function DashboardPage() {
 
       {loading ? (
         <div className="mt-12 flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
         </div>
       ) : projects.length === 0 ? (
         <div className="mt-12 text-center">
-          <p className="text-gray-500 dark:text-gray-400">No projects yet. Create your first one to get started.</p>
+          <p className="text-[var(--navy-faint)]">No projects yet. Create your first one to get started.</p>
           <Link
             href="/dashboard/projects/new"
-            className="mt-4 inline-block rounded-lg bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-500"
+            className="mt-4 inline-block rounded-3xl bg-[var(--rose)] px-6 py-3 text-sm font-medium text-white hover:shadow-md transition-shadow"
           >
             Create Project
           </Link>
@@ -87,29 +87,29 @@ export default function DashboardPage() {
             <Link
               key={project.id}
               href={`/dashboard/projects/${project.id}`}
-              className="group rounded-xl bg-[#F8F8FF] dark:bg-gray-900 p-6 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 transition hover:shadow-md"
+              className="group rounded-2xl bg-[var(--card-bg)] p-6 border border-[var(--border)] transition hover:shadow-md hover:-translate-y-0.5"
             >
               <div className="flex items-center gap-3">
                 <div
                   className="h-4 w-4 rounded-full"
-                  style={{ backgroundColor: project.color || "#6366f1" }}
+                  style={{ backgroundColor: project.color || "var(--rose)" }}
                 />
-                <h2 className="text-lg font-semibold text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                <h2 className="text-lg font-medium text-[var(--navy)] group-hover:text-[var(--rose)] transition-colors">
                   {project.name}
                 </h2>
               </div>
-              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">{project.description}</p>
+              <p className="mt-2 text-sm text-[var(--navy-faint)] line-clamp-2">{project.description}</p>
               <div className="mt-4 flex gap-2">
                 {project.platforms.map((p) => (
                   <span
                     key={p.platformId}
-                    className="rounded bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs text-gray-600 dark:text-gray-400 capitalize"
+                    className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-xs text-[var(--navy-hint)] capitalize"
                   >
                     {p.platformId}
                   </span>
                 ))}
               </div>
-              <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
+              <p className="mt-3 text-xs text-[var(--navy-hint)]">
                 {project.pillars.length} pillar{project.pillars.length !== 1 ? "s" : ""}
               </p>
             </Link>

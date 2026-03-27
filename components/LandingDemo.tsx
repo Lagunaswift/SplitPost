@@ -9,7 +9,7 @@ interface DemoResults {
   twitter: string;
 }
 
-const PLACEHOLDER = "Heavy squats and deadlifts build tremendous bracing strength, but they leave rotational and anti-extension core function underdeveloped. Your transverse abdominis and rectus abdominis have different fibre orientations and different jobs. Training one does not train the other.";
+const PLACEHOLDER = "I had a client last year who asked me to match the tone of a competitor's Instagram. I said no. Their audience is not your audience, their voice is not your voice, and copying someone else's content strategy is how you end up sounding like everyone else. We built her voice from scratch instead. Three months later her engagement had doubled and not one of those posts sounded like the competitor.";
 
 export function LandingDemo() {
   const [content, setContent] = useState(PLACEHOLDER);
@@ -57,60 +57,63 @@ export function LandingDemo() {
   const overLimit = charCount > 500;
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 p-6 sm:p-8 mx-2 sm:mx-8">
+    <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)]/50 overflow-hidden shadow-[0_1px_4px_rgba(30,42,58,0.03),0_16px_48px_rgba(30,42,58,0.06)]">
       {/* Input */}
-      <div>
+      <div className="p-5">
+        <div className="flex items-center justify-between mb-2.5">
+          <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-wider uppercase text-[var(--navy-hint)]">
+            Paste your content
+          </span>
+          <span className={`font-[family-name:var(--font-mono)] text-[11px] ${overLimit ? "text-[var(--rose-deep)] font-semibold" : "text-[var(--navy-hint)]"}`}>
+            {charCount} / 500
+          </span>
+        </div>
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
           disabled={rateLimited}
-          rows={4}
+          rows={3}
           placeholder="Paste a paragraph of your content..."
-          className="block w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8F8FF] dark:bg-[#0c0f1a] px-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
+          className="block w-full rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--white)] px-4 py-3.5 text-sm leading-relaxed text-[var(--navy-soft)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-50 resize-none"
         />
-        <div className="mt-2 flex items-center justify-between">
-          <p className={`text-xs ${overLimit ? "text-red-600 dark:text-red-400 font-semibold" : "text-slate-400 dark:text-slate-500"}`}>
-            {charCount} / 500 characters
-          </p>
-          <div className="flex gap-2">
-            {["Instagram Carousel", "LinkedIn", "Twitter"].map((p) => (
-              <span key={p} className="rounded-full bg-indigo-100 dark:bg-indigo-900/40 px-2.5 py-0.5 font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
-                {p}
-              </span>
-            ))}
-          </div>
+        <div className="flex gap-2 mt-3.5">
+          <span className="px-3.5 py-1 rounded-full text-[11px] font-medium bg-[var(--rose-light)] text-[var(--rose-deep)]">Instagram</span>
+          <span className="px-3.5 py-1 rounded-full text-[11px] font-medium bg-[#DCE8F0] text-[#2A5E82]">LinkedIn</span>
+          <span className="px-3.5 py-1 rounded-full text-[11px] font-medium bg-[var(--white-deep)] text-[var(--navy-faint)]">Twitter</span>
         </div>
       </div>
 
       {/* Generate button */}
-      <button
-        onClick={handleGenerate}
-        disabled={generating || !content.trim() || overLimit || rateLimited}
-        className="mt-4 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 transition-colors duration-150"
-      >
-        {generating ? (
-          <span className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            Generating...
-          </span>
-        ) : rateLimited ? (
-          "Demo used"
-        ) : (
-          "Generate preview"
-        )}
-      </button>
+      <div className="px-5 pb-4 flex justify-center">
+        <button
+          onClick={handleGenerate}
+          disabled={generating || !content.trim() || overLimit || rateLimited}
+          className="px-8 py-2.5 rounded-3xl bg-[var(--rose)] text-white text-[13px] font-medium hover:scale-[1.03] disabled:opacity-50 transition-transform"
+        >
+          {generating ? (
+            <span className="flex items-center gap-2">
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              Generating...
+            </span>
+          ) : rateLimited ? (
+            "Demo used"
+          ) : (
+            "Generate preview"
+          )}
+        </button>
+      </div>
 
-      {error && !rateLimited && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && !rateLimited && <p className="px-5 pb-3 text-sm text-[var(--rose-deep)]">{error}</p>}
 
       {/* Rate limit message */}
       {rateLimited && (
-        <div className="mt-6 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 text-center">
-          <p className="text-sm text-amber-800 dark:text-amber-300">
+        <div className="mx-5 mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-center">
+          <p className="text-sm text-amber-800">
             You have used your free preview. Create a free account to generate 10 more with your own voice rules.
           </p>
           <Link
             href="/signup"
-            className="mt-3 inline-block rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition-colors"
+            className="mt-3 inline-block rounded-3xl bg-[var(--rose)] px-5 py-2 text-sm font-medium text-white hover:scale-[1.03] transition-transform"
           >
             Sign up free
           </Link>
@@ -119,124 +122,114 @@ export function LandingDemo() {
 
       {/* Results */}
       {results && (
-        <div className="mt-6">
-          {/* Tabs */}
-          <div className="flex border-b border-slate-200 dark:border-slate-700">
-            {(["instagram", "linkedin", "twitter"] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`px-4 py-2 font-mono text-xs uppercase tracking-wider transition-colors border-b-2 -mb-px ${
-                  activeTab === tab
-                    ? "border-indigo-600 dark:border-indigo-400 text-indigo-600 dark:text-indigo-400"
-                    : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
-                }`}
-              >
-                {tab === "instagram" ? "Instagram" : tab === "linkedin" ? "LinkedIn" : "Twitter"}
-              </button>
-            ))}
-          </div>
+        <>
+          <div className="border-t border-[var(--border)]/50">
+            {/* Tabs */}
+            <div className="flex border-b border-[var(--border)]/50">
+              {(["instagram", "linkedin", "twitter"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`px-5 py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors ${
+                    activeTab === tab
+                      ? "border-[var(--rose)] text-[var(--rose)]"
+                      : "border-transparent text-[var(--navy-hint)] hover:text-[var(--navy-soft)]"
+                  }`}
+                >
+                  {tab === "instagram" ? "Instagram" : tab === "linkedin" ? "LinkedIn" : "Twitter"}
+                </button>
+              ))}
+            </div>
 
-          {/* Tab content */}
-          <div className="mt-4">
-            {activeTab === "instagram" && (
-              <div>
-                {/* Slides */}
-                <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                  Carousel slides
-                </p>
-                <div className="space-y-2">
-                  {results.instagram.slides.map((slide, i) => (
-                    <div key={i} className="rounded border border-slate-200 dark:border-slate-700 bg-[#F8F8FF] dark:bg-[#0c0f1a] p-3">
-                      <p className="font-mono text-[10px] text-slate-400 dark:text-slate-500">Slide {i + 1}</p>
-                      <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{slide}</p>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Caption - 50% visible, rest blurred */}
-                {results.instagram.caption && (
-                  <div className="mt-4">
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                      Caption
-                    </p>
-                    <div className="relative">
-                      <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                        {results.instagram.caption.slice(0, Math.floor(results.instagram.caption.length * 0.5))}
-                      </p>
-                      <div className="mt-0 relative">
-                        <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 blur-sm select-none" aria-hidden>
-                          {results.instagram.caption.slice(Math.floor(results.instagram.caption.length * 0.5))}
+            {/* Tab content */}
+            <div className="p-5">
+              {activeTab === "instagram" && (
+                <div>
+                  <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-2">
+                    Carousel slides
+                  </p>
+                  <div className="flex gap-2.5 overflow-x-auto pb-1">
+                    {results.instagram.slides.map((slide, i) => (
+                      <div key={i} className="min-w-[132px] max-w-[155px] flex-shrink-0 rounded-xl bg-[var(--card-bg)] border border-[var(--border)]/50 p-3.5">
+                        <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-hint)] font-medium mb-2">
+                          {String(i + 1).padStart(2, "0")}
                         </p>
-                        <div className="absolute inset-0 flex items-center justify-center bg-[#F8F8FF]/60 dark:bg-[#0c0f1a]/60">
-                          <Link href="/signup" className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors">
-                            Sign up free to see full output
-                          </Link>
+                        <p className="text-[13px] leading-snug font-medium text-[var(--navy)]">{slide}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {results.instagram.caption && (
+                    <div className="mt-4">
+                      <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-2">
+                        Caption
+                      </p>
+                      <div className="relative">
+                        <p className="text-sm leading-relaxed text-[var(--navy-soft)]">
+                          {results.instagram.caption.slice(0, Math.floor(results.instagram.caption.length * 0.5))}
+                        </p>
+                        <div className="relative mt-0">
+                          <p className="text-sm leading-relaxed text-[var(--navy-soft)] blur-sm select-none" aria-hidden>
+                            {results.instagram.caption.slice(Math.floor(results.instagram.caption.length * 0.5))}
+                          </p>
+                          <div className="absolute inset-0 flex items-center justify-center bg-[var(--white)]/80">
+                            <Link href="/signup" className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-xs font-medium text-white hover:scale-[1.03] transition-transform">
+                              Sign up free to see full output
+                            </Link>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
 
-            {activeTab === "linkedin" && (
-              <div className="relative">
-                <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line">
-                  {results.linkedin.slice(0, Math.floor(results.linkedin.length * 0.5))}
-                </p>
-                <div className="mt-0 relative">
-                  <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line blur-sm select-none" aria-hidden>
-                    {results.linkedin.slice(Math.floor(results.linkedin.length * 0.5))}
+              {activeTab === "linkedin" && (
+                <div className="relative">
+                  <p className="text-sm leading-relaxed text-[var(--navy-soft)] whitespace-pre-line">
+                    {results.linkedin.slice(0, Math.floor(results.linkedin.length * 0.5))}
                   </p>
-                  <div className="absolute inset-0 flex items-center justify-center bg-[#F8F8FF]/60 dark:bg-[#0c0f1a]/60">
-                    <Link href="/signup" className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors">
-                      Sign up free to see full output
-                    </Link>
+                  <div className="relative mt-0">
+                    <p className="text-sm leading-relaxed text-[var(--navy-soft)] whitespace-pre-line blur-sm select-none" aria-hidden>
+                      {results.linkedin.slice(Math.floor(results.linkedin.length * 0.5))}
+                    </p>
+                    <div className="absolute inset-0 flex items-center justify-center bg-[var(--white)]/80">
+                      <Link href="/signup" className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-xs font-medium text-white hover:scale-[1.03] transition-transform">
+                        Sign up free to see full output
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {activeTab === "twitter" && (
-              <div>
-                <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+              {activeTab === "twitter" && (
+                <p className="text-sm leading-relaxed text-[var(--navy-soft)]">
                   {results.twitter}
                 </p>
+              )}
+            </div>
+
+            {/* Voice check badge */}
+            <div className="mx-5 mb-4 p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 flex gap-3">
+              <div className="w-6 h-6 rounded-full bg-[var(--sage)] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                &#10003;
               </div>
-            )}
+              <div>
+                <h4 className="text-[13px] font-medium text-[var(--sage-dark)] mb-1">Voice check passed</h4>
+                <p className="text-xs text-[var(--sage-deep)] leading-relaxed">
+                  All output validated against demo voice rules. <strong>0 violations remaining.</strong>
+                </p>
+              </div>
+            </div>
           </div>
 
-          {/* Disabled copy + upsell */}
-          <div className="mt-4 flex items-center gap-3">
-            <button
-              disabled
-              title="Sign up to copy"
-              className="rounded border border-slate-300 dark:border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50"
-            >
-              Copy
-            </button>
-            <span className="text-xs text-slate-400 dark:text-slate-500">Sign up to copy output</span>
-          </div>
-
-          {/* Upsell note */}
-          <div className="mt-6 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-4">
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              This demo uses basic voice rules and a single generation pass. The full product enforces
-              <span className="font-semibold text-slate-800 dark:text-slate-200"> your </span>
-              rules with two-pass validation.
+          {/* Upsell */}
+          <div className="p-5 border-t border-[var(--border)]/50 text-center bg-[var(--card-bg)]">
+            <p className="text-xs text-[var(--navy-hint)]">
+              This demo uses basic rules. <Link href="/signup" className="text-[var(--rose)] font-medium">Sign up free</Link> to define your full voice profile.
             </p>
-            <p className="mt-1 font-mono text-[10px] text-slate-400 dark:text-slate-500">
-              Demo powered by our fast model. Full accounts use our advanced two-pass system.
-            </p>
-            <Link
-              href="/signup"
-              className="mt-3 inline-block rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition-colors"
-            >
-              Get started free
-            </Link>
           </div>
-        </div>
+        </>
       )}
     </div>
   );

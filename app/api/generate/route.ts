@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { assembleSystemPrompt, assembleValidationPrompt } from "@/lib/prompt-assembly";
 import { getPlatformInstructions } from "@/lib/platforms";
-import { parseCarouselSlides } from "@/lib/parse";
+import { parseCarouselSlides, parseThread, parseReelScript, parseStoryFrames } from "@/lib/parse";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage";
 import { getProject, getUser } from "@/lib/db";
 import { PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
@@ -114,22 +114,55 @@ export async function POST(request: NextRequest) {
       const validatedContent =
         valResponse.content[0].type === "text" ? valResponse.content[0].text : generatedContent;
 
-      // Parse platform-specific content
-      const platformDef = PLATFORMS.find((p) => p.id === platformId);
       const result: PlatformResult = {
         platform: platformId,
         content: validatedContent,
         characterCount: validatedContent.length,
       };
 
-      // Parse carousel slides for Instagram
+      // Platform-specific parsing
       if (platformId === "instagram") {
         const parsed = parseCarouselSlides(validatedContent);
         if (parsed.slides.length > 0) {
           result.slides = parsed.slides;
+          result.caption = parsed.caption || undefined;
+          result.hashtags = parsed.hashtags || undefined;
           result.content = parsed.caption || validatedContent;
-          result.hashtags = parsed.hashtags;
-          result.characterCount = (parsed.caption || validatedContent).length;
+          result.characterCount = result.content.length;
+        }
+      }
+
+      if (platformId === "twitter-thread" || platformId === "threads-thread") {
+        const parsed = parseThread(validatedContent, platformId);
+        if (parsed.tweets.length > 0) {
+          result.tweets = parsed.tweets;
+          result.content = parsed.fullText;
+          result.characterCount = parsed.tweets.reduce((sum, t) => sum + t.characterCount, 0);
+        }
+      }
+
+      if (platformId === "instagram-reel") {
+        const parsed = parseReelScript(validatedContent);
+        if (parsed.sections.length > 0) {
+          result.reelSections = parsed.sections;
+          result.caption = parsed.caption || undefined;
+          result.hashtags = parsed.hashtags || undefined;
+          // content = hook + body text for copy purposes
+          const speakable = parsed.sections
+            .filter((s) => s.type === "hook" || s.type === "body" || s.type === "cta")
+            .map((s) => s.content)
+            .join("\n\n");
+          result.content = speakable;
+          result.characterCount = speakable.length;
+        }
+      }
+
+      if (platformId === "instagram-story") {
+        const parsed = parseStoryFrames(validatedContent);
+        if (parsed.frames.length > 0) {
+          result.storyFrames = parsed.frames;
+          result.content = parsed.frames.map((f) => f.text).join("\n");
+          result.characterCount = result.content.length;
         }
       }
 

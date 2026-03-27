@@ -477,7 +477,7 @@ function assembleValidationPrompt(project: Project): string {
 - 5 projects
 - Unlimited pillars
 - All platforms
-- 100 generations per month
+- 150 generations per month
 - Full voice profile with extraction prompt
 - Batch queue (up to 5 content slots)
 - Article library
@@ -487,10 +487,10 @@ function assembleValidationPrompt(project: Project): string {
 - Generation history (90 days)
 - No branding on exports
 
-### Agency — £39/month (or £32/month annual)
+### Agency — £59/month (or £49/month annual)
 - 20 projects
 - Everything in Pro
-- 300 generations per month
+- 500 generations per month
 - Generation history (unlimited)
 - Team members (up to 3 seats)
 - Priority generation queue
@@ -500,11 +500,11 @@ function assembleValidationPrompt(project: Project): string {
 ### Cost basis
 At Opus 4.6 $5/$25 input/output + Sonnet 4.6 $3/$15 for validation + prompt caching:
 - Estimated cost per generation: ~$0.05-0.07 (confirmed from personal tool testing: ~$0.21 on Opus 4, drops to ~$0.07 on Opus 4.6)
-- Pro user at 100 generations/month: ~$5-7 in API costs
-- Agency user at 300 generations/month: ~$15-21 in API costs
+- Pro user at 150 generations/month: ~$7.50-10.50 in API costs
+- Agency user at 500 generations/month: ~$25-35 in API costs
 - Free user at 10 generations/month: ~$0.50-0.70 in API costs
 
-Pro at £15/month against ~$7 max API cost = strong margin. Agency at £39/month against ~$21 max API cost = viable. Free tier at ~$0.70/month per user is sustainable as acquisition cost. With prompt caching during batch sessions, real costs are 20-30% lower than these estimates.
+Pro at £15/month against ~$10.50 max API cost = strong margin. Agency at £59/month against ~$35 max API cost = viable. Free tier at ~$0.70/month per user is sustainable as acquisition cost. With prompt caching during batch sessions, real costs are 20-30% lower than these estimates.
 
 IMPORTANT: Use model strings claude-opus-4-6 and claude-sonnet-4-6. Do NOT use claude-opus-4-20250514 (Opus 4 at $15/$75) which is 3x more expensive.
 

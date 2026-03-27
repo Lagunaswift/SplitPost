@@ -45,6 +45,7 @@ export interface Pillar {
   id: string;
   label: string;
   hint: string;
+  structure: string;
 }
 
 export interface PlatformConfig {
@@ -71,12 +72,39 @@ export interface Slide {
   body: string;
 }
 
+export interface ThreadTweet {
+  number: number;
+  content: string;
+  characterCount: number;
+}
+
+export interface ReelSection {
+  type: "hook" | "body" | "cta" | "caption" | "hashtags" | "broll";
+  label: string;
+  content: string;
+}
+
+export interface StoryFrame {
+  number: number;
+  text: string;
+  notes?: string; // optional direction notes (e.g. "overlay on video", "poll sticker")
+}
+
 export interface PlatformResult {
   platform: string;
-  content: string;
+  content: string;           // always populated — full raw text or main copy
+  characterCount: number;
+  // Instagram Carousel
   slides?: Slide[];
   hashtags?: string;
-  characterCount: number;
+  // Threads / Twitter Thread
+  tweets?: ThreadTweet[];    // individual thread posts
+  // Instagram Reel
+  reelSections?: ReelSection[];
+  // Instagram Story
+  storyFrames?: StoryFrame[];
+  // Caption — used by carousel and reel
+  caption?: string;
 }
 
 export interface Generation {
@@ -93,8 +121,8 @@ export interface Generation {
 
 export const PLAN_LIMITS = {
   free: { projects: 1, pillars: 3, platforms: 3, generations: 10, masterContentChars: 5000 },
-  pro: { projects: 5, pillars: 999, platforms: 999, generations: 100, masterContentChars: 15000 },
-  agency: { projects: 20, pillars: 999, platforms: 999, generations: 300, masterContentChars: 25000 },
+  pro: { projects: 5, pillars: 999, platforms: 999, generations: 150, masterContentChars: 15000 },
+  agency: { projects: 20, pillars: 999, platforms: 999, generations: 500, masterContentChars: 25000 },
 } as const;
 
 export const DEFAULT_BANNED_PHRASES = [
@@ -108,13 +136,17 @@ export const DEFAULT_BANNED_PHRASES = [
 ];
 
 export const PLATFORMS = [
-  { id: "instagram", label: "Instagram", maxChars: 2200 },
+  { id: "instagram", label: "Instagram Carousel", maxChars: 2200 },
   { id: "linkedin", label: "LinkedIn", maxChars: 3000 },
   { id: "twitter", label: "Twitter/X", maxChars: 280 },
   { id: "reddit", label: "Reddit", maxChars: 40000 },
   { id: "facebook", label: "Facebook", maxChars: 63206 },
   { id: "tiktok", label: "TikTok", maxChars: 4000 },
   { id: "threads", label: "Threads", maxChars: 500 },
+  { id: "twitter-thread", label: "Twitter/X Thread", maxChars: 2240 },
+  { id: "threads-thread", label: "Threads Thread", maxChars: 4000 },
+  { id: "instagram-reel", label: "Instagram Reel Script", maxChars: 3000 },
+  { id: "instagram-story", label: "Instagram Story", maxChars: 800 },
 ] as const;
 
 export function getDefaultVoice(): Voice {

@@ -134,16 +134,16 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   if (loading) {
     return (
       <div className="flex justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
       </div>
     );
   }
 
   if (!project) {
-    return <p className="py-20 text-center text-gray-500 dark:text-gray-400">Project not found.</p>;
+    return <p className="py-20 text-center text-[var(--navy-faint)]">Project not found.</p>;
   }
 
-  const inputClass = "mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-[#F8F8FF] dark:bg-gray-800 px-3 py-2 text-sm text-slate-800 dark:text-gray-100 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500";
+  const inputClass = "mt-1 block w-full rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] px-4 py-3 text-sm text-[var(--navy)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none";
 
   return (
     <div>
@@ -151,29 +151,29 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="h-5 w-5 rounded-full" style={{ backgroundColor: project.color }} />
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">{project.name}</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">{project.name}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-500 dark:text-gray-400">
+          <span className="text-sm text-[var(--navy-faint)]">
             {usage.used}/{usage.limit} generations
           </span>
           <Link
             href={`/dashboard/projects/${project.id}/voice`}
-            className="rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Edit Voice
           </Link>
         </div>
       </div>
 
-      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{project.description}</p>
+      <p className="mt-1 text-sm text-[var(--navy-faint)]">{project.description}</p>
 
       {/* Generation Form */}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-1 space-y-4">
           {/* Pillar selector */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Content Pillar</label>
+            <label className="block text-sm font-medium text-[var(--navy)]">Content Pillar</label>
             {(() => {
               const pillarLimit = user ? PLAN_LIMITS[user.plan].pillars : 3;
               const unlocked = project.pillars.slice(0, pillarLimit);
@@ -188,9 +188,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   {locked.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {locked.map((p) => (
-                        <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-800 px-2.5 py-0.5 text-xs text-gray-400">
+                        <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-xs text-[var(--navy-hint)]">
                           {p.label}
-                          <span className="rounded bg-indigo-100 dark:bg-indigo-900 px-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">PRO</span>
+                          <span className="rounded bg-[var(--rose-light)] px-1 text-[10px] font-semibold text-[var(--rose-deep)]">PRO</span>
                         </span>
                       ))}
                     </div>
@@ -202,7 +202,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
           {/* Platform toggles */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Platforms</label>
+            <label className="block text-sm font-medium text-[var(--navy)]">Platforms</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {(() => {
                 const platformLimit = user ? PLAN_LIMITS[user.plan].platforms : 3;
@@ -216,10 +216,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                         <button
                           key={p.platformId}
                           onClick={() => togglePlatform(p.platformId)}
-                          className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                             active
-                              ? "bg-indigo-600 text-white"
-                              : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
+                              ? "bg-[var(--rose)] text-white"
+                              : "bg-[var(--white-deep)] text-[var(--navy-faint)] hover:bg-[var(--white-dark)]"
                           }`}
                         >
                           {p.platformId}
@@ -227,9 +227,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                       );
                     })}
                     {locked.map((p) => (
-                      <span key={p.platformId} className="inline-flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-800 px-3 py-1 text-xs text-gray-400">
+                      <span key={p.platformId} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-3 py-1 text-xs text-[var(--navy-hint)]">
                         {p.platformId}
-                        <span className="rounded bg-indigo-100 dark:bg-indigo-900 px-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">PRO</span>
+                        <span className="rounded bg-[var(--rose-light)] px-1 text-[10px] font-semibold text-[var(--rose-deep)]">PRO</span>
                       </span>
                     ))}
                   </>
@@ -240,7 +240,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
           {/* Master content */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Master Content</label>
+            <label className="block text-sm font-medium text-[var(--navy)]">Master Content</label>
             <textarea
               value={masterContent}
               onChange={(e) => setMasterContent(e.target.value)}
@@ -252,7 +252,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               const charLimit = user ? PLAN_LIMITS[user.plan].masterContentChars : 5000;
               const len = masterContent.length;
               const pct = len / charLimit;
-              const color = pct >= 1 ? "text-red-600 dark:text-red-400 font-semibold" : pct >= 0.9 ? "text-amber-600 dark:text-amber-400" : "text-gray-400 dark:text-gray-500";
+              const color = pct >= 1 ? "text-[var(--rose-deep)] font-semibold" : pct >= 0.9 ? "text-amber-600" : "text-[var(--navy-hint)]";
               return (
                 <p className={`mt-1 text-xs ${color}`}>
                   {len.toLocaleString()} / {charLimit.toLocaleString()} characters
@@ -270,20 +270,20 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               !selectedPlatforms.length ||
               masterContent.length > (user ? PLAN_LIMITS[user.plan].masterContentChars : 5000)
             }
-            className="w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+            className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-sm font-medium text-white hover:shadow-md disabled:opacity-50 transition-shadow"
           >
             {generating ? "Generating..." : "Generate"}
           </button>
 
-          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p className="text-sm text-[var(--rose-deep)]">{error}</p>}
         </div>
 
         {/* Results */}
         <div className="lg:col-span-2">
           {generating && (
             <div className="flex flex-col items-center justify-center py-20">
-              <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
-              <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+              <div className="h-10 w-10 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
+              <p className="mt-4 text-sm text-[var(--navy-faint)]">
                 Running two-pass generation (Opus + Sonnet validation)...
               </p>
             </div>
@@ -294,17 +294,17 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               <div className="flex gap-2">
                 <button
                   onClick={handleCopyAll}
-                  className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`rounded-3xl border px-4 py-1.5 text-sm font-medium transition-colors ${
                     copiedAll
-                      ? "border-green-400 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400"
-                      : "border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:border-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300"
+                      ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                      : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
                   }`}
                 >
                   {copiedAll ? "Copied" : "Copy All"}
                 </button>
                 <button
                   onClick={handleExportMd}
-                  className="rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:border-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+                  className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
                 >
                   Export .md
                 </button>
@@ -317,7 +317,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           )}
 
           {!generating && results.length === 0 && (
-            <div className="flex items-center justify-center py-20 text-gray-400 dark:text-gray-500">
+            <div className="flex items-center justify-center py-20 text-[var(--navy-hint)]">
               <p>Results will appear here after generation.</p>
             </div>
           )}
@@ -330,48 +330,181 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 function ResultCard({ result }: { result: PlatformResult }) {
   const [copied, setCopied] = useState(false);
   const platformDef = PLATFORMS.find((p) => p.id === result.platform);
-  const maxChars = platformDef?.maxChars ?? 99999;
-  const overLimit = result.characterCount > maxChars;
+  const label = platformDef?.label ?? result.platform;
+
+  const getCopyText = (): string => {
+    if (result.tweets?.length) {
+      return result.tweets.map((t, i) => `${i + 1}/ ${t.content}`).join("\n\n");
+    }
+    if (result.reelSections?.length) {
+      const sections = result.reelSections.map((s) => `${s.label.toUpperCase()}\n${s.content}`).join("\n\n");
+      const cap = result.caption ? `\nCAPTION\n${result.caption}` : "";
+      const tags = result.hashtags ? `\nHASHTAGS\n${result.hashtags}` : "";
+      return sections + cap + tags;
+    }
+    if (result.storyFrames?.length) {
+      return result.storyFrames
+        .map((f) => `Frame ${f.number}: ${f.text}${f.notes ? `\n→ ${f.notes}` : ""}`)
+        .join("\n\n");
+    }
+    return result.content;
+  };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(result.content);
+    navigator.clipboard.writeText(getCopyText());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
+  // Character count display — threads show total + per-tweet
+  const isOverLimit = (() => {
+    const maxChars = platformDef?.maxChars ?? 99999;
+    if (result.tweets?.length) {
+      return result.tweets.some((t) => {
+        const perTweetMax = result.platform === "twitter-thread" ? 280 : 500;
+        return t.characterCount > perTweetMax;
+      });
+    }
+    return result.characterCount > maxChars;
+  })();
+
   return (
-    <div className="rounded-xl bg-[#F8F8FF] dark:bg-gray-900 p-5 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700">
+    <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-800 dark:text-white capitalize">{result.platform}</h3>
+        <h3 className="text-sm font-medium text-[var(--navy)]">{label}</h3>
         <div className="flex items-center gap-3">
-          <span className={`text-xs ${overLimit ? "font-bold text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}>
-            {result.characterCount}/{maxChars}
+          <span className={`font-[family-name:var(--font-mono)] text-xs ${isOverLimit ? "font-bold text-[var(--rose-deep)]" : "text-[var(--navy-hint)]"}`}>
+            {result.characterCount.toLocaleString()} chars
           </span>
           <button
             onClick={handleCopy}
-            className="rounded border border-gray-300 dark:border-gray-600 px-2.5 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:border-indigo-300 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+            className={`rounded-3xl border px-3 py-1 text-xs font-medium transition-colors ${
+              copied
+                ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+            }`}
           >
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
       </div>
 
+      {/* ── INSTAGRAM CAROUSEL ── */}
       {result.slides && result.slides.length > 0 && (
         <div className="mt-3 space-y-2">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Carousel Slides</p>
+          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Carousel Slides</p>
           {result.slides.map((slide, i) => (
-            <div key={i} className="rounded-lg bg-gray-50 dark:bg-gray-800 p-3">
-              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{slide.heading}</p>
-              <p className="mt-1 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">{slide.body}</p>
+            <div key={i} className="rounded-xl bg-[var(--white-deep)] p-3">
+              <p className="text-xs font-medium text-[var(--navy-hint)]">{slide.heading}</p>
+              <p className="mt-1 text-sm text-[var(--navy)] whitespace-pre-wrap">{slide.body}</p>
+            </div>
+          ))}
+          {result.caption && (
+            <div className="mt-2">
+              <p className="text-xs font-medium text-[var(--navy-hint)] mb-1">Caption</p>
+              <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── TWITTER/THREADS THREAD ── */}
+      {result.tweets && result.tweets.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {result.tweets.map((tweet) => {
+            const perMax = result.platform === "twitter-thread" ? 280 : 500;
+            const over = tweet.characterCount > perMax;
+            return (
+              <div key={tweet.number} className="rounded-xl bg-[var(--white-deep)] p-3">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs font-semibold text-[var(--navy-hint)]">
+                    {tweet.number}/
+                  </p>
+                  <span className={`font-[family-name:var(--font-mono)] text-xs ${over ? "font-bold text-[var(--rose-deep)]" : "text-[var(--navy-hint)]"}`}>
+                    {tweet.characterCount}/{perMax}
+                  </span>
+                </div>
+                <p className="text-sm text-[var(--navy)] whitespace-pre-wrap">{tweet.content}</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── INSTAGRAM REEL SCRIPT ── */}
+      {result.reelSections && result.reelSections.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {result.reelSections.map((section, i) => (
+            <div key={i} className={`rounded-xl p-3 ${
+              section.type === "hook"
+                ? "bg-[var(--rose-light)] ring-1 ring-[var(--rose)]"
+                : section.type === "cta"
+                ? "bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800"
+                : section.type === "broll"
+                ? "bg-[var(--white-deep)] border border-dashed border-[var(--border)]"
+                : "bg-[var(--white-deep)]"
+            }`}>
+              <p className={`text-xs font-semibold mb-1 ${
+                section.type === "hook"
+                  ? "text-[var(--rose-deep)]"
+                  : section.type === "cta"
+                  ? "text-amber-600 dark:text-amber-400"
+                  : section.type === "broll"
+                  ? "text-[var(--navy-hint)] italic"
+                  : "text-[var(--navy-hint)]"
+              }`}>
+                {section.label}
+              </p>
+              <p className={`text-sm whitespace-pre-wrap ${
+                section.type === "broll"
+                  ? "text-[var(--navy-hint)] italic text-xs"
+                  : "text-[var(--navy)]"
+              }`}>
+                {section.content}
+              </p>
+            </div>
+          ))}
+          {result.caption && (
+            <div className="rounded-xl bg-[var(--white-deep)] p-3">
+              <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">Caption</p>
+              <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── INSTAGRAM STORY ── */}
+      {result.storyFrames && result.storyFrames.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {result.storyFrames.map((frame) => (
+            <div key={frame.number} className="rounded-xl bg-[var(--white-deep)] p-3">
+              <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">
+                Frame {frame.number}
+              </p>
+              <p className="text-sm font-medium text-[var(--navy)]">{frame.text}</p>
+              {frame.notes && (
+                <p className="mt-1 text-xs text-[var(--navy-hint)] italic">→ {frame.notes}</p>
+              )}
             </div>
           ))}
         </div>
       )}
 
-      <div className="mt-3 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200">{result.content}</div>
+      {/* ── DEFAULT: plain content (LinkedIn, Twitter, Reddit, Facebook, TikTok, Threads) ── */}
+      {!result.slides?.length &&
+        !result.tweets?.length &&
+        !result.reelSections?.length &&
+        !result.storyFrames?.length && (
+          <div className="mt-3 whitespace-pre-wrap text-sm text-[var(--navy-soft)]">
+            {result.content}
+          </div>
+        )}
 
-      {result.hashtags && (
-        <div className="mt-3 text-sm text-indigo-600 dark:text-indigo-400">{result.hashtags}</div>
+      {/* Hashtags — shown for carousel, reel, tiktok, threads */}
+      {result.hashtags && !result.reelSections?.length && (
+        <div className="mt-3 text-sm text-[var(--rose)]">{result.hashtags}</div>
       )}
     </div>
   );

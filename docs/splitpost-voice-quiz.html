@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SplitPost — New Project</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--white:#FAF7F5;--white-deep:#F2ECE8;--white-dark:#E8E0D8;--navy:#1E2A3A;--navy-soft:#2D3D50;--navy-faint:#78899C;--navy-hint:#8E9BAE;--rose:#C47A8A;--rose-light:#F5E4E8;--rose-deep:#A3586A;--sage:#6B8F71;--sage-light:#E3EFE5;--sage-deep:#4A6E50;--sage-dark:#3D5A42;--border:#E0D8CE;--border-light:#EDE7DF;--r:12px;--rl:16px;--rx:24px;--fd:'DM Serif Display',Georgia,serif;--fb:'Outfit',system-ui,sans-serif;--fm:'JetBrains Mono',monospace}
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:var(--fb);background:var(--white);color:var(--navy);-webkit-font-smoothing:antialiased}
+.shell{max-width:640px;margin:0 auto;padding:40px 24px 120px}
+.qb{display:flex;align-items:center;gap:8px;margin-bottom:32px}.qb-i{width:28px;height:28px;border-radius:8px;background:var(--navy);display:flex;align-items:center;justify-content:center;color:var(--white);font-family:var(--fd);font-size:15px}.qb span{font-family:var(--fd);font-size:18px}
+.prog{display:flex;gap:6px;margin-bottom:12px}.prog-bar{flex:1;height:3px;border-radius:2px;background:var(--white-dark);transition:background .3s}.prog-bar.done{background:var(--rose)}.prog-bar.cur{background:var(--navy)}
+.plbl{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--navy-hint);margin-bottom:8px}
+.st{font-family:var(--fd);font-size:28px;font-weight:400;line-height:1.2;letter-spacing:-.5px;margin-bottom:8px}.st em{color:var(--rose)}
+.ss{font-size:15px;color:var(--navy-faint);line-height:1.6;margin-bottom:32px}
+.step{display:none}.step.active{display:block}
+.fld{margin-bottom:28px}.fl{font-size:14px;font-weight:500;margin-bottom:6px}.fh{font-size:13px;color:var(--navy-faint);margin-bottom:10px;line-height:1.5}
+.ti{width:100%;padding:12px 16px;border-radius:var(--r);border:1.5px solid var(--border);font-size:14px;color:var(--navy);background:#fff;font-family:var(--fb);outline:none}.ti:focus{border-color:var(--rose)}.ti::placeholder{color:var(--navy-hint)}
+.ta{width:100%;padding:12px 16px;border-radius:var(--r);border:1.5px solid var(--border);font-size:14px;line-height:1.7;color:var(--navy);background:#fff;resize:vertical;min-height:70px;font-family:var(--fb);outline:none}.ta:focus{border-color:var(--rose)}.ta::placeholder{color:var(--navy-hint)}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pc{border:1.5px solid var(--border);border-radius:var(--rl);overflow:hidden;cursor:pointer;transition:border-color .15s}.pc:hover{border-color:var(--navy-hint)}.pc.act{border-color:var(--rose);border-width:2px}
+.ph{padding:20px;display:flex;align-items:flex-start;gap:12px}.pr{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:border-color .15s}.pc.act .pr{border-color:var(--rose)}.pd{width:10px;height:10px;border-radius:50%;background:var(--rose);transform:scale(0);transition:transform .15s}.pc.act .pd{transform:scale(1)}
+.pn{font-size:16px;font-weight:500;margin-bottom:6px}.pde{font-size:13px;color:var(--navy-faint);line-height:1.6}.pbg{display:inline-block;font-size:10px;font-weight:500;padding:3px 10px;border-radius:12px;margin-top:10px}.pt-s{background:var(--rose-light);color:var(--rose-deep)}.pt-l{background:var(--sage-light);color:var(--sage-dark)}
+.pdtl{padding:0 20px 20px;font-size:12px;color:var(--navy-faint);line-height:1.6;display:none}.pc.act .pdtl{display:block}
+.tr{display:flex;gap:8px;flex-wrap:wrap}.tg{padding:8px 18px;border-radius:var(--rx);font-size:13px;border:1.5px solid var(--border);background:#fff;color:var(--navy-faint);cursor:pointer;transition:all .15s;font-family:var(--fb)}.tg:hover{border-color:var(--navy-hint)}.tg.on{background:var(--navy);color:var(--white);border-color:var(--navy)}
+.cps{display:flex;flex-wrap:wrap;gap:8px}.cp{padding:7px 14px;border-radius:var(--rx);font-size:13px;cursor:pointer;transition:all .15s;user-select:none;border:1.5px solid var(--border);background:#fff;color:var(--navy-faint)}.cp:hover{border-color:var(--navy-hint)}.cp.bo{background:var(--rose-light);color:var(--rose-deep);border-color:var(--rose)}.cp.uo{background:var(--sage-light);color:var(--sage-dark);border-color:var(--sage)}
+.ccl{font-size:11px;color:var(--navy-hint);margin-bottom:6px;margin-top:12px}
+.cc-b{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--rx);font-size:12px;margin:3px;background:var(--rose-light);color:var(--rose-deep);border:1px solid var(--rose)}
+.ar{display:flex;gap:8px;margin-top:10px}.ai{flex:1;padding:8px 14px;border-radius:var(--rx);border:1.5px dashed var(--border);font-size:13px;color:var(--navy);background:transparent;font-family:var(--fb);outline:none}.ai:focus{border-style:solid;border-color:var(--rose)}.ab{padding:8px 16px;border-radius:var(--rx);font-size:13px;font-weight:500;background:var(--white-deep);color:var(--navy-faint);cursor:pointer;border:1px solid var(--border)}.ab:hover{background:var(--white-dark)}
+.amo{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--rl);overflow:hidden}.ao{padding:14px 16px;cursor:pointer;transition:background .15s;border-bottom:1px solid var(--border-light);display:flex;align-items:flex-start;gap:12px}.ao:last-child{border-bottom:none}.ao:hover{background:var(--white-deep)}.ao.act{background:var(--rose-light)}
+.aor{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center}.ao.act .aor{border-color:var(--rose)}.aod{width:8px;height:8px;border-radius:50%;background:var(--rose);transform:scale(0);transition:transform .15s}.ao.act .aod{transform:scale(1)}
+.aon{font-size:14px;font-weight:500}.aods{font-size:12px;color:var(--navy-faint);margin-top:2px;line-height:1.5}
+.pvb{border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin:20px 0}.pvh{padding:10px 16px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between}.pvl{font-family:var(--fm);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--navy-hint)}.pvbdg{font-size:10px;padding:3px 10px;border-radius:12px;background:var(--rose-light);color:var(--rose-deep);font-weight:500}.pvbd{padding:16px}.pvt{font-size:14px;line-height:1.8;transition:opacity .2s}.pvt.fad{opacity:0}.pvs{margin-top:12px;padding-top:12px;border-top:1px solid var(--border-light);font-size:11px;color:var(--navy-hint);line-height:1.6}.pvs strong{font-weight:500;color:var(--navy-faint)}
+.ptc{padding:16px;border-radius:var(--r);border:1px solid var(--border);background:#fff;margin-bottom:10px;animation:fsi .25s ease-out}.ptd{font-size:14px;font-weight:500;margin-bottom:6px}.ptb{font-size:12px;color:var(--rose-deep);line-height:1.6}.ptg{font-size:12px;color:var(--sage-dark);line-height:1.6}
+.pta{padding:16px;border:1.5px dashed var(--border);border-radius:var(--r);margin-top:12px}.ptal{font-size:12px;font-weight:500;color:var(--navy-hint);margin-bottom:10px}.pta input{width:100%;padding:8px 12px;border-radius:var(--r);border:1px solid var(--border-light);font-size:12px;color:var(--navy);background:#fff;font-family:var(--fb);outline:none;margin-bottom:6px}.pta input:focus{border-color:var(--rose)}
+.pls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.plsg{padding:8px 16px;border-radius:var(--rx);font-size:13px;border:1.5px solid var(--border);background:#fff;color:var(--navy-faint);cursor:pointer;transition:all .15s}.plsg:hover{border-color:var(--navy-hint)}.plsg.add{background:var(--sage-light);color:var(--sage-dark);border-color:var(--sage);pointer-events:none;opacity:.6}
+.pla{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}.plc{padding:14px 16px;border-radius:var(--r);border:1px solid var(--border);background:#fff;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;animation:fsi .25s ease-out}
+.plcb{flex:1}.plcn{font-size:14px;font-weight:500;margin-bottom:2px}.plch input{width:100%;border:none;background:transparent;font-size:12px;color:var(--navy-faint);font-family:var(--fb);outline:none;padding:0}.plch input:focus{color:var(--navy)}.plch input::placeholder{color:var(--navy-hint)}
+.plr{font-size:11px;color:var(--navy-hint);cursor:pointer;padding:2px 6px;border-radius:4px;flex-shrink:0}.plr:hover{color:var(--rose-deep);background:var(--rose-light)}
+.plst{margin-top:10px;padding-top:10px;border-top:1px solid var(--border-light)}.plstt{font-size:11px;font-weight:500;color:var(--rose);cursor:pointer;display:flex;align-items:center;gap:4px}.plstt::after{content:'+';font-size:13px;transition:transform .2s}.plstt.open::after{transform:rotate(45deg)}.plstb{max-height:0;overflow:hidden;transition:max-height .3s ease}.plstt.open+.plstb{max-height:300px}.plstb textarea{width:100%;margin-top:8px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--border-light);font-size:12px;line-height:1.65;color:var(--navy);background:#fff;resize:vertical;min-height:80px;font-family:var(--fb);outline:none}.plstb textarea:focus{border-color:var(--rose)}
+.plcnt{font-family:var(--fm);font-size:11px;color:var(--navy-hint);margin-bottom:8px}
+.plar{display:flex;gap:8px}.plan{flex:1;padding:10px 14px;border-radius:var(--rx);border:1.5px dashed var(--border);font-size:13px;color:var(--navy);background:transparent;font-family:var(--fb);outline:none}.plan:focus{border-style:solid;border-color:var(--rose)}
+.ep{width:100%;min-height:200px;padding:16px;border-radius:var(--rl);border:1.5px solid var(--border);font-size:14px;line-height:1.7;color:var(--navy);background:#fff;font-family:var(--fb);outline:none;resize:vertical}.ep:focus{border-color:var(--rose)}.ep::placeholder{color:var(--navy-hint)}
+.ebtn{display:inline-block;margin-top:16px;padding:12px 28px;border-radius:var(--rx);font-size:14px;font-weight:500;background:var(--rose);color:#fff;border:none;cursor:pointer;font-family:var(--fb)}.ebtn:disabled{opacity:.5;cursor:default}
+.eld{display:none;padding:40px 0;text-align:center}.eld.act{display:block}.els{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--rose);border-radius:50%;margin:0 auto 16px;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.elt{font-size:14px;color:var(--navy-faint)}.elsu{font-size:12px;color:var(--navy-hint);margin-top:4px}
+.rs{margin-bottom:24px;padding-bottom:24px;border-bottom:.5px solid var(--border-light)}.rs:last-child{border-bottom:none}.rsl{font-family:var(--fm);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--rose);margin-bottom:12px;font-weight:500}.reb{display:inline-block;font-size:9px;font-weight:500;padding:2px 8px;border-radius:10px;background:var(--sage-light);color:var(--sage-dark);margin-left:6px;vertical-align:middle}
+.rr{display:flex;gap:16px;margin-bottom:10px;flex-wrap:wrap}.rf{flex:1;min-width:180px}.rfl{font-size:12px;font-weight:500;color:var(--navy-hint);margin-bottom:4px}.rfv{font-size:14px;color:var(--navy);padding:8px 12px;border-radius:var(--r);border:1px solid var(--border-light);background:#fff}.rfv input{width:100%;border:none;background:transparent;font-size:14px;color:var(--navy);font-family:var(--fb);outline:none}
+.rcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rcb{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:var(--rx);font-size:12px;background:var(--rose-light);color:var(--rose-deep);border:1px solid var(--rose)}.rcu{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:var(--rx);font-size:12px;background:var(--sage-light);color:var(--sage-dark);border:1px solid var(--sage)}.rcx{cursor:pointer;opacity:.5;font-size:10px}.rcx:hover{opacity:1}
+.rtip{padding:12px 16px;border-radius:var(--r);background:var(--sage-light);border:1px solid rgba(107,143,113,.15);font-size:13px;color:var(--sage-dark);line-height:1.6;margin-bottom:24px}
+.ib{padding:14px 16px;border-radius:var(--r);margin-top:20px;font-size:13px;line-height:1.6}.ib-r{background:var(--rose-light);border:1px solid rgba(196,122,138,.15);color:var(--rose-deep)}.ib-s{background:var(--sage-light);border:1px solid rgba(107,143,113,.15);color:var(--sage-dark)}.ib-n{background:var(--white-deep);border:1px solid var(--border-light);color:var(--navy-faint)}.ib strong{font-weight:500}
+.sl{display:inline-block;margin-top:16px;font-size:12px;color:var(--navy-hint);cursor:pointer}.sl:hover{color:var(--rose)}
+.qn{position:fixed;bottom:0;left:0;right:0;background:rgba(250,247,245,.95);backdrop-filter:blur(12px);border-top:1px solid var(--border-light);padding:16px 24px;z-index:10}.qni{max-width:640px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+.bb{padding:10px 24px;border-radius:var(--rx);font-size:14px;color:var(--navy-faint);background:transparent;border:1.5px solid var(--border);cursor:pointer;font-family:var(--fb)}.bb:hover{border-color:var(--navy-hint);color:var(--navy)}.bb.hid{visibility:hidden}
+.bn{padding:10px 32px;border-radius:var(--rx);font-size:14px;font-weight:500;background:var(--rose);color:#fff;border:none;cursor:pointer;font-family:var(--fb);transition:transform .15s}.bn:hover{transform:translateY(-1px)}.bn.fin{background:var(--sage)}
+.sc{font-family:var(--fm);font-size:11px;color:var(--navy-hint)}
+@keyframes fsi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.pg{grid-template-columns:1fr}.rr{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="qb"><div class="qb-i">S</div><span>SplitPost</span></div>
+<div class="prog" id="prog"></div>
+
+<div class="step active" data-step="basics">
+<div class="plbl" id="sL"></div>
+<h2 class="st">What's this project?</h2>
+<p class="ss">Every project gets its own voice, pillars, and platforms.</p>
+<div class="fld"><div class="fl">Project name</div><div class="fh">The brand, client, or product this voice belongs to.</div><input class="ti" placeholder="e.g. Acme Corp, My Newsletter"></div>
+<div class="fld"><div class="fl">Short description</div><div class="fh">One line about what this brand does.</div><input class="ti" placeholder="e.g. B2B SaaS for project management"></div>
+<div class="fld"><div class="fl">Website URL <span style="font-weight:400;color:var(--navy-hint)">(optional)</span></div><input class="ti" placeholder="https://..."></div>
+<div class="fld"><div class="fl">Brand colour</div><div style="display:flex;gap:10px;align-items:center"><input type="color" value="#C47A8A" style="width:48px;height:40px;border:1.5px solid var(--border);border-radius:var(--r);cursor:pointer;background:transparent;padding:2px"><span style="font-family:var(--fm);font-size:12px;color:var(--navy-hint)">#C47A8A</span></div></div>
+</div>
+
+<div class="step" data-step="path-select">
+<div class="plbl"></div>
+<h2 class="st">How do you want to set up your voice?</h2>
+<p class="ss">Pick the path that fits. Both produce the same profile.</p>
+<div class="pg">
+<div class="pc act" data-path="guided" id="pG"><div class="ph"><div class="pr"><div class="pd"></div></div><div><div class="pn">Guide me through it</div><div class="pde">Step-by-step questions with presets and live previews.</div><div class="pbg pt-l">~5 minutes</div></div></div><div class="pdtl">Voice identity, language rules, banned phrases, vocabulary, patterns, pillars, proof style.</div></div>
+<div class="pc" data-path="extract" id="pE"><div class="ph"><div class="pr"><div class="pd"></div></div><div><div class="pn">Extract from my content</div><div class="pde">Paste existing writing. AI analyses and pre-fills everything.</div><div class="pbg pt-s">~2 minutes</div></div></div><div class="pdtl">Paste 2-3 posts. AI detects tone, vocabulary, patterns, and constraints automatically.</div></div>
+</div>
+</div>
+
+<div class="step" data-step="a-voice">
+<div class="plbl"></div>
+<h2 class="st">Who does your brand sound like?</h2>
+<p class="ss">The preview rewrites the same content in each voice.</p>
+<div class="amo" id="amO">
+<div class="ao act" data-key="friend"><div class="aor"><div class="aod"></div></div><div><div class="aon">Knowledgeable friend</div><div class="aods">Warm but informed. Explains clearly.</div></div></div>
+<div class="ao" data-key="professor"><div class="aor"><div class="aod"></div></div><div><div class="aon">Stern professor</div><div class="aods">Authoritative and precise. No filler.</div></div></div>
+<div class="ao" data-key="journalist"><div class="aor"><div class="aod"></div></div><div><div class="aon">Sharp journalist</div><div class="aods">Punchy and economical. Leads with the point.</div></div></div>
+<div class="ao" data-key="mentor"><div class="aor"><div class="aod"></div></div><div><div class="aon">Warm mentor</div><div class="aods">Encouraging and patient.</div></div></div>
+<div class="ao" data-key="comedian"><div class="aor"><div class="aod"></div></div><div><div class="aon">Dry comedian</div><div class="aods">Deadpan. Makes the point through understatement.</div></div></div>
+</div>
+<div class="pvb"><div class="pvh"><div class="pvl">Same content, different voice</div><div class="pvbdg" id="amB">Knowledgeable friend</div></div><div class="pvbd"><div class="pvt" id="amT">You already know that most AI content sounds generic. The reason is simple: these tools match your tone loosely, but they don't enforce specific rules. So you end up fixing every post manually.</div><div class="pvs"><strong>Source:</strong> "Most AI-generated content sounds generic because tools loosely match tone without enforcing voice rules."</div></div></div>
+<input class="ti" placeholder="None of these? Describe your own...">
+<div style="margin-top:24px"><div class="fl">Formality</div><div class="tr" data-group="f"><div class="tg">Casual</div><div class="tg on">Conversational</div><div class="tg">Professional</div><div class="tg">Academic</div></div></div>
+<div style="margin-top:20px"><div class="fl">Person</div><div class="tr" data-group="p"><div class="tg">First (I/we)</div><div class="tg on">Second (you/your)</div><div class="tg">Third</div><div class="tg">Mixed</div></div></div>
+<div class="sl" onclick="skipTo('a-banned')">Know your language rules? Skip ahead &rarr;</div>
+</div>
+
+<div class="step" data-step="a-language">
+<div class="plbl"></div>
+<h2 class="st">Set your language rules</h2>
+<p class="ss">Enforced on every generation.</p>
+<div class="fld"><div class="fl">Contractions</div><div class="fh">don't, can't — or do not, cannot?</div><div class="tr" data-group="c"><div class="tg on">Allow</div><div class="tg">No contractions</div></div></div>
+<div class="fld"><div class="fl">Emoji</div><div class="tr" data-group="e"><div class="tg on">Never</div><div class="tg">Sparingly</div><div class="tg">Frequently</div></div></div>
+<div class="fld"><div class="fl">Exclamation marks</div><div class="tr" data-group="x"><div class="tg">Never</div><div class="tg on">Rare</div><div class="tg">Frequent</div></div></div>
+<div class="fld"><div class="fl">Hashtags</div><div class="tr" data-group="h"><div class="tg">None</div><div class="tg on">3-5</div><div class="tg">10+</div></div></div>
+<div class="fld"><div class="fl">Bold emphasis</div><div class="tr" data-group="b"><div class="tg on">No bold</div><div class="tg">Sparingly</div><div class="tg">Key phrases</div></div></div>
+<div class="sl" onclick="skipTo('pillars')">Skip to pillars &rarr;</div>
+</div>
+
+<div class="step" data-step="a-banned">
+<div class="plbl"></div>
+<h2 class="st">What should your brand <em>never</em> say?</h2>
+<p class="ss">Click to ban. Add your own below.</p>
+<div class="fld"><div class="fl">AI filler phrases</div>
+<div class="cps" data-type="ban"><div class="cp bo">let's dive in</div><div class="cp bo">at the end of the day</div><div class="cp bo">here's the thing</div><div class="cp bo">game changer</div><div class="cp">the key takeaway</div><div class="cp">it's worth noting</div><div class="cp">simply put</div><div class="cp">in other words</div><div class="cp">the bottom line</div><div class="cp">let me explain</div><div class="cp">when it comes to</div><div class="cp">level up</div><div class="cp">deep dive</div><div class="cp">unpack this</div></div></div>
+<div class="fld"><div class="fl">Formatting bans</div>
+<div class="cps" data-type="ban"><div class="cp bo">Em dashes</div><div class="cp">Ellipsis</div><div class="cp">ALL CAPS</div><div class="cp">Rhetorical questions</div></div></div>
+<div><div class="ccl">Your custom bans</div><div id="cBL"></div>
+<div class="ar"><input class="ai" id="bI" placeholder="Add a phrase to ban..."><div class="ab" id="bAB">Add</div></div></div>
+<div class="ib ib-r" style="margin-top:24px"><strong>Tip:</strong> Flag bad output later and SplitPost suggests new bans automatically.</div>
+</div>
+
+<div class="step" data-step="a-vocab">
+<div class="plbl"></div>
+<h2 class="st">Words you love, patterns you hate</h2>
+<p class="ss">Preferred terms get weighted. Banned patterns get caught.</p>
+<div class="fld"><div class="fl">Preferred vocabulary</div>
+<div class="cps" data-type="use"><div class="cp uo">straightforward</div><div class="cp uo">practical</div><div class="cp">evidence-based</div><div class="cp">actionable</div><div class="cp uo">tested</div><div class="cp">validated</div><div class="cp">specific</div></div>
+<div class="ar" style="margin-top:10px"><input class="ai" placeholder="Add a term..."><div class="ab">Add</div></div></div>
+<div class="fld" style="margin-top:32px"><div class="fl">Sentence patterns to avoid</div>
+<div class="cps" id="pC" style="margin-bottom:16px"><div class="cp bo" data-pt="rh">Rhetorical question hooks</div><div class="cp bo" data-pt="so">Starting with "So,"</div><div class="cp" data-pt="nb">"Not X, but Y"</div><div class="cp" data-pt="nl">Numbered lists for everything</div><div class="cp" data-pt="im">"Imagine this:" openers</div><div class="cp" data-pt="eq">Ending with a question</div></div>
+<div style="font-size:12px;color:var(--navy-hint);margin-bottom:8px">Active rules:</div>
+<div id="pCa"></div>
+<div class="pta"><div class="ptal">Add custom pattern</div><input id="cD" placeholder="Describe the pattern..."><input id="cB" placeholder='BAD: "..."'><input id="cG" placeholder='GOOD: "..."'><div class="ab" id="cAB" style="margin-top:4px">Add pattern</div></div></div>
+</div>
+
+<div class="step" data-step="pillars">
+<div class="plbl"></div>
+<h2 class="st">What do you post about?</h2>
+<p class="ss">Pillars are the 3-7 angles you rotate through. Each includes a structural template.</p>
+<div class="fld"><div class="fl">Common pillar types</div><div class="fh">Click to add. Each comes with an editable structural template.</div>
+<div class="pls" id="plS">
+<div class="plsg" data-name="Myth-bust" data-hint="Challenge a common misconception" data-str="Open with the belief as fact. Dismantle it. Close with corrected understanding.">Myth-bust</div>
+<div class="plsg" data-name="Case study" data-hint="Walk through a real example" data-str="Open with situation. Middle: what happened, one concrete detail. Close with takeaway. Chronological.">Case study</div>
+<div class="plsg" data-name="Behind the scenes" data-hint="Show your process" data-str="Open with polished output. Pull curtain to messy reality. Close with what this reveals.">Behind the scenes</div>
+<div class="plsg" data-name="Hot take" data-hint="Strong or contrarian opinion" data-str="Open boldly. No hedging. 2-3 supports. Acknowledge counterargument, dismiss. Restate.">Hot take</div>
+<div class="plsg" data-name="How-to" data-hint="Teach step by step" data-str="Open with what reader can do after. Sequential steps. Include one common mistake. Close with success.">How-to</div>
+<div class="plsg" data-name="Lesson learned" data-hint="A mistake and what you took from it" data-str="Open with mistake plainly. What you assumed vs happened. Close with actionable lesson.">Lesson learned</div>
+<div class="plsg" data-name="Personal story" data-hint="A moment connecting to a broader point" data-str="Open mid-moment. Specific detail. Pivot to broader point. Close on takeaway, not story.">Personal story</div>
+<div class="plsg" data-name="Data breakdown" data-hint="Analyse numbers or research" data-str="Open with most surprising number. Context. Non-obvious implications. Close with what to do differently.">Data breakdown</div>
+</div></div>
+<div class="plcnt" id="plCnt">0 pillars (aim for 3-7)</div>
+<div class="pla" id="plL"></div>
+<div class="fld"><div class="fl">Custom pillar</div><div class="plar"><input class="plan" id="plNI" placeholder="Pillar name..."><div class="ab" id="plAB">Add</div></div></div>
+<div class="ib ib-n"><strong style="color:var(--navy)">Why templates matter:</strong> Without them, myth-bust and case study posts get the same shape. Templates tell the AI HOW to structure the post.</div>
+</div>
+
+<div class="step" data-step="proof">
+<div class="plbl"></div>
+<h2 class="st">How you prove it and close it</h2>
+<p class="ss">Last step. Credibility and endings.</p>
+<div class="fld"><div class="fl">How do you demonstrate credibility?</div>
+<div class="cps" data-type="use"><div class="cp uo">Data and statistics</div><div class="cp">Case studies</div><div class="cp uo">Personal experience</div><div class="cp">Client testimonials</div><div class="cp">Credentials</div><div class="cp">Research citations</div></div></div>
+<div class="fld"><div class="fl">CTA style</div><div class="fh">How do your posts end?</div><textarea class="ta" rows="3" placeholder="e.g. Soft ask inviting reader to share their experience.">Soft ask. Usually a question inviting the reader to share their take.</textarea></div>
+<div class="fld"><div class="fl">Anything else about your voice</div><textarea class="ta" rows="3" placeholder="e.g. Direct. No hand-holding. Short paragraphs."></textarea></div>
+<div class="ib ib-s"><strong>Done.</strong> Your voice profile will be used on every generation. Edit any time.</div>
+</div>
+
+<div class="step" data-step="b-paste">
+<div class="plbl"></div>
+<h2 class="st">Paste your existing content</h2>
+<p class="ss">2-3 blog posts, LinkedIn posts, or newsletters. The more you give it, the better.</p>
+<textarea class="ep" id="eI" placeholder="Paste your content here...
+
+Copy-paste 2-3 of your best posts. Mix formats if possible — it helps the AI understand your range."></textarea>
+<button class="ebtn" id="eBtn">Analyse my voice</button>
+<div class="eld" id="eLd"><div class="els"></div><div class="elt">Analysing your voice...</div><div class="elsu" id="eSt">Reading content patterns</div></div>
+<div class="ib ib-n" style="margin-top:20px"><strong style="color:var(--navy)">What happens:</strong> AI extracts tone, formality, vocabulary, banned patterns, and structural habits. You review everything on a single page.</div>
+</div>
+
+<div class="step" data-step="b-review">
+<div class="plbl"></div>
+<h2 class="st">Review your extracted profile</h2>
+<p class="ss">AI analysed your content. Edit anything that's wrong.</p>
+<div class="rtip"><strong>Everything below is editable.</strong> The AI's best guess is a starting point — tweak whatever doesn't feel right.</div>
+
+<div class="rs"><div class="rsl">Tone and style <span class="reb">auto-detected</span></div>
+<div class="rr"><div class="rf"><div class="rfl">Authority model</div><div class="rfv"><input value="Sharp journalist"></div></div><div class="rf"><div class="rfl">Formality</div><div class="rfv"><input value="Conversational"></div></div><div class="rf"><div class="rfl">Person</div><div class="rfv"><input value="Second (you/your)"></div></div></div>
+<div class="rf" style="margin-top:8px"><div class="rfl">Tone description</div><textarea class="ta" rows="2">Direct and practical. No hand-holding. Gets to the point in the first sentence. Short paragraphs.</textarea></div></div>
+
+<div class="rs"><div class="rsl">Language rules <span class="reb">auto-detected</span></div>
+<div class="rr"><div class="rf"><div class="rfl">Contractions</div><div class="rfv"><input value="Yes"></div></div><div class="rf"><div class="rfl">Emoji</div><div class="rfv"><input value="Never"></div></div></div>
+<div class="rr"><div class="rf"><div class="rfl">Exclamation marks</div><div class="rfv"><input value="Rare"></div></div><div class="rf"><div class="rfl">Hashtags</div><div class="rfv"><input value="3-5 below post"></div></div></div></div>
+
+<div class="rs"><div class="rsl">Banned phrases <span class="reb">auto-detected</span></div>
+<div class="fh">Never found in your content — likely off-brand:</div>
+<div class="rcs"><span class="rcb">let's dive in <span class="rcx">x</span></span><span class="rcb">at the end of the day <span class="rcx">x</span></span><span class="rcb">here's the thing <span class="rcx">x</span></span><span class="rcb">game changer <span class="rcx">x</span></span><span class="rcb">the key takeaway <span class="rcx">x</span></span><span class="rcb">em dashes <span class="rcx">x</span></span></div>
+<div class="ar" style="margin-top:10px"><input class="ai" placeholder="Add another ban..."><div class="ab">Add</div></div></div>
+
+<div class="rs"><div class="rsl">Preferred vocabulary <span class="reb">auto-detected</span></div>
+<div class="fh">Found frequently in your writing:</div>
+<div class="rcs"><span class="rcu">practical <span class="rcx">x</span></span><span class="rcu">specific <span class="rcx">x</span></span><span class="rcu">tested <span class="rcx">x</span></span><span class="rcu">constraint <span class="rcx">x</span></span><span class="rcu">enforcement <span class="rcx">x</span></span></div>
+<div class="ar" style="margin-top:10px"><input class="ai" placeholder="Add a term..."><div class="ab">Add</div></div></div>
+
+<div class="rs"><div class="rsl">Patterns detected <span class="reb">auto-detected</span></div>
+<div class="fh">Patterns the AI noticed you avoid:</div>
+<div class="ptc"><div class="ptd">Rhetorical questions as openers</div><div class="ptb">BAD: "Ever wondered why AI content sounds the same?"</div><div class="ptg">GOOD: "AI content sounds the same for one reason."</div></div>
+<div class="ptc"><div class="ptd">Filler transitions</div><div class="ptb">BAD: "Now let's look at why this matters."</div><div class="ptg">GOOD: "This matters because..."</div></div></div>
+
+<div class="rs"><div class="rsl">Proof and CTAs <span class="reb">auto-detected</span></div>
+<div class="rr"><div class="rf"><div class="rfl">Proof format</div><div class="rfv"><input value="Personal experience and specific examples"></div></div><div class="rf"><div class="rfl">CTA style</div><div class="rfv"><input value="Soft question inviting reader's take"></div></div></div></div>
+</div>
+</div>
+
+<div class="qn"><div class="qni"><button class="bb hid" id="bBk">Back</button><div class="sc" id="sC"></div><button class="bn" id="bNx">Next</button></div></div>
+
+<script>
+var sel='guided';
+var pA=['basics','path-select','a-voice','a-language','a-banned','a-vocab','pillars','proof'];
+var pB=['basics','path-select','b-paste','b-review','pillars','proof'];
+function gS(){return sel==='guided'?pA:pB}
+var ci=0;
+function rS(){var s=gS(),n=s[ci],t=s.length;
+document.querySelectorAll('.step').forEach(function(x){x.classList.remove('active')});
+var a=document.querySelector('[data-step="'+n+'"]');if(a)a.classList.add('active');
+var p=document.getElementById('prog');p.innerHTML='';
+for(var i=0;i<t;i++){var b=document.createElement('div');b.className='prog-bar'+(i<ci?' done':i===ci?' cur':'');p.appendChild(b)}
+document.getElementById('sC').textContent=(ci+1)+' of '+t;
+a&&a.querySelectorAll('.plbl').forEach(function(l){l.textContent='Step '+(ci+1)+' of '+t});
+document.getElementById('bBk').classList.toggle('hid',ci===0);
+var nx=document.getElementById('bNx');
+if(ci===t-1){nx.textContent='Create project';nx.classList.add('fin')}else{nx.textContent='Next';nx.classList.remove('fin')}
+window.scrollTo({top:0,behavior:'smooth'})}
+
+document.getElementById('bNx').addEventListener('click',function(){var s=gS();if(ci<s.length-1){ci++;rS()}else alert('Voice profile saved! Redirecting to project...')});
+document.getElementById('bBk').addEventListener('click',function(){if(ci>0){ci--;rS()}});
+function skipTo(n){var s=gS(),i=s.indexOf(n);if(i>-1){ci=i;rS()}}
+
+document.querySelectorAll('.pc').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('.pc').forEach(function(x){x.classList.remove('act')});c.classList.add('act');sel=c.getAttribute('data-path')==='extract'?'extract':'guided'})});
+document.querySelectorAll('.tr').forEach(function(r){r.querySelectorAll('.tg').forEach(function(t){t.addEventListener('click',function(){r.querySelectorAll('.tg').forEach(function(x){x.classList.remove('on')});t.classList.add('on')})})});
+document.querySelectorAll('.cps:not(#pC)').forEach(function(c){var tp=c.getAttribute('data-type');c.querySelectorAll('.cp').forEach(function(ch){ch.addEventListener('click',function(){if(tp==='ban')ch.classList.toggle('bo');else ch.classList.toggle('uo')})})});
+
+var amEx={friend:{l:"Knowledgeable friend",t:"You already know that most AI content sounds generic. The reason is simple: these tools match your tone loosely, but they don\u2019t enforce specific rules. So you end up fixing every post manually."},professor:{l:"Stern professor",t:"AI-generated content defaults to generic output. The cause is structural: tools approximate tone without enforcing constraints. Manual correction on every output is the predictable result."},journalist:{l:"Sharp journalist",t:"AI content sounds the same everywhere. Not because the models are bad. Because the tools don\u2019t enforce rules. They guess at tone. You fix what they get wrong."},mentor:{l:"Warm mentor",t:"If you\u2019ve spent twenty minutes editing AI output that was supposed to save you time, you\u2019re not alone. Most tools only loosely match your tone without checking against your rules."},comedian:{l:"Dry comedian",t:"AI content tools promise to sound like you. They do not. What they actually do is produce something that sounds like everyone, then leave you to fix it. Remarkably, no one tried enforcing rules instead."}};
+var amT=document.getElementById('amT'),amB=document.getElementById('amB');
+document.querySelectorAll('.ao').forEach(function(o){o.addEventListener('click',function(){document.querySelectorAll('.ao').forEach(function(x){x.classList.remove('act')});o.classList.add('act');var e=amEx[o.getAttribute('data-key')];if(!e)return;amT.classList.add('fad');setTimeout(function(){amT.textContent=e.t;amB.textContent=e.l;amT.classList.remove('fad')},200)})});
+
+var ptD={rh:{d:"Rhetorical question hooks",b:"Ever wondered why your content flops?",g:"Most content flops for one reason."},so:{d:'Starting with "So,"',b:"So, I was thinking about content strategy...",g:"Content strategy has a consistency problem."},nb:{d:'"Not X, but Y" constructions',b:"It\u2019s not about working harder, but working smarter.",g:"Working smarter beats working harder."},nl:{d:"Numbered lists for everything",b:"1. Do this. 2. Then this. 3. Then this.",g:"Vary structure \u2014 narrative, single-point, stories."},im:{d:'"Imagine this:" openers',b:"Imagine this: a full content calendar.",g:"A full content calendar by Monday. That\u2019s repurposing."},eq:{d:"Ending every post with a question",b:"What do you think? Drop your take!",g:"Vary endings \u2014 statements land harder."}};
+var pCa=document.getElementById('pCa');
+function rP(){pCa.innerHTML='';document.querySelectorAll('#pC .cp').forEach(function(c){var k=c.getAttribute('data-pt');if(c.classList.contains('bo')&&ptD[k]){var d=ptD[k],el=document.createElement('div');el.className='ptc';el.innerHTML='<div class="ptd">'+d.d+'</div><div class="ptb">BAD: \u201C'+d.b+'\u201D</div><div class="ptg">GOOD: \u201C'+d.g+'\u201D</div>';pCa.appendChild(el)}});if(!pCa.children.length)pCa.innerHTML='<div style="font-size:13px;color:var(--navy-hint);padding:8px 0">No patterns selected.</div>'}
+document.querySelectorAll('#pC .cp').forEach(function(c){c.addEventListener('click',function(){c.classList.toggle('bo');rP()})});rP();
+
+document.getElementById('cAB').addEventListener('click',function(){var d=document.getElementById('cD').value.trim(),b=document.getElementById('cB').value.trim(),g=document.getElementById('cG').value.trim();if(!d)return;var el=document.createElement('div');el.className='ptc';el.style.position='relative';el.innerHTML='<div class="ptd">'+d+'</div>'+(b?'<div class="ptb">BAD: \u201C'+b+'\u201D</div>':'')+(g?'<div class="ptg">GOOD: \u201C'+g+'\u201D</div>':'')+'<span style="position:absolute;top:12px;right:14px;font-size:11px;color:var(--navy-hint);cursor:pointer" onclick="this.parentElement.remove()">remove</span>';pCa.appendChild(el);document.getElementById('cD').value='';document.getElementById('cB').value='';document.getElementById('cG').value=''});
+
+var plL=document.getElementById('plL'),plCnt=document.getElementById('plCnt');
+function uPC(){var n=plL.children.length;plCnt.textContent=n+' pillar'+(n!==1?'s':'')+' (aim for 3-7)';plCnt.style.color=n>=3&&n<=7?'var(--sage)':n>7?'var(--rose)':'var(--navy-hint)'}
+function aP(nm,hn,st,sg){var c=document.createElement('div');c.className='plc';var h=st&&st.length>0;c.innerHTML='<div class="plcb"><div class="plcn">'+nm+'</div><div class="plch"><input value="'+(hn||'')+'" placeholder="Description..."></div><div class="plst"><div class="plstt'+(h?'':' open')+'">Structure template</div><div class="plstb"><textarea placeholder="How should posts be structured?">'+(st||'')+'</textarea></div></div></div><div class="plr">remove</div>';c.querySelector('.plr').addEventListener('click',function(){c.remove();if(sg)sg.classList.remove('add');uPC()});c.querySelector('.plstt').addEventListener('click',function(){this.classList.toggle('open')});plL.appendChild(c);if(sg)sg.classList.add('add');uPC()}
+document.querySelectorAll('.plsg').forEach(function(s){s.addEventListener('click',function(){if(!s.classList.contains('add'))aP(s.getAttribute('data-name'),s.getAttribute('data-hint'),s.getAttribute('data-str'),s)})});
+document.getElementById('plAB').addEventListener('click',function(){var i=document.getElementById('plNI');if(i.value.trim()){aP(i.value.trim(),'','',null);i.value=''}});
+
+document.getElementById('bAB').addEventListener('click',function(){var i=document.getElementById('bI'),v=i.value.trim();if(!v)return;var s=document.createElement('span');s.className='cc-b';s.innerHTML=v+' <span style="cursor:pointer;opacity:.5;font-size:10px" class="rx">x</span>';s.querySelector('.rx').addEventListener('click',function(){s.remove()});document.getElementById('cBL').appendChild(s);i.value=''});
+
+document.getElementById('eBtn').addEventListener('click',function(){var i=document.getElementById('eI');if(!i.value.trim())return;this.style.display='none';var ld=document.getElementById('eLd');ld.classList.add('act');var st=document.getElementById('eSt'),ms=['Reading content patterns','Detecting tone and formality','Extracting vocabulary','Identifying banned patterns','Building profile'],j=0;var iv=setInterval(function(){j++;if(j<ms.length)st.textContent=ms[j];else{clearInterval(iv);ld.classList.remove('act');ci++;rS()}},800)});
+
+document.querySelectorAll('.rcx').forEach(function(x){x.addEventListener('click',function(){x.parentElement.remove()})});
+
+rS();
+</script>
+</body>
+</html>

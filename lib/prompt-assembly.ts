@@ -71,8 +71,13 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
     prompt += `\n\nPLATFORM RULES:\n- ${platformConfig.platformId}: ${platformConfig.voiceNotes}`;
   }
 
-  // Pillar context
-  prompt += `\n\nCONTENT PILLAR: "${pillar.label}" — ${pillar.hint}. Ensure all output aligns with this pillar.`;
+  // Enhanced pillar injection
+  prompt += `\n\nCONTENT PILLAR: "${pillar.label}"`;
+  prompt += `\nTopic angle: ${pillar.hint}`;
+  if (pillar.structure) {
+    prompt += `\n\nPOST STRUCTURE — follow this shape. This is not optional:`;
+    prompt += `\n${pillar.structure}`;
+  }
 
   return prompt;
 }

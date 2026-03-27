@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/Logo/Icon/Icon.png''\\).metadata\\(\\).then\\(m => console.log\\(''Icon source:'', m.width, ''x'', m.height\\)\\)\")",
+      "Bash(cp \"public/Logo/Icon/splitpost-favicon-32.png\" \"app/favicon.ico\")",
+      "Bash(cp \"public/Logo/Icon/splitpost-app-icon-192.png\" \"public/icon-192.png\")",
+      "Bash(cp \"public/Logo/Icon/splitpost-app-icon-512.png\" \"public/icon-512.png\")",
+      "Bash(cp \"public/Logo/Icon/splitpost-app-icon-192.png\" \"public/apple-touch-icon.png\")",
+      "Bash(cp \"public/Logo/FullWordmark/splitpost-wordmark-light.svg\" \"public/wordmark-light.svg\")",
+      "Bash(ls \"c:/Users/PC USER/Desktop/prism/app/\\(dashboard\\)/dashboard/projects/[id]/voice/\")",
+      "Bash(find components/onboarding components/ui -name \"*.tsx\" -exec sed -i 's/bg-white/bg-[var\\(--card-bg\\)]/g' {} +)",
+      "Bash(npx tsc:*)"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\PC USER\\Desktop\\prism\\app\\(dashboard)\\dashboard\\projects\\[id]\\voice"
+    ]
+  }
+}
