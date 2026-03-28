@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken } from "@/lib/auth-server";
+import { VoiceSources } from "@/lib/types";
+import { apiError } from "@/lib/api-error";
+import { logError } from "@/lib/logger";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
@@ -30,7 +33,16 @@ Return ONLY valid JSON matching this exact schema (no markdown, no code fences):
   ],
   "ctaStyle": "string — how posts typically end",
   "proofFormat": "string — how credibility is demonstrated",
-  "uniqueConstraints": ["string array of other notable rules"]
+  "uniqueConstraints": ["string array of other notable rules"],
+  "sourceSnippets": {
+    "toneDescription": "string — the specific quote(s) from the content that most informed the tone description",
+    "authorityModel": "string — the quote that most informed the authority model",
+    "vocabularyPreferred": "string — example phrases from the content that informed the vocabulary list",
+    "vocabularyBanned": "string — example phrases that led to identifying these as off-brand",
+    "ctaStyle": "string — the actual CTA patterns found in the content",
+    "proofFormat": "string — the specific proof elements found in the content",
+    "sentencePatternsBanned": "string — the exact sentences that exhibit patterns to avoid"
+  }
 }
 
 Analyse:
@@ -41,22 +53,19 @@ Analyse:
 - How posts end (CTA style)
 - How credibility is established (proof format)
 
-Be specific. Base everything on evidence from the text, not assumptions.`;
+Be specific. Base everything on evidence from the text, not assumptions. The sourceSnippets field is critical — it shows the user exactly what text led to each inference.`;
 
 export async function POST(req: NextRequest) {
   try {
     const authenticatedUid = await verifyAuthToken(req);
     if (!authenticatedUid) {
-      return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+      return apiError({ error: "Please sign in to continue.", code: "AUTH.MISSING", status: 401 });
     }
 
     const { content } = await req.json();
 
     if (!content || typeof content !== "string" || content.trim().length < 50) {
-      return NextResponse.json(
-        { error: "Please provide at least 50 characters of content to analyse." },
-        { status: 400 }
-      );
+      return apiError({ error: "Please provide at least 50 characters of content to analyse.", code: "INPUT.VALIDATION", status: 400 });
     }
 
     const response = await anthropic.messages.create({
@@ -76,10 +85,15 @@ export async function POST(req: NextRequest) {
     // Parse JSON from response
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      return NextResponse.json({ error: "Failed to extract voice profile." }, { status: 500 });
+      return apiError({ error: "The AI response could not be parsed. Please try again.", code: "VOICE.NO_JSON", status: 502 });
     }
 
-    const profile = JSON.parse(jsonMatch[0]);
+    let profile: Record<string, unknown>;
+    try {
+      profile = JSON.parse(jsonMatch[0]);
+    } catch {
+      return apiError({ error: "The AI returned an unexpected format. Please try again.", code: "VOICE.PARSE_ERROR", status: 502 });
+    }
 
     // Ensure required fields with defaults
     const voice = {
@@ -107,9 +121,50 @@ export async function POST(req: NextRequest) {
       uniqueConstraints: profile.uniqueConstraints || [],
     };
 
-    return NextResponse.json({ voice });
+    // Build voiceSources with provenance from extraction
+    const sourceSnippets = (profile.sourceSnippets as Record<string, string>) ?? {};
+    const fetchedAt = new Date().toISOString();
+    const voiceSources: VoiceSources = {};
+
+    const stringFields = ["toneDescription", "authorityModel", "ctaStyle", "proofFormat"] as const;
+    for (const field of stringFields) {
+      if (voice[field] && typeof voice[field] === "string") {
+        voiceSources[field] = {
+          origin: "extraction",
+          sourceText: sourceSnippets[field] ?? undefined,
+          fetchedAt,
+        };
+      }
+    }
+
+    const enumFields = ["formality", "person", "emojiUse", "exclamationMarks", "hashtagStyle"] as const;
+    for (const field of enumFields) {
+      if (voice[field]) {
+        voiceSources[field] = { origin: "extraction", fetchedAt };
+      }
+    }
+
+    const boolFields = ["contractions", "emojiInCopy", "boldEmphasis"] as const;
+    for (const field of boolFields) {
+      if (typeof voice[field] === "boolean") {
+        voiceSources[field] = { origin: "extraction", fetchedAt };
+      }
+    }
+
+    const arrayFields = ["vocabularyPreferred", "vocabularyBanned", "sentencePatternsBanned", "uniqueConstraints"] as const;
+    for (const field of arrayFields) {
+      if (Array.isArray(voice[field]) && (voice[field] as unknown[]).length > 0) {
+        voiceSources[field] = {
+          origin: "extraction",
+          sourceText: sourceSnippets[field] ?? undefined,
+          fetchedAt,
+        };
+      }
+    }
+
+    return NextResponse.json({ voice, voiceSources });
   } catch (error) {
-    console.error("[extract-voice] Error:", error instanceof Error ? error.message : "unknown");
-    return NextResponse.json({ error: "Voice extraction failed. Please try again." }, { status: 500 });
+    logError("extract-voice", "VOICE.EXTRACT_FAILED", error);
+    return apiError({ error: "Voice extraction failed. Please try again.", code: "VOICE.EXTRACT_FAILED", status: 500 });
   }
 }

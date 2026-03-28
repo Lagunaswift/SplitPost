@@ -3,6 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidString } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { apiError } from "@/lib/api-error";
+import { logError } from "@/lib/logger";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
@@ -48,11 +50,11 @@ export async function POST(request: NextRequest) {
     projectDescription = body.projectDescription ?? "";
     voiceTone = body.voiceTone ?? "";
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
   if (!isValidString(label, 100)) {
-    return NextResponse.json({ error: "Pillar label is required" }, { status: 400 });
+    return apiError({ error: "Pillar label is required.", code: "INPUT.VALIDATION", status: 400 });
   }
 
   // Build the user message with as much brand context as available
@@ -80,20 +82,12 @@ export async function POST(request: NextRequest) {
       response.content[0].type === "text" ? response.content[0].text.trim() : "";
 
     if (!structure) {
-      return NextResponse.json(
-        { error: "Could not generate structure" },
-        { status: 500 }
-      );
+      return apiError({ error: "Could not generate structure. The pillar is still usable without it.", code: "PILLAR.STRUCTURE_FAILED", status: 500 });
     }
 
     return NextResponse.json({ structure });
   } catch (error) {
-    console.error("[generate-pillar-structure] Error:", {
-      error: error instanceof Error ? error.message : "unknown",
-    });
-    return NextResponse.json(
-      { error: "Structure generation failed" },
-      { status: 500 }
-    );
+    logError("generate-pillar-structure", "PILLAR.STRUCTURE_FAILED", error);
+    return apiError({ error: "Could not generate structure. The pillar is still usable without it.", code: "PILLAR.STRUCTURE_FAILED", status: 500 });
   }
 }

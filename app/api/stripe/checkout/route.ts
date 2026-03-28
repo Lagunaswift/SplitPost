@@ -3,6 +3,8 @@ import { createCheckoutSession } from "@/lib/stripe";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser } from "@/lib/db";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { apiError } from "@/lib/api-error";
+import { logError } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -25,11 +27,11 @@ export async function POST(request: NextRequest) {
 
   const user = await getUser(userId);
   if (!user) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
   }
 
   if (user.plan !== "free") {
-    return NextResponse.json({ error: "Already on a paid plan" }, { status: 400 });
+    return apiError({ error: "Already on a paid plan.", code: "PLAN.ALREADY_PAID", status: 400 });
   }
 
   try {
@@ -41,10 +43,7 @@ export async function POST(request: NextRequest) {
     const url = await createCheckoutSession(userId, user.email, priceId);
     return NextResponse.json({ url });
   } catch (error) {
-    console.error("[stripe/checkout] Error:", {
-      userId,
-      error: error instanceof Error ? error.message : "unknown",
-    });
-    return NextResponse.json({ error: "Failed to create checkout session" }, { status: 500 });
+    logError("stripe/checkout", "STRIPE.CHECKOUT_FAILED", error, { userId });
+    return apiError({ error: "Failed to create checkout session.", code: "STRIPE.CHECKOUT_FAILED", status: 500 });
   }
 }

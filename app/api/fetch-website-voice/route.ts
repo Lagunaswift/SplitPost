@@ -3,6 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidArticleUrl } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { apiError } from "@/lib/api-error";
+import { logError } from "@/lib/logger";
 import { VoiceSources } from "@/lib/types";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
@@ -75,14 +77,11 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     url = body.url;
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
   if (!isValidArticleUrl(url)) {
-    return NextResponse.json(
-      { error: "Invalid or disallowed URL. Must be a public https:// address." },
-      { status: 400 }
-    );
+    return apiError({ error: "Invalid or disallowed URL. Must be a public https:// address.", code: "INPUT.VALIDATION", status: 400 });
   }
 
   let rawHtml: string;
@@ -97,43 +96,34 @@ export async function POST(request: NextRequest) {
     });
 
     if (!fetchResponse.ok) {
-      return NextResponse.json(
-        { error: `Could not fetch that URL (HTTP ${fetchResponse.status}). Check it's publicly accessible.` },
-        { status: 422 }
-      );
+      const blocked = fetchResponse.status === 403 || fetchResponse.status === 401;
+      return apiError({
+        error: blocked ? "That website blocked our request." : "Could not reach that URL. Check it is publicly accessible.",
+        code: blocked ? "WEBSITE.BLOCKED" : "WEBSITE.UNREACHABLE",
+        status: 422,
+        detail: `HTTP ${fetchResponse.status}`,
+      });
     }
 
     const contentType = fetchResponse.headers.get("content-type") ?? "";
     if (!contentType.includes("text/html") && !contentType.includes("text/plain")) {
-      return NextResponse.json(
-        { error: "URL does not return HTML content." },
-        { status: 422 }
-      );
+      return apiError({ error: "URL does not return HTML content.", code: "WEBSITE.NO_TEXT", status: 422 });
     }
 
     rawHtml = await fetchResponse.text();
   } catch (err) {
     const message = err instanceof Error ? err.message : "unknown";
     if (message.includes("timeout") || message.includes("abort")) {
-      return NextResponse.json(
-        { error: "The website took too long to respond. Try again or skip this step." },
-        { status: 408 }
-      );
+      return apiError({ error: "The website took too long to respond. Try again or skip this step.", code: "WEBSITE.TIMEOUT", status: 408 });
     }
-    console.error("[fetch-website-voice] Fetch error:", message);
-    return NextResponse.json(
-      { error: "Could not reach that URL. Check it is publicly accessible." },
-      { status: 422 }
-    );
+    logError("fetch-website-voice", "WEBSITE.UNREACHABLE", err);
+    return apiError({ error: "Could not reach that URL. Check it is publicly accessible.", code: "WEBSITE.UNREACHABLE", status: 422 });
   }
 
   const pageText = extractTextFromHtml(rawHtml);
 
   if (pageText.length < 100) {
-    return NextResponse.json(
-      { error: "Not enough readable text found on that page to analyse." },
-      { status: 422 }
-    );
+    return apiError({ error: "Not enough readable text found on that page to analyse.", code: "WEBSITE.NO_TEXT", status: 422 });
   }
 
   let extracted: Record<string, unknown>;
@@ -155,11 +145,8 @@ export async function POST(request: NextRequest) {
     if (!jsonMatch) throw new Error("No JSON in response");
     extracted = JSON.parse(jsonMatch[0]);
   } catch (err) {
-    console.error("[fetch-website-voice] Extraction error:", err instanceof Error ? err.message : "unknown");
-    return NextResponse.json(
-      { error: "Could not extract a voice profile from that page. The content may be too sparse." },
-      { status: 500 }
-    );
+    logError("fetch-website-voice", "WEBSITE.EXTRACT_FAILED", err);
+    return apiError({ error: "Could not extract a voice profile from that page.", code: "WEBSITE.EXTRACT_FAILED", status: 500 });
   }
 
   const sourceSnippets = (extracted.sourceSnippets as Record<string, string>) ?? {};

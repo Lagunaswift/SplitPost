@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { apiError } from "@/lib/api-error";
 import { Project } from "@/lib/types";
 
 export async function PATCH(request: NextRequest) {
@@ -11,17 +12,17 @@ export async function PATCH(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
   const { projectId, action } = body;
 
   if (typeof projectId !== "string" || !projectId) {
-    return NextResponse.json({ error: "Missing projectId" }, { status: 400 });
+    return apiError({ error: "Missing projectId.", code: "INPUT.VALIDATION", status: 400 });
   }
 
   if (!["trash", "restore", "delete"].includes(action as string)) {
-    return NextResponse.json({ error: "Invalid action. Must be trash, restore, or delete." }, { status: 400 });
+    return apiError({ error: "Invalid action. Must be trash, restore, or delete.", code: "INPUT.VALIDATION", status: 400 });
   }
 
   const db = getAdminDb();
@@ -29,12 +30,12 @@ export async function PATCH(request: NextRequest) {
   const snap = await projectRef.get();
 
   if (!snap.exists) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    return apiError({ error: "Project not found.", code: "PROJECT.NOT_FOUND", status: 404 });
   }
 
   const project = snap.data() as Project;
   if (project.userId !== userId) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    return apiError({ error: "Project not found.", code: "PROJECT.NOT_FOUND", status: 404 });
   }
 
   if (action === "trash") {
@@ -55,7 +56,7 @@ export async function PATCH(request: NextRequest) {
 
   if (action === "restore") {
     if (!project.trashedAt) {
-      return NextResponse.json({ error: "Project is not in trash" }, { status: 400 });
+      return apiError({ error: "Project is not in trash.", code: "INPUT.VALIDATION", status: 400 });
     }
     await projectRef.update({ trashedAt: null });
     return NextResponse.json({ ok: true, message: "Project restored." });
@@ -63,11 +64,11 @@ export async function PATCH(request: NextRequest) {
 
   if (action === "delete") {
     if (!project.trashedAt) {
-      return NextResponse.json({ error: "Project must be trashed before permanent deletion." }, { status: 400 });
+      return apiError({ error: "Project must be trashed before permanent deletion.", code: "INPUT.VALIDATION", status: 400 });
     }
     await projectRef.delete();
     return NextResponse.json({ ok: true, message: "Project permanently deleted." });
   }
 
-  return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  return apiError({ error: "Unknown action.", code: "INPUT.VALIDATION", status: 400 });
 }

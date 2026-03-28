@@ -54,11 +54,18 @@ export const rateLimiters = {
     prefix: "ratelimit:global-ip",
     analytics: false,
   }),
+
+  bugReport: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(5, "3600 s"),
+    prefix: "ratelimit:bug-report",
+    analytics: false,
+  }),
 };
 
 export function rateLimitExceededResponse(reset: number) {
   return NextResponse.json(
-    { error: "Too many requests. Please slow down." },
+    { error: "Too many requests. Try again in a moment.", code: "RATE_LIMIT.IP" },
     {
       status: 429,
       headers: {

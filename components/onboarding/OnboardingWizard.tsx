@@ -18,6 +18,8 @@ import { PasteContent } from "@/components/onboarding/steps/PasteContent";
 import { ReviewProfile } from "@/components/onboarding/steps/ReviewProfile";
 import { PlatformSelect } from "@/components/onboarding/steps/PlatformSelect";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { ErrorBanner } from "@/components/ui/ErrorBanner";
+import { ApiError, parseApiResponse } from "@/lib/api-error-client";
 import { PROJECT_SAVING_MESSAGES } from "@/lib/loading-messages";
 
 interface OnboardingState {
@@ -132,7 +134,7 @@ export function OnboardingWizard() {
   });
 
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
+  const [saveError, setSaveError] = useState<ApiError | null>(null);
 
   const steps = state.selectedPath === "guided" ? PATH_A_STEPS : PATH_B_STEPS;
   const currentStep = steps[state.currentStepIndex];
@@ -169,12 +171,12 @@ export function OnboardingWizard() {
         body: JSON.stringify({ url }),
       });
 
-      const data = await res.json();
+      const [data, err] = await parseApiResponse<{ voice: Partial<Voice>; voiceSources: VoiceSources }>(res);
 
-      if (!res.ok) {
+      if (err) {
         update({
           isFetchingWebsite: false,
-          websiteFetchError: data.error ?? "Could not fetch website. You can continue without it.",
+          websiteFetchError: err.error,
         });
         return;
       }
@@ -239,7 +241,11 @@ export function OnboardingWizard() {
       if (res.ok) {
         const data = await res.json();
         if (data.voice) {
-          updateVoice(data.voice);
+          setState((prev) => ({
+            ...prev,
+            voice: { ...prev.voice, ...data.voice },
+            voiceSources: { ...prev.voiceSources, ...(data.voiceSources ?? {}) },
+          }));
         }
       }
     } catch {
@@ -253,7 +259,7 @@ export function OnboardingWizard() {
   const handleCreate = async () => {
     if (!user) return;
     setSaving(true);
-    setSaveError("");
+    setSaveError(null);
 
     const finalVoice: Voice = {
       ...state.voice,
@@ -266,6 +272,7 @@ export function OnboardingWizard() {
     const project: Project = {
       id: uuid(),
       userId: user.id,
+      workspaceId: user.defaultWorkspaceId,
       name: state.projectName,
       description: state.projectDescription,
       websiteUrl: state.websiteUrl,
@@ -279,7 +286,7 @@ export function OnboardingWizard() {
 
     const error = await createProject(project);
     if (error) {
-      setSaveError(error);
+      setSaveError({ error, code: "UNKNOWN" });
       setSaving(false);
       return;
     }
@@ -433,9 +440,12 @@ export function OnboardingWizard() {
         {renderStep()}
 
         {saveError && (
-          <div className="mt-4 p-3.5 rounded-xl bg-[var(--rose-light)] border border-[var(--rose)]/15 text-[13px] text-[var(--rose-deep)] leading-relaxed">
-            {saveError}
-          </div>
+          <ErrorBanner
+            error={saveError}
+            route="/api/projects"
+            onDismiss={() => setSaveError(null)}
+            className="mt-4"
+          />
         )}
       </div>
 

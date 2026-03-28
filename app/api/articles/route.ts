@@ -1,0 +1,82 @@
+import { NextRequest, NextResponse } from "next/server";
+import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
+import { getUser } from "@/lib/db";
+import { PLAN_LIMITS, Article } from "@/lib/types";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { apiError } from "@/lib/api-error";
+
+export async function POST(request: NextRequest) {
+  const userId = await verifyAuthToken(request);
+  if (!userId) return unauthorisedResponse();
+
+  const user = await getUser(userId);
+  if (!user) return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
+
+  const planLimits = PLAN_LIMITS[user.plan];
+  if (!planLimits.articleLibrary) {
+    return apiError({ error: "Article library requires a Pro plan.", code: "PLAN.PILLAR_LOCKED", status: 403 });
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
+  }
+
+  const { projectId, title, content, url } = body;
+
+  if (!projectId || typeof projectId !== "string") {
+    return apiError({ error: "projectId is required.", code: "INPUT.VALIDATION", status: 400 });
+  }
+  if (!content || typeof content !== "string" || content.trim().length < 10) {
+    return apiError({ error: "Content must be at least 10 characters.", code: "INPUT.VALIDATION", status: 400 });
+  }
+
+  const articleContent = (content as string).slice(0, planLimits.masterContentChars);
+
+  const article: Article = {
+    id: crypto.randomUUID(),
+    userId,
+    projectId: projectId as string,
+    title: typeof title === "string" && title.trim() ? title.trim().slice(0, 100) : extractTitle(articleContent),
+    content: articleContent,
+    ...(typeof url === "string" && url.trim() ? { url: url.trim(), fetchedAt: new Date().toISOString() } : {}),
+    createdAt: new Date().toISOString(),
+    usedCount: 0,
+    charCount: articleContent.length,
+  };
+
+  const adminDb = getAdminDb();
+  await adminDb.collection("articles").doc(article.id).set(article);
+
+  return NextResponse.json({ article }, { status: 201 });
+}
+
+export async function GET(request: NextRequest) {
+  const userId = await verifyAuthToken(request);
+  if (!userId) return unauthorisedResponse();
+
+  const { searchParams } = new URL(request.url);
+  const projectId = searchParams.get("projectId");
+
+  if (!projectId) {
+    return apiError({ error: "projectId query param required.", code: "INPUT.VALIDATION", status: 400 });
+  }
+
+  const adminDb = getAdminDb();
+  const snap = await adminDb
+    .collection("articles")
+    .where("userId", "==", userId)
+    .where("projectId", "==", projectId)
+    .orderBy("createdAt", "desc")
+    .get();
+
+  const articles = snap.docs.map((d) => d.data() as Article);
+  return NextResponse.json({ articles });
+}
+
+function extractTitle(content: string): string {
+  const firstLine = content.split(/[.\n]/)[0]?.trim() || "Untitled";
+  return firstLine.slice(0, 100);
+}

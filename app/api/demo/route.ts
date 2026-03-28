@@ -3,6 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import crypto from "crypto";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
 import { isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
+import { apiError } from "@/lib/api-error";
+import { logError } from "@/lib/logger";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
@@ -112,13 +114,11 @@ export async function POST(request: NextRequest) {
   const ipHash = hashIp(ip);
   const demoLimit = await rateLimiters.demo.limit(ipHash);
   if (!demoLimit.success) {
-    return NextResponse.json(
-      {
-        error: "You have used your free preview. Create a free account to generate 10 more with your own voice rules.",
-        rateLimited: true,
-      },
-      { status: 429 }
-    );
+    return apiError({
+      error: "You have used your free preview. Create a free account to generate 10 more with your own voice rules.",
+      code: "RATE_LIMIT.DEMO",
+      status: 429,
+    });
   }
 
   // 3. Parse and validate
@@ -127,19 +127,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     content = body.content;
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
   if (!isValidString(content, 500)) {
-    return NextResponse.json({ error: "Content is required and must be under 500 characters" }, { status: 400 });
+    return apiError({ error: "Content is required and must be under 500 characters.", code: "INPUT.VALIDATION", status: 400 });
   }
 
   // 4. Injection check even on demo
   if (containsInjection(content as string)) {
-    return NextResponse.json(
-      { error: "Content contains patterns that cannot be processed." },
-      { status: 422 }
-    );
+    return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
   }
 
   try {
@@ -159,8 +156,8 @@ export async function POST(request: NextRequest) {
 
     // Output leakage check
     if (containsOutputLeakage(text)) {
-      console.error("[demo] Output leakage detected");
-      return NextResponse.json({ error: "Generation produced unexpected output. Please try again." }, { status: 500 });
+      logError("demo", "GENERATE.LEAKAGE", new Error("Output leakage detected"));
+      return apiError({ error: "Generation produced unexpected output. Please try again.", code: "GENERATE.LEAKAGE", status: 500 });
     }
 
     const results = parseResponse(text);
@@ -168,7 +165,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ results, violations });
   } catch (error: unknown) {
-    console.error("[demo] Generation error:", error instanceof Error ? error.message : "unknown");
-    return NextResponse.json({ error: "Generation failed. Please try again." }, { status: 500 });
+    logError("demo", "GENERATE.FAILED", error);
+    return apiError({ error: "Generation failed. Please try again.", code: "GENERATE.FAILED", status: 500 });
   }
 }

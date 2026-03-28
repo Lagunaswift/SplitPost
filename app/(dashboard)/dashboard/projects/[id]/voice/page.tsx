@@ -9,6 +9,8 @@ import { getDefaultCarouselBranding } from "@/lib/carousel-branding";
 import { BrandingPanel } from "@/components/carousel/BrandingPanel";
 
 import { ProvenanceBadge } from "@/components/ui/ProvenanceBadge";
+import { ErrorBanner } from "@/components/ui/ErrorBanner";
+import { ApiError } from "@/lib/api-error-client";
 import { v4 as uuid } from "uuid";
 import { ToggleChip } from "@/components/ui/ToggleChip";
 import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
@@ -30,6 +32,7 @@ export default function VoiceEditorPage() {
   const [carouselBranding, setCarouselBranding] = useState<CarouselBranding | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Custom inputs
@@ -38,6 +41,7 @@ export default function VoiceEditorPage() {
   const [customAuthorityModel, setCustomAuthorityModel] = useState("");
   const [newPattern, setNewPattern] = useState<SentencePattern>({ description: "", badExample: "", goodExample: "" });
   const [newPillarName, setNewPillarName] = useState("");
+  const [leonardoStyle, setLeonardoStyle] = useState("");
 
   useEffect(() => {
     if (!user || !id) return;
@@ -48,6 +52,7 @@ export default function VoiceEditorPage() {
         setPillars(p.pillars);
         setVoiceSources(p.voiceSources ?? {});
         setCarouselBranding(p.carouselBranding || getDefaultCarouselBranding(p.color));
+        setLeonardoStyle(p.leonardoStyle || "");
         const matchedModel = AUTHORITY_MODELS.find((m) => m.label === p.voice.authorityModel);
         if (!matchedModel && p.voice.authorityModel) {
           setCustomAuthorityModel(p.voice.authorityModel);
@@ -83,20 +88,27 @@ export default function VoiceEditorPage() {
     if (!voice || !project) return;
     setSaving(true);
     setSaved(false);
+    setSaveError(null);
     const finalVoice = { ...voice };
     if (customAuthorityModel) {
       finalVoice.authorityModel = customAuthorityModel;
     }
     const cleanedPillars = pillars.map(({ generatingStructure: _, ...p }) => p);
-    await updateProject(project.id, {
-      voice: finalVoice,
-      pillars: cleanedPillars,
-      voiceSources,
-      ...(carouselBranding && { carouselBranding }),
-    });
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    try {
+      await updateProject(project.id, {
+        voice: finalVoice,
+        pillars: cleanedPillars,
+        voiceSources,
+        ...(carouselBranding && { carouselBranding }),
+        leonardoStyle,
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch {
+      setSaveError({ error: "Failed to save voice settings. Please try again.", code: "UNKNOWN" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const selectedModelKey = AUTHORITY_MODELS.find((m) => m.label === voice.authorityModel)?.key || "";
@@ -597,6 +609,20 @@ export default function VoiceEditorPage() {
         </div>
       </Section>
 
+      {/* Leonardo Visual Style */}
+      <Section label="Image Prompt Style">
+        <p className="text-xs text-[var(--navy-hint)] mb-2">
+          Describe the visual style you want for Leonardo.ai image prompts. This applies to all platforms.
+        </p>
+        <input
+          type="text"
+          value={leonardoStyle}
+          onChange={(e) => setLeonardoStyle(e.target.value)}
+          placeholder="e.g., Clean editorial photography, warm lighting, muted earth tones"
+          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+        />
+      </Section>
+
       {/* Carousel Style */}
       {carouselBranding && (
         <Section label="Carousel Style">
@@ -605,6 +631,15 @@ export default function VoiceEditorPage() {
       )}
 
       {/* Save */}
+      {saveError && (
+        <ErrorBanner
+          error={saveError}
+          route="/dashboard/voice"
+          projectId={id}
+          onDismiss={() => setSaveError(null)}
+          className="mb-4"
+        />
+      )}
       <div className="sticky bottom-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6 -mx-6 flex items-center justify-end gap-3">
         {saved && <span className="text-sm text-[var(--sage)]">Saved</span>}
         <button

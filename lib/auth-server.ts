@@ -21,7 +21,7 @@ export async function verifyAuthToken(request: NextRequest): Promise<string | nu
 
 export function unauthorisedResponse() {
   return Response.json(
-    { error: "Unauthorised" },
+    { error: "Please sign in to continue.", code: "AUTH.MISSING" },
     { status: 401, headers: { "WWW-Authenticate": "Bearer" } }
   );
 }

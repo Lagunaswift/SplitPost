@@ -3,6 +3,8 @@ import { createPortalSession } from "@/lib/stripe";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser } from "@/lib/db";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { apiError } from "@/lib/api-error";
+import { logError } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -14,21 +16,18 @@ export async function POST(request: NextRequest) {
 
   const user = await getUser(userId);
   if (!user) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
   }
 
   if (!user.stripeCustomerId) {
-    return NextResponse.json({ error: "No billing account found" }, { status: 400 });
+    return apiError({ error: "No billing account found.", code: "STRIPE.NO_BILLING", status: 400 });
   }
 
   try {
     const url = await createPortalSession(user.stripeCustomerId);
     return NextResponse.json({ url });
   } catch (error) {
-    console.error("[stripe/portal] Error:", {
-      userId,
-      error: error instanceof Error ? error.message : "unknown",
-    });
-    return NextResponse.json({ error: "Failed to create portal session" }, { status: 500 });
+    logError("stripe/portal", "STRIPE.PORTAL_FAILED", error, { userId });
+    return apiError({ error: "Failed to create billing portal session.", code: "STRIPE.PORTAL_FAILED", status: 500 });
   }
 }

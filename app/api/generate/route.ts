@@ -2,13 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { assembleSystemPrompt, assembleValidationPrompt } from "@/lib/prompt-assembly";
 import { getPlatformInstructions } from "@/lib/platforms";
-import { parseCarouselSlides, parseThread, parseReelScript, parseStoryFrames } from "@/lib/parse";
+import { parseCarouselSlides, parseThread, parseReelScript, parseStoryFrames, extractLeonardoPrompt } from "@/lib/parse";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage";
 import { getProject, getUser } from "@/lib/db";
 import { PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidId, isValidPlatformIds, isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { apiError } from "@/lib/api-error";
+import { logError } from "@/lib/logger";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { Timestamp } from "firebase-admin/firestore";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
@@ -33,75 +37,63 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
   const { projectId, pillarId, masterContent, platformIds } = body;
 
   if (!isValidId(projectId)) {
-    return NextResponse.json({ error: "Invalid projectId" }, { status: 400 });
+    return apiError({ error: "Invalid projectId.", code: "INPUT.VALIDATION", status: 400 });
   }
   if (!isValidId(pillarId)) {
-    return NextResponse.json({ error: "Invalid pillarId" }, { status: 400 });
+    return apiError({ error: "Invalid pillarId.", code: "INPUT.VALIDATION", status: 400 });
   }
   if (!isValidPlatformIds(platformIds)) {
-    return NextResponse.json({ error: "Invalid platformIds" }, { status: 400 });
+    return apiError({ error: "Invalid platformIds.", code: "INPUT.VALIDATION", status: 400 });
   }
   if (!isValidString(masterContent, 50000)) {
-    return NextResponse.json({ error: "masterContent is required and must not exceed 50,000 characters" }, { status: 400 });
+    return apiError({ error: "masterContent is required and must not exceed 50,000 characters.", code: "INPUT.VALIDATION", status: 400 });
   }
 
   // 5. Prompt injection detection
   if (containsInjection(masterContent as string)) {
-    return NextResponse.json(
-      { error: "Content contains patterns that cannot be processed. Please revise and try again." },
-      { status: 422 }
-    );
+    return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
   }
 
   // 6. Load user and enforce plan limits
   const user = await getUser(userId);
   if (!user) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
   }
 
   const planLimits = PLAN_LIMITS[user.plan];
   const charLimit = planLimits.masterContentChars ?? MAX_MASTER_CONTENT_DEFAULT;
   if ((masterContent as string).length > charLimit) {
-    return NextResponse.json(
-      { error: `Content exceeds the ${charLimit.toLocaleString()} character limit for your plan.` },
-      { status: 400 }
-    );
+    return apiError({ error: `Content exceeds the ${charLimit.toLocaleString()} character limit for your plan.`, code: "INPUT.CONTENT_TOO_LONG", status: 400 });
   }
 
   // 7. Check generation quota (atomic via Firestore transaction)
   const usage = await checkUsageLimit(userId);
   if (!usage.allowed) {
-    return NextResponse.json(
-      { error: `Generation limit reached (${usage.used}/${usage.limit}). Upgrade your plan for more.` },
-      { status: 429 }
-    );
+    return apiError({ error: `Generation limit reached (${usage.used}/${usage.limit}). Upgrade your plan for more.`, code: "RATE_LIMIT.QUOTA", status: 429 });
   }
 
   // 8. Load and authorise project (server-side ownership check)
   const project = await getProject(projectId as string);
   if (!project || project.userId !== userId) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    return apiError({ error: "Project not found.", code: "PROJECT.NOT_FOUND", status: 404 });
   }
 
   // 9. Enforce pillar and platform tier limits
   const pillarIndex = project.pillars.findIndex((p) => p.id === pillarId);
   if (pillarIndex < 0 || pillarIndex >= planLimits.pillars) {
-    return NextResponse.json({ error: "This pillar is not available on your current plan." }, { status: 403 });
+    return apiError({ error: "This pillar is not available on your current plan.", code: "PLAN.PILLAR_LOCKED", status: 403 });
   }
 
   const unlockedPlatformIds = project.platforms.slice(0, planLimits.platforms).map((p) => p.platformId);
   const lockedRequested = (platformIds as string[]).filter((pid) => !unlockedPlatformIds.includes(pid));
   if (lockedRequested.length > 0) {
-    return NextResponse.json(
-      { error: `Platform(s) ${lockedRequested.join(", ")} require a higher plan.` },
-      { status: 403 }
-    );
+    return apiError({ error: `Platform(s) ${lockedRequested.join(", ")} require a higher plan.`, code: "PLAN.PLATFORM_LOCKED", status: 403 });
   }
 
   // 10. Two-pass generation — masterContent isolated in XML tags to prevent injection
@@ -115,7 +107,8 @@ export async function POST(request: NextRequest) {
       const platformDef = PLATFORMS.find((p) => p.id === platformId);
       if (!platformDef) continue;
 
-      const systemPrompt = assembleSystemPrompt(project, pillar, platformId);
+      const includeLeonardo = planLimits.leonardoPrompt === true;
+      const systemPrompt = assembleSystemPrompt(project, pillar, platformId, { includeLeonardo });
       const platformInstructions = getPlatformInstructions(platformId);
 
       // Pass 1: Generate with Opus
@@ -162,14 +155,18 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
+      // Extract Leonardo prompt before platform-specific parsing
+      const { cleanContent: contentForParsing, leonardoPrompt } = extractLeonardoPrompt(validatedContent);
+
       const result: PlatformResult = {
         platform: platformId,
-        content: validatedContent,
-        characterCount: validatedContent.length,
+        content: contentForParsing,
+        characterCount: contentForParsing.length,
+        leonardoPrompt: leonardoPrompt ?? undefined,
       };
 
       if (platformId === "instagram") {
-        const parsed = parseCarouselSlides(validatedContent);
+        const parsed = parseCarouselSlides(contentForParsing);
         if (parsed.slides.length > 0) {
           result.slides = parsed.slides;
           result.cover = parsed.cover || undefined;
@@ -182,7 +179,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (platformId === "twitter-thread" || platformId === "threads-thread") {
-        const parsed = parseThread(validatedContent, platformId);
+        const parsed = parseThread(contentForParsing, platformId);
         if (parsed.tweets.length > 0) {
           result.tweets = parsed.tweets;
           result.content = parsed.fullText;
@@ -191,7 +188,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (platformId === "instagram-reel") {
-        const parsed = parseReelScript(validatedContent);
+        const parsed = parseReelScript(contentForParsing);
         if (parsed.sections.length > 0) {
           result.reelSections = parsed.sections;
           result.caption = parsed.caption || undefined;
@@ -206,7 +203,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (platformId === "instagram-story") {
-        const parsed = parseStoryFrames(validatedContent);
+        const parsed = parseStoryFrames(contentForParsing);
         if (parsed.frames.length > 0) {
           result.storyFrames = parsed.frames;
           result.content = parsed.frames.map((f) => f.text).join("\n");
@@ -220,14 +217,42 @@ export async function POST(request: NextRequest) {
     // 11. Atomic usage increment
     await incrementUsage(userId);
 
+    // 12. Persist generation history for paid users
+    if (planLimits.historyDays > 0) {
+      try {
+        const generationId = crypto.randomUUID();
+        const selectedPillar = project.pillars[pillarIndex];
+        const generationDoc: Record<string, unknown> = {
+          id: generationId,
+          userId,
+          projectId: projectId as string,
+          pillarId: pillarId as string,
+          pillarLabel: selectedPillar.label,
+          masterContent: (masterContent as string).slice(0, 50_000),
+          platforms: platformIds as string[],
+          results,
+          createdAt: new Date().toISOString(),
+          starred: false,
+          hooks: results.map((r) => r.content.split(/[.\n]/)[0]?.trim() || ""),
+        };
+
+        // Set TTL for Pro users (90 days), null for Agency (no expiry)
+        if (planLimits.historyDays !== Infinity) {
+          generationDoc.ttl = Timestamp.fromDate(
+            new Date(Date.now() + planLimits.historyDays * 24 * 60 * 60 * 1000)
+          );
+        }
+
+        const adminDb = getAdminDb();
+        await adminDb.collection("generations").doc(generationId).set(generationDoc);
+      } catch (err) {
+        console.error("[generate] Failed to save generation history:", err);
+      }
+    }
+
     return NextResponse.json({ results });
   } catch (error: unknown) {
-    console.error("[generate] Error:", {
-      userId,
-      projectId,
-      platformIds,
-      error: error instanceof Error ? error.message : "unknown",
-    });
-    return NextResponse.json({ error: "Generation failed. Please try again." }, { status: 500 });
+    logError("generate", "GENERATE.FAILED", error, { userId, projectId: projectId as string });
+    return apiError({ error: "Generation failed. Please try again.", code: "GENERATE.FAILED", status: 500 });
   }
 }

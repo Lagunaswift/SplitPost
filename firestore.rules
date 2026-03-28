@@ -47,6 +47,19 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid;
     }
 
+    // WORKSPACES — owner can CRUD, members can read
+    match /workspaces/{workspaceId} {
+      allow read: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid
+            || resource.data.members.hasAny([request.auth.uid]));
+
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid;
+
+      allow update, delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
     // ARTICLES — full CRUD for owner only
     match /articles/{articleId} {
       allow read, update, delete: if isAuthenticated()
@@ -54,6 +67,15 @@ service cloud.firestore {
 
       allow create: if isAuthenticated()
         && request.resource.data.userId == request.auth.uid;
+    }
+
+    // BUG REPORTS — users can create their own, no read/update/delete from client
+    match /bug_reports/{reportId} {
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(['errorCode', 'errorMessage', 'route', 'userMessage', 'metadata', 'status', 'createdAt'])
+        && request.resource.data.status == 'new';
+      allow read, update, delete: if false;
     }
 
     // DEMO LIMITS — no client access at all (Admin SDK only)

@@ -2,10 +2,13 @@
 
 import { useAuth } from "@/lib/auth-context";
 import { useEffect, useState, useCallback } from "react";
-import { getProjects, getTrashedProjects } from "@/lib/db";
-import { Project, PLAN_LIMITS } from "@/lib/types";
+import { getProjects, getTrashedProjects, getRecentGenerations, createProject, type GenerationMeta } from "@/lib/db";
+import { Project, PLAN_LIMITS, PLATFORMS } from "@/lib/types";
+import { ApiError, parseApiResponse } from "@/lib/api-error-client";
 import Link from "next/link";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { ErrorBanner } from "@/components/ui/ErrorBanner";
+import { v4 as uuid } from "uuid";
 
 function daysUntilDeletion(trashedAt: string): number {
   const trashed = new Date(trashedAt).getTime();
@@ -22,15 +25,20 @@ export default function DashboardPage() {
   const [confirmTrash, setConfirmTrash] = useState<Project | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Project | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [recentGenerations, setRecentGenerations] = useState<GenerationMeta[]>([]);
+  const [duplicating, setDuplicating] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<ApiError | null>(null);
 
   const loadProjects = useCallback(async () => {
     if (!user) return;
-    const [active, trashed] = await Promise.all([
+    const [active, trashed, recent] = await Promise.all([
       getProjects(user.id),
       getTrashedProjects(user.id),
+      getRecentGenerations(user.id, 10),
     ]);
     setProjects(active);
     setTrashedProjects(trashed);
+    setRecentGenerations(recent);
     setLoading(false);
   }, [user]);
 
@@ -43,6 +51,7 @@ export default function DashboardPage() {
     if (!token) return;
 
     setActionLoading(projectId);
+    setActionError(null);
     try {
       const res = await fetch("/api/projects", {
         method: "PATCH",
@@ -53,7 +62,10 @@ export default function DashboardPage() {
         body: JSON.stringify({ projectId, action }),
       });
 
-      if (res.ok) {
+      const [, err] = await parseApiResponse<{ ok: boolean }>(res);
+      if (err) {
+        setActionError(err);
+      } else {
         await loadProjects();
       }
     } finally {
@@ -68,6 +80,26 @@ export default function DashboardPage() {
   const limit = PLAN_LIMITS[user.plan];
   const canCreateProject = projects.length < limit.projects;
 
+  const handleDuplicate = async (project: Project) => {
+    if (!user) return;
+    setDuplicating(project.id);
+    try {
+      const dup: Project = {
+        ...project,
+        id: uuid(),
+        name: `${project.name} (copy)`,
+        createdAt: new Date().toISOString(),
+        trashedAt: undefined,
+        workspaceId: user.defaultWorkspaceId,
+        voiceSources: undefined, // Strip provenance — badges reference original project's URL/content
+      };
+      const error = await createProject(dup);
+      if (!error) await loadProjects();
+    } finally {
+      setDuplicating(null);
+    }
+  };
+
   const handleUpgrade = async (plan: "pro" | "agency" = "pro") => {
     const token = await getIdToken();
     if (!token) return;
@@ -80,7 +112,11 @@ export default function DashboardPage() {
       },
       body: JSON.stringify({ plan }),
     });
-    const data = await res.json();
+    const [data, err] = await parseApiResponse<{ url: string }>(res);
+    if (err) {
+      setActionError(err);
+      return;
+    }
     if (data.url) window.location.href = data.url;
   };
 
@@ -130,6 +166,15 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {actionError && (
+        <ErrorBanner
+          error={actionError}
+          route="/api/projects"
+          onDismiss={() => setActionError(null)}
+          className="mt-4"
+        />
+      )}
 
       {/* Trash view */}
       {showTrash && (
@@ -239,26 +284,199 @@ export default function DashboardPage() {
                   {project.pillars.length} pillar{project.pillars.length !== 1 ? "s" : ""}
                 </p>
               </Link>
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setConfirmTrash(project);
-                }}
-                className="absolute top-4 right-4 rounded-full p-1.5 text-[var(--navy-hint)] opacity-0 group-hover:opacity-100 hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-all"
-                title="Move to trash"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                  <line x1="10" y1="11" x2="10" y2="17" />
-                  <line x1="14" y1="11" x2="14" y2="17" />
-                </svg>
-              </button>
+              <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleDuplicate(project);
+                  }}
+                  disabled={duplicating === project.id}
+                  className="rounded-full p-1.5 text-[var(--navy-hint)] hover:bg-[var(--sage-light)] hover:text-[var(--sage-dark)] transition-all disabled:opacity-50"
+                  title="Duplicate project"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setConfirmTrash(project);
+                  }}
+                  className="rounded-full p-1.5 text-[var(--navy-hint)] hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-all"
+                  title="Move to trash"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    <line x1="10" y1="11" x2="10" y2="17" />
+                    <line x1="14" y1="11" x2="14" y2="17" />
+                  </svg>
+                </button>
+              </div>
             </div>
           ))}
         </div>
       )}
+
+      {/* Usage Widget + Activity Feed */}
+      {!loading && projects.length > 0 && (
+        <div className="mt-8 grid gap-6 lg:grid-cols-3">
+          {/* Usage Widget */}
+          <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
+            <h3 className="text-sm font-medium text-[var(--navy)]">Usage This Period</h3>
+            <div className="mt-3">
+              <div className="flex items-end gap-2">
+                <span className="text-3xl font-[family-name:var(--font-display)] text-[var(--navy)]">{user.generationsUsed}</span>
+                <span className="text-sm text-[var(--navy-hint)] mb-1">/ {limit.generations === Infinity ? "unlimited" : limit.generations}</span>
+              </div>
+              {limit.generations !== Infinity && (
+                <div className="mt-2 h-2 rounded-full bg-[var(--white-deep)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{
+                      width: `${Math.min(100, (user.generationsUsed / limit.generations) * 100)}%`,
+                      backgroundColor: user.generationsUsed / limit.generations >= 0.9 ? "var(--rose-deep)" : user.generationsUsed / limit.generations >= 0.7 ? "var(--rose)" : "var(--sage)",
+                    }}
+                  />
+                </div>
+              )}
+              {user.plan === "free" && user.generationsUsed >= limit.generations * 0.7 && (
+                <button
+                  onClick={() => handleUpgrade("pro")}
+                  className="mt-3 w-full rounded-3xl bg-[var(--navy)] px-4 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity"
+                >
+                  Upgrade for {PLAN_LIMITS.pro.generations} generations/month
+                </button>
+              )}
+            </div>
+
+            {/* Platform breakdown */}
+            {recentGenerations.length > 0 && (() => {
+              const platformCounts: Record<string, number> = {};
+              for (const gen of recentGenerations) {
+                for (const pid of gen.platforms) {
+                  platformCounts[pid] = (platformCounts[pid] || 0) + 1;
+                }
+              }
+              const sorted = Object.entries(platformCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+              return (
+                <div className="mt-4 pt-4 border-t border-[var(--border-light)]">
+                  <p className="text-xs text-[var(--navy-hint)] mb-2">Most used platforms</p>
+                  <div className="space-y-1.5">
+                    {sorted.map(([pid, count]) => {
+                      const def = PLATFORMS.find((p) => p.id === pid);
+                      return (
+                        <div key={pid} className="flex items-center justify-between">
+                          <span className="text-xs text-[var(--navy-faint)]">{def?.label || pid}</span>
+                          <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--navy-hint)]">{count}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Recent Activity Feed */}
+          <div className="lg:col-span-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
+            <h3 className="text-sm font-medium text-[var(--navy)]">Recent Activity</h3>
+            {recentGenerations.length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--navy-hint)]">No generations yet.</p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {recentGenerations.slice(0, 8).map((gen) => {
+                  const proj = projects.find((p) => p.id === gen.projectId);
+                  return (
+                    <Link
+                      key={gen.id}
+                      href={`/dashboard/projects/${gen.projectId}/history`}
+                      className="flex items-center justify-between rounded-xl px-3 py-2 hover:bg-[var(--white-deep)] transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {proj && (
+                          <div className="h-3 w-3 rounded-full flex-shrink-0" style={{ backgroundColor: proj.color }} />
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm text-[var(--navy)] truncate">
+                            {proj?.name || "Unknown"} — {gen.pillarLabel || gen.pillarId}
+                          </p>
+                          <div className="flex gap-1.5 mt-0.5">
+                            {gen.platforms.slice(0, 3).map((pid) => (
+                              <span key={pid} className="text-[10px] text-[var(--navy-hint)]">
+                                {PLATFORMS.find((p) => p.id === pid)?.label || pid}
+                              </span>
+                            ))}
+                            {gen.platforms.length > 3 && (
+                              <span className="text-[10px] text-[var(--navy-hint)]">+{gen.platforms.length - 3}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-xs text-[var(--navy-hint)] flex-shrink-0 ml-3">
+                        {new Date(gen.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Starred Outputs */}
+      {!loading && (() => {
+        const starred = recentGenerations.filter((g) => g.starred);
+        if (starred.length === 0) return null;
+        return (
+          <div className="mt-6 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
+            <div className="flex items-center gap-2 mb-3">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              <h3 className="text-sm font-medium text-[var(--navy)]">Starred</h3>
+            </div>
+            <div className="space-y-2">
+              {starred.map((gen) => {
+                const proj = projects.find((p) => p.id === gen.projectId);
+                return (
+                  <Link
+                    key={gen.id}
+                    href={`/dashboard/projects/${gen.projectId}/history`}
+                    className="flex items-center justify-between rounded-xl px-3 py-2 hover:bg-[var(--white-deep)] transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {proj && (
+                        <div className="h-3 w-3 rounded-full flex-shrink-0" style={{ backgroundColor: proj.color }} />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm text-[var(--navy)] truncate">
+                          {proj?.name || "Unknown"} — {gen.pillarLabel || gen.pillarId}
+                        </p>
+                        <div className="flex gap-1.5 mt-0.5">
+                          {gen.platforms.slice(0, 3).map((pid) => (
+                            <span key={pid} className="text-[10px] text-[var(--navy-hint)]">
+                              {PLATFORMS.find((p) => p.id === pid)?.label || pid}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-xs text-[var(--navy-hint)] flex-shrink-0 ml-3">
+                      {new Date(gen.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Confirm Trash Modal */}
       {confirmTrash && (
@@ -316,3 +534,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+
