@@ -19,7 +19,7 @@ export default function TermsPage() {
           Terms of Service
         </h1>
         <p className="text-sm text-[var(--navy-faint)] mb-10">
-          Last updated: 27 March 2026
+          Last updated: 28 March 2026
         </p>
 
         <div className="space-y-8 text-sm leading-relaxed text-[var(--navy-soft)]">
@@ -49,12 +49,21 @@ export default function TermsPage() {
             <p>
               You retain ownership of all content you submit to the Service (&ldquo;Input Content&rdquo;) and all content generated for you (&ldquo;Output Content&rdquo;). You grant SplitPost a limited licence to process your Input Content solely to provide the Service. We do not use your content to train AI models.
             </p>
+            <p className="mt-2">
+              You represent and warrant that you own or have obtained all necessary rights, licences, and permissions to submit your Input Content to the Service. You are solely responsible for ensuring that your use of the Service does not infringe or violate the intellectual property rights, privacy rights, or any other rights of any third party. SplitPost does not verify the ownership or originality of Input Content and accepts no liability for claims arising from content you did not have the right to submit.
+            </p>
           </section>
 
           <section>
             <h2 className="text-base font-medium text-[var(--navy)] mb-2">5. Acceptable Use</h2>
-            <p>You agree not to:</p>
+            <p>
+              You agree to comply with our{" "}
+              <Link href="/acceptable-use" className="text-[var(--rose)] hover:underline">
+                Acceptable Use Policy
+              </Link>. In particular, you agree not to:
+            </p>
             <ul className="list-disc pl-5 mt-2 space-y-1">
+              <li>Submit content that you do not own or do not have a valid licence or permission to use, including but not limited to blog posts, articles, newsletters, transcripts, or any other written material authored by a third party.</li>
               <li>Use the Service to generate content that is unlawful, harmful, threatening, abusive, or otherwise objectionable.</li>
               <li>Attempt to reverse-engineer, decompile, or extract source code from the Service.</li>
               <li>Circumvent usage limits, rate limits, or access controls.</li>
@@ -78,49 +87,71 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-[var(--navy)] mb-2">8. Service Availability</h2>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">8. Intellectual Property Claims</h2>
+            <p className="mb-2">
+              SplitPost respects the intellectual property rights of others. If you believe that content processed through our Service infringes your copyright or other intellectual property rights, you may submit a notice to{" "}
+              <a href="mailto:legal@splitpost.co" className="text-[var(--rose)] hover:underline">
+                legal@splitpost.co
+              </a>{" "}
+              containing:
+            </p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>A description of the copyrighted work you believe has been infringed.</li>
+              <li>Evidence that the original work is yours (e.g. a link to the original publication).</li>
+              <li>A description of where or how you believe the infringement occurred.</li>
+              <li>Your contact information (name, email address).</li>
+              <li>A statement that you have a good-faith belief that the use is not authorised by the copyright owner, its agent, or the law.</li>
+              <li>A statement, under penalty of perjury, that the information in the notice is accurate and that you are the copyright owner or authorised to act on their behalf.</li>
+            </ul>
+            <p className="mt-2">
+              Upon receiving a valid notice, we will investigate and may suspend or terminate the account of the user responsible. Because generated output is published on third-party platforms outside our control, we cannot remove content that has already been posted elsewhere. We will respond to valid notices within 14 business days.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">9. Service Availability</h2>
             <p>
               We aim to maintain high availability but do not guarantee uninterrupted access. The Service may be temporarily unavailable for maintenance, updates, or circumstances beyond our control. We reserve the right to modify or discontinue features with reasonable notice.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-[var(--navy)] mb-2">9. Limitation of Liability</h2>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">10. Limitation of Liability</h2>
             <p>
               To the maximum extent permitted by law, SplitPost and its operators shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenue, whether incurred directly or indirectly. Our total liability shall not exceed the amount you paid for the Service in the 12 months preceding the claim.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-[var(--navy)] mb-2">10. Termination</h2>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">11. Termination</h2>
             <p>
-              We may suspend or terminate your account if you violate these Terms. You may delete your account at any time. Upon termination, your data will be deleted within 30 days, except where retention is required by law.
+              We may suspend or terminate your account if you violate these Terms, including but not limited to submitting content you do not have the right to use or receiving a valid intellectual property complaint against your account. You may delete your account at any time. Upon termination, your data will be deleted within 30 days, except where retention is required by law. Termination does not entitle you to a refund for the current billing period.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-[var(--navy)] mb-2">11. Changes to Terms</h2>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">12. Changes to Terms</h2>
             <p>
               We may update these Terms from time to time. Material changes will be communicated via email or an in-app notice at least 14 days before they take effect. Continued use of the Service after changes constitutes acceptance.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-[var(--navy)] mb-2">12. Data Protection</h2>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">13. Data Protection</h2>
             <p>
               Your use of the Service is also governed by our <Link href="/privacy" className="text-[var(--rose)] hover:underline">Privacy Policy</Link>. Where applicable, we comply with the General Data Protection Regulation (GDPR), UK GDPR, the California Consumer Privacy Act (CCPA), and equivalent data protection legislation in your jurisdiction.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-[var(--navy)] mb-2">13. Governing Law</h2>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">14. Governing Law</h2>
             <p>
               These Terms are governed by the laws of England and Wales. Nothing in these Terms limits any rights you may have under the mandatory laws of your country of residence, including applicable consumer protection and data protection legislation. Where local law requires disputes to be heard in local courts, that requirement takes precedence.
             </p>
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-[var(--navy)] mb-2">14. Contact</h2>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">15. Contact</h2>
             <p>
               Questions about these Terms? Email us at{" "}
               <a href="mailto:hello@splitpost.co" className="text-[var(--rose)] hover:underline">

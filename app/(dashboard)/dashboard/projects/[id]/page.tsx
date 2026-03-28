@@ -247,7 +247,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
           {/* Master content */}
           <div>
-            <label className="block text-sm font-medium text-[var(--navy)]">Master Content</label>
+            <label className="block text-sm font-medium text-[var(--navy)]">Your Master Content</label>
             <textarea
               value={masterContent}
               onChange={(e) => setMasterContent(e.target.value)}

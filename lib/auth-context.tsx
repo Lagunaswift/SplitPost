@@ -42,9 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Check if this came from a Google redirect with stored consent
         const stored = sessionStorage.getItem("splitpost_google_auth");
+        let googleReturnTo: string | null = null;
         if (stored) {
           sessionStorage.removeItem("splitpost_google_auth");
-          const { agreedTermsAt } = JSON.parse(stored);
+          const { agreedTermsAt, returnTo } = JSON.parse(stored);
+          googleReturnTo = returnTo || "/dashboard";
 
           if (!dbUser && !agreedTermsAt) {
             // New user from login page (no consent) — sign out, send to signup
@@ -73,6 +75,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         setUser(dbUser);
+
+        // After Google redirect, navigate to the intended destination
+        if (googleReturnTo) {
+          window.location.href = googleReturnTo;
+        }
       } else {
         setUser(null);
       }

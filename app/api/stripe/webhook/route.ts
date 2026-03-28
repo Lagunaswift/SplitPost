@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { updateUser } from "@/lib/db";
+import { getAdminDb } from "@/lib/firebase-admin";
 import Stripe from "stripe";
 import { User } from "@/lib/types";
 
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
         break;
       }
 
-      await updateUser(userId, {
+      await getAdminDb().collection("users").doc(userId).update({
         plan,
         stripeCustomerId: session.customer as string,
         stripeSubscriptionId: session.subscription as string,
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       const priceId = sub.items?.data[0]?.price?.id;
       const plan = planFromPriceId(priceId);
       if (plan) {
-        await updateUser(userId, { plan });
+        await getAdminDb().collection("users").doc(userId).update({ plan });
       }
       break;
     }
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       const sub = event.data.object as Stripe.Subscription;
       const userId = sub.metadata?.userId;
       if (userId) {
-        await updateUser(userId, { plan: "free" });
+        await getAdminDb().collection("users").doc(userId).update({ plan: "free" });
       }
       break;
     }

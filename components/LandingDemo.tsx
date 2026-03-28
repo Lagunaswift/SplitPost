@@ -83,7 +83,7 @@ export function LandingDemo() {
           onChange={(e) => setContent(e.target.value)}
           disabled={rateLimited}
           rows={3}
-          placeholder="Paste a paragraph of your content..."
+          placeholder="Paste your blog post, newsletter, or article here..."
           className="block w-full rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--white)] px-4 py-3.5 text-sm leading-relaxed text-[var(--navy-soft)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-50 resize-none"
         />
         <div className="flex gap-2 mt-3.5">

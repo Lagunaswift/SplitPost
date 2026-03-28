@@ -8,7 +8,6 @@ import { Project, Voice, Pillar, SentencePattern, VoiceSources, CarouselBranding
 import { getDefaultCarouselBranding } from "@/lib/carousel-branding";
 import { BrandingPanel } from "@/components/carousel/BrandingPanel";
 
-const MAX_PILLARS_PER_PROJECT = 7;
 import { ProvenanceBadge } from "@/components/ui/ProvenanceBadge";
 import { v4 as uuid } from "uuid";
 import { ToggleChip } from "@/components/ui/ToggleChip";
@@ -143,10 +142,7 @@ export default function VoiceEditorPage() {
     setNewPattern({ description: "", badExample: "", goodExample: "" });
   };
 
-  const pillarLimit = Math.min(
-    user ? PLAN_LIMITS[user.plan].pillars : 3,
-    MAX_PILLARS_PER_PROJECT,
-  );
+  const pillarLimit = user ? PLAN_LIMITS[user.plan].pillars : 3;
   const atPillarLimit = pillars.length >= pillarLimit;
 
   const addPillarPreset = (preset: typeof PILLAR_PRESETS[number]) => {
@@ -502,15 +498,10 @@ export default function VoiceEditorPage() {
           {pillars.length}/{pillarLimit} pillar{pillars.length !== 1 ? "s" : ""}
           {pillars.length < 3 && " (aim for 3-7)"}
         </p>
-        {atPillarLimit && pillars.length >= MAX_PILLARS_PER_PROJECT && (
+        {atPillarLimit && pillarLimit !== Infinity && pillars.length >= pillarLimit && (
           <p className="text-[11px] text-[var(--navy-faint)] mb-2">
-            7 pillars is the recommended maximum for a consistent content strategy.
-            Consider retiring an existing pillar before adding a new one.
-          </p>
-        )}
-        {atPillarLimit && pillars.length < MAX_PILLARS_PER_PROJECT && (
-          <p className="text-[11px] text-[var(--rose-deep)] mb-2">
-            Upgrade your plan to add up to {MAX_PILLARS_PER_PROJECT} pillars per project.
+            {pillarLimit} pillars is the maximum for your plan.
+            {pillarLimit < 7 ? " Upgrade to add more pillars." : " Consider retiring an existing pillar before adding a new one."}
           </p>
         )}
         {/* Generating pillars (loading state) */}

@@ -24,12 +24,12 @@ const FAQ_DATA = [
   { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and Twitter \u2014 that\u2019s one generation, not three." },
   { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost frames the output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Buffer integration is being built next. For now it\u2019s copy and paste." },
-  { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 10 generations per month with 1 project and 3 content pillars. Pro is \u00A315/mo for 150 generations. Upgrade or cancel whenever." },
+  { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 20 generations across all platforms. Upgrade or cancel whenever." },
   { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t validate output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost\u2019s second pass catches drift and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
   { q: "What happens to my content? Do you train on it?", a: "Your content is processed through Anthropic\u2019s API with zero data retention enabled. Anthropic does not store your inputs or outputs and does not use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
   { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. The validation pass catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read it before posting, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
   { q: "What AI models does it use?", a: "Generation runs on Claude Opus, validation on Claude Sonnet. Both from Anthropic. These were picked over GPT-4 because they follow complex constraint sets more reliably." },
-  { q: "Can I import content from a URL?", a: "Not yet. Paste the text directly for now. Input limit is 5,000 characters on Free, 15,000 on Pro, 25,000 on Agency. URL fetching is coming." },
+  { q: "Can I import content from a URL?", a: "Not yet. Paste your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
   { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
 ];
 
@@ -86,12 +86,21 @@ export default function HomePage() {
               Pricing
             </a>
             <ThemeToggle />
-            <Link
-              href="/signup"
-              className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
-            >
-              Start free
-            </Link>
+            {!loading && user ? (
+              <Link
+                href="/dashboard"
+                className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
+              >
+                Dashboard
+              </Link>
+            ) : (
+              <Link
+                href="/signup"
+                className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
+              >
+                Start free
+              </Link>
+            )}
           </div>
         </div>
       </StickyNav>
@@ -108,7 +117,7 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
-                SplitPost takes one piece of content and generates platform-native variants for every channel. A two-pass AI system enforces your voice rules on every output.
+                SplitPost takes your content and generates platform-native variants for every channel. A two-pass AI system enforces your voice rules on every output.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
@@ -261,7 +270,7 @@ export default function HomePage() {
               <p className="font-[family-name:var(--font-display)] text-6xl text-[var(--rose)]/20 leading-none">02</p>
               <h3 className="font-[family-name:var(--font-display)] text-xl mt-4">Paste your content</h3>
               <p className="mt-3 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
-                Drop in a blog post, newsletter, podcast transcript, or any long-form content. Choose your platforms.
+                Drop in your blog post, newsletter, podcast transcript, or any long-form content you&rsquo;ve created. Choose your platforms.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <p className="text-sm italic text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
@@ -531,10 +540,10 @@ export default function HomePage() {
                   <p className="mt-4 font-[family-name:var(--font-display)] text-4xl">{p.symbol}0<span className="text-base font-[family-name:var(--font-body)] text-[var(--navy-soft)]"> / mo</span></p>
                   <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
                     <li>1 project</li>
+                    <li>2 platforms</li>
                     <li>3 content pillars</li>
-                    <li>3 platforms</li>
-                    <li>10 generations per month</li>
-                    <li>5,000 character input</li>
+                    <li>3 generations per month</li>
+                    <li>10,000 character input</li>
                   </ul>
                   <Link href="/signup" className="mt-8 block border-[1.5px] border-[var(--border)] text-[var(--navy-soft)] rounded-3xl py-3 text-center text-sm font-medium hover:border-[var(--navy-soft)] transition-colors">
                     Get started
@@ -550,10 +559,11 @@ export default function HomePage() {
                   <p className="mt-4 font-[family-name:var(--font-display)] text-4xl">{p.symbol}{p.pro}<span className="text-base font-[family-name:var(--font-body)] text-[var(--navy-soft)]"> / mo</span></p>
                   <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
                     <li>5 projects</li>
-                    <li>Unlimited pillars</li>
                     <li>All platforms</li>
-                    <li>150 generations per month</li>
-                    <li>15,000 character input</li>
+                    <li>7 content pillars</li>
+                    <li>20 generations per month</li>
+                    <li>25,000 character input</li>
+                    <li>Carousel image generation</li>
                     <li>Markdown export</li>
                     <li>90-day history</li>
                   </ul>
@@ -569,8 +579,9 @@ export default function HomePage() {
                   <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
                     <li>20 projects</li>
                     <li>Everything in Pro</li>
-                    <li>500 generations per month</li>
-                    <li>25,000 character input</li>
+                    <li>Unlimited pillars</li>
+                    <li>100 generations per month</li>
+                    <li>50,000 character input</li>
                     <li>Team seats (up to 3)</li>
                     <li>Voice audit</li>
                     <li>Unlimited history</li>
@@ -662,6 +673,8 @@ export default function HomePage() {
             <div className="flex gap-6">
               <Link href="/terms" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Terms</Link>
               <Link href="/privacy" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Privacy</Link>
+              <Link href="/acceptable-use" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Acceptable Use</Link>
+              <Link href="/report" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Report Content</Link>
             </div>
             <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)]">
               &copy; {new Date().getFullYear()} SplitPost

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { getProject, trashProject, restoreProject, deleteProject, purgeExpiredTrashedProjects } from "@/lib/db";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { Project } from "@/lib/types";
 
 export async function PATCH(request: NextRequest) {
   const userId = await verifyAuthToken(request);
@@ -23,24 +24,40 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Invalid action. Must be trash, restore, or delete." }, { status: 400 });
   }
 
-  // Verify ownership
-  const project = await getProject(projectId);
-  if (!project || project.userId !== userId) {
+  const db = getAdminDb();
+  const projectRef = db.collection("projects").doc(projectId);
+  const snap = await projectRef.get();
+
+  if (!snap.exists) {
+    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+  }
+
+  const project = snap.data() as Project;
+  if (project.userId !== userId) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
 
   if (action === "trash") {
-    await trashProject(projectId);
-    // Also purge any projects that have been trashed for more than 30 days
-    await purgeExpiredTrashedProjects(userId);
-    return NextResponse.json({ ok: true, message: "Project moved to trash. It will be permanently deleted after 30 days." });
+    await projectRef.update({ trashedAt: new Date().toISOString() });
+    // Purge projects trashed for more than 30 days
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const trashedSnap = await db.collection("projects")
+      .where("userId", "==", userId)
+      .get();
+    for (const d of trashedSnap.docs) {
+      const p = d.data();
+      if (p.trashedAt && new Date(p.trashedAt).getTime() < thirtyDaysAgo) {
+        await d.ref.delete();
+      }
+    }
+    return NextResponse.json({ ok: true, message: "Project moved to trash." });
   }
 
   if (action === "restore") {
     if (!project.trashedAt) {
       return NextResponse.json({ error: "Project is not in trash" }, { status: 400 });
     }
-    await restoreProject(projectId);
+    await projectRef.update({ trashedAt: null });
     return NextResponse.json({ ok: true, message: "Project restored." });
   }
 
@@ -48,7 +65,7 @@ export async function PATCH(request: NextRequest) {
     if (!project.trashedAt) {
       return NextResponse.json({ error: "Project must be trashed before permanent deletion." }, { status: 400 });
     }
-    await deleteProject(projectId);
+    await projectRef.delete();
     return NextResponse.json({ ok: true, message: "Project permanently deleted." });
   }
 

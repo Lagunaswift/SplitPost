@@ -1,10 +1,10 @@
-# Prism — Product Spec
+# SplitPost — Original Product Spec (Archived)
 
-## One post. Every platform. Your voice.
+> **This document is outdated.** It reflects the original Prism spec before the rebrand to SplitPost and before significant implementation work. The current source of truth is [README.md](README.md). This file is kept for historical reference only.
 
 ---
 
-## What Prism Is
+## What Prism Is (now SplitPost)
 
 Prism is a SaaS tool that takes one piece of master content and generates platform-native variants across Instagram, LinkedIn, Twitter/X, Reddit, and more — each enforcing strict, user-defined voice rules with a two-pass AI system (generate + validate).
 

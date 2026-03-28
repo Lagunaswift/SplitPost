@@ -25,7 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "SplitPost — Your words, not the AI's",
   description:
-    "SplitPost generates platform-native content variants with strict voice enforcement using a two-pass AI system.",
+    "Turn your blog posts into platform-native content that sounds like you. SplitPost enforces your voice rules with a two-pass AI system.",
   icons: {
     icon: "/Logo/Icon/splitpost-favicon.svg",
     apple: "/Logo/Icon/splitpost-app-icon-192.png",

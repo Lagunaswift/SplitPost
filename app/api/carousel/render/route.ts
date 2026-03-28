@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { getProject } from "@/lib/db";
+import { getProject, getUser } from "@/lib/db";
 import { isValidId } from "@/lib/validate";
 import { renderCarousel } from "@/lib/carousel-renderer";
-import { CarouselParsed, Slide, CarouselCover, CarouselCta } from "@/lib/types";
+import { CarouselParsed, Slide, CarouselCover, CarouselCta, PLAN_LIMITS } from "@/lib/types";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -12,6 +12,17 @@ import { v4 as uuid } from "uuid";
 export async function POST(request: NextRequest) {
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
+
+  const user = await getUser(userId);
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+  const planLimits = PLAN_LIMITS[user.plan];
+  if (!planLimits.carousel) {
+    return NextResponse.json(
+      { error: "Carousel image generation is available on Pro and above." },
+      { status: 403 }
+    );
+  }
 
   let body: Record<string, unknown>;
   try {

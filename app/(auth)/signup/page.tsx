@@ -17,7 +17,7 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (!authLoading && user) {
-      router.replace("/dashboard/projects/new");
+      router.replace("/dashboard");
     }
   }, [authLoading, user, router]);
 

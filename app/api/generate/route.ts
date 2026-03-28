@@ -12,7 +12,7 @@ import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
-const MAX_MASTER_CONTENT_DEFAULT = 5000;
+const MAX_MASTER_CONTENT_DEFAULT = 10_000;
 
 export async function POST(request: NextRequest) {
   // 1. Global IP rate limit
@@ -47,8 +47,8 @@ export async function POST(request: NextRequest) {
   if (!isValidPlatformIds(platformIds)) {
     return NextResponse.json({ error: "Invalid platformIds" }, { status: 400 });
   }
-  if (!isValidString(masterContent, 30000)) {
-    return NextResponse.json({ error: "masterContent is required and must not exceed 30,000 characters" }, { status: 400 });
+  if (!isValidString(masterContent, 50000)) {
+    return NextResponse.json({ error: "masterContent is required and must not exceed 50,000 characters" }, { status: 400 });
   }
 
   // 5. Prompt injection detection

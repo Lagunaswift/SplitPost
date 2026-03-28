@@ -94,18 +94,20 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex gap-3">
-          {trashedProjects.length > 0 && (
-            <button
-              onClick={() => setShowTrash(!showTrash)}
-              className={`rounded-3xl border px-4 py-2 text-sm transition-colors ${
-                showTrash
-                  ? "border-[var(--rose)] bg-[var(--rose-light)] text-[var(--rose-deep)]"
-                  : "border-[var(--border)] text-[var(--navy-hint)] hover:bg-[var(--white-deep)]"
-              }`}
-            >
-              Trash ({trashedProjects.length})
-            </button>
-          )}
+          <button
+            onClick={() => setShowTrash(!showTrash)}
+            className={`flex items-center gap-2 rounded-3xl border px-4 py-2 text-sm transition-colors ${
+              showTrash
+                ? "border-[var(--rose)] bg-[var(--rose-light)] text-[var(--rose-deep)]"
+                : "border-[var(--border)] text-[var(--navy-hint)] hover:bg-[var(--white-deep)]"
+            }`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            Trash{trashedProjects.length > 0 ? ` (${trashedProjects.length})` : ""}
+          </button>
           {user.plan === "free" && (
             <button
               onClick={() => handleUpgrade("pro")}
@@ -137,7 +139,13 @@ export default function DashboardPage() {
             <span className="text-xs text-[var(--navy-hint)]">Projects are permanently deleted after 30 days</span>
           </div>
           {trashedProjects.length === 0 ? (
-            <p className="text-sm text-[var(--navy-faint)]">Trash is empty.</p>
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy-hint)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-3 opacity-40">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              <p className="text-sm text-[var(--navy-hint)]">Nothing in trash</p>
+            </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {trashedProjects.map((project) => (
@@ -217,7 +225,7 @@ export default function DashboardPage() {
                   </h2>
                 </div>
                 <p className="mt-2 text-sm text-[var(--navy-faint)] line-clamp-2">{project.description}</p>
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-1.5">
                   {project.platforms.map((p) => (
                     <span
                       key={p.platformId}

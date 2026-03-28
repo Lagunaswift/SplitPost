@@ -9,7 +9,13 @@
       "Bash(cp \"public/Logo/FullWordmark/splitpost-wordmark-light.svg\" \"public/wordmark-light.svg\")",
       "Bash(ls \"c:/Users/PC USER/Desktop/prism/app/\\(dashboard\\)/dashboard/projects/[id]/voice/\")",
       "Bash(find components/onboarding components/ui -name \"*.tsx\" -exec sed -i 's/bg-white/bg-[var\\(--card-bg\\)]/g' {} +)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(curl -L -o \"c:\\\\Users\\\\PC USER\\\\Desktop\\\\prism\\\\public\\\\fonts\\\\Inter-Regular.ttf\" \"https://github.com/rsms/inter/raw/master/fonts/desktop/Inter-Regular.otf\")",
+      "Bash(curl -L -o \"c:\\\\Users\\\\PC USER\\\\Desktop\\\\prism\\\\public\\\\fonts\\\\Inter-Bold.ttf\" \"https://github.com/rsms/inter/raw/master/fonts/desktop/Inter-Bold.otf\")",
+      "Bash(mkdir -p \"c:\\\\Users\\\\PC USER\\\\Desktop\\\\prism\\\\app\\\\api\\\\carousel\\\\image\\\\[id]\")",
+      "Bash(mkdir -p \"c:\\\\Users\\\\PC USER\\\\Desktop\\\\prism\\\\app\\\\api\\\\carousel\\\\download\\\\[id]\")",
+      "Bash(find /c/Users/PC USER/Desktop/prism -name constants* -type f)",
+      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")"
     ],
     "additionalDirectories": [
       "c:\\Users\\PC USER\\Desktop\\prism\\app\\(dashboard)\\dashboard\\projects\\[id]\\voice"
