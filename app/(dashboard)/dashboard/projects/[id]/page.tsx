@@ -14,6 +14,7 @@ import {
 } from "@/lib/types";
 import { v4 as uuid } from "uuid";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
@@ -22,8 +23,11 @@ import { GENERATION_MESSAGES } from "@/lib/loading-messages";
 export default function ProjectPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
   const { user, getIdToken } = useAuth();
+  const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showTrashConfirm, setShowTrashConfirm] = useState(false);
+  const [trashing, setTrashing] = useState(false);
 
   // Generation form state
   const [pillarId, setPillarId] = useState("");
@@ -33,6 +37,24 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [results, setResults] = useState<PlatformResult[]>([]);
   const [error, setError] = useState("");
   const [usage, setUsage] = useState({ used: 0, limit: 0 });
+
+  const handleTrashProject = async () => {
+    if (!project) return;
+    const token = await getIdToken();
+    if (!token) return;
+    setTrashing(true);
+    try {
+      const res = await fetch("/api/projects", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ projectId: project.id, action: "trash" }),
+      });
+      if (res.ok) router.push("/dashboard");
+    } finally {
+      setTrashing(false);
+      setShowTrashConfirm(false);
+    }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -170,6 +192,18 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           >
             Edit Voice
           </Link>
+          <button
+            onClick={() => setShowTrashConfirm(true)}
+            className="rounded-full p-2 text-[var(--navy-hint)] hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-colors"
+            title="Move to trash"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              <line x1="10" y1="11" x2="10" y2="17" />
+              <line x1="14" y1="11" x2="14" y2="17" />
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -327,6 +361,33 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           )}
         </div>
       </div>
+
+      {/* Trash Confirmation Modal */}
+      {showTrashConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowTrashConfirm(false)}>
+          <div className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-medium text-[var(--navy)]">Move to Trash?</h3>
+            <p className="mt-2 text-sm text-[var(--navy-faint)]">
+              <strong>{project.name}</strong> will be moved to trash and permanently deleted after 30 days. You can restore it anytime before then.
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                onClick={() => setShowTrashConfirm(false)}
+                className="rounded-3xl border border-[var(--border)] px-4 py-2 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleTrashProject}
+                disabled={trashing}
+                className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-sm font-medium text-white hover:shadow-md transition-shadow disabled:opacity-50"
+              >
+                {trashing ? "Moving..." : "Move to Trash"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

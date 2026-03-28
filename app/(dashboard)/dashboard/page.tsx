@@ -237,7 +237,7 @@ export default function DashboardPage() {
                   e.stopPropagation();
                   setConfirmTrash(project);
                 }}
-                className="absolute top-4 right-4 rounded-full p-1.5 text-[var(--navy-hint)] opacity-0 group-hover:opacity-100 hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-all"
+                className="absolute top-4 right-4 rounded-full p-2 text-[var(--navy-hint)] hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-colors"
                 title="Move to trash"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
