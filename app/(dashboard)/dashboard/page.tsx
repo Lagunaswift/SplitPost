@@ -86,14 +86,14 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">Projects</h1>
           <p className="mt-1 text-sm text-[var(--navy-faint)]">
             {user.generationsUsed}/{limit.generations} generations used this period
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
           {trashedProjects.length > 0 && (
             <button
               onClick={() => setShowTrash(!showTrash)}
@@ -201,23 +201,23 @@ export default function DashboardPage() {
           {projects.map((project) => (
             <div
               key={project.id}
-              className="group relative rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] transition hover:shadow-md hover:-translate-y-0.5"
+              className="group relative rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] overflow-hidden transition hover:shadow-md hover:-translate-y-0.5"
             >
               <Link
                 href={`/dashboard/projects/${project.id}`}
-                className="block p-6"
+                className="block p-5 sm:p-6"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 pr-8">
                   <div
-                    className="h-4 w-4 rounded-full"
+                    className="h-4 w-4 shrink-0 rounded-full"
                     style={{ backgroundColor: project.color || "var(--rose)" }}
                   />
-                  <h2 className="text-lg font-medium text-[var(--navy)] group-hover:text-[var(--rose)] transition-colors">
+                  <h2 className="text-lg font-medium text-[var(--navy)] group-hover:text-[var(--rose)] transition-colors truncate">
                     {project.name}
                   </h2>
                 </div>
                 <p className="mt-2 text-sm text-[var(--navy-faint)] line-clamp-2">{project.description}</p>
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-1.5">
                   {project.platforms.map((p) => (
                     <span
                       key={p.platformId}
