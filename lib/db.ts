@@ -47,7 +47,35 @@ export async function updateUser(uid: string, data: Partial<User>): Promise<void
 export async function getProjects(userId: string): Promise<Project[]> {
   const q = query(collection(db(),"projects"), where("userId", "==", userId), orderBy("createdAt", "desc"));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => d.data() as Project);
+  return snap.docs.map((d) => d.data() as Project).filter((p) => !p.trashedAt);
+}
+
+export async function getTrashedProjects(userId: string): Promise<Project[]> {
+  const q = query(collection(db(),"projects"), where("userId", "==", userId), orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => d.data() as Project).filter((p) => !!p.trashedAt);
+}
+
+export async function trashProject(projectId: string): Promise<void> {
+  await updateDoc(doc(db(),"projects", projectId), { trashedAt: new Date().toISOString() });
+}
+
+export async function restoreProject(projectId: string): Promise<void> {
+  await updateDoc(doc(db(),"projects", projectId), { trashedAt: null });
+}
+
+/** Permanently delete projects that have been in trash for more than 30 days */
+export async function purgeExpiredTrashedProjects(userId: string): Promise<number> {
+  const trashed = await getTrashedProjects(userId);
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  let purged = 0;
+  for (const p of trashed) {
+    if (p.trashedAt && new Date(p.trashedAt).getTime() < thirtyDaysAgo) {
+      await deleteDoc(doc(db(),"projects", p.id));
+      purged++;
+    }
+  }
+  return purged;
 }
 
 export async function getProject(projectId: string): Promise<Project | null> {
