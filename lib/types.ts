@@ -95,6 +95,7 @@ export interface Project {
   websiteUrl: string;
   color: string;
   createdAt: string;
+  trashedAt?: string | null; // ISO date — when project was moved to trash (permanently deleted after 30 days)
   voice: Voice;
   voiceSources?: VoiceSources;
   pillars: Pillar[];
