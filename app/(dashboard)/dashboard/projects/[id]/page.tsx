@@ -16,8 +16,10 @@ import { v4 as uuid } from "uuid";
 import Link from "next/link";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
+import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 import { GENERATION_MESSAGES } from "@/lib/loading-messages";
+import { ArticleLibrary } from "@/components/generator/ArticleLibrary";
 
 export default function ProjectPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
@@ -82,16 +84,19 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       setResults(data.results);
       setUsage((prev) => ({ ...prev, used: prev.used + 1 }));
 
+      const selectedPillar = project.pillars.find((p) => p.id === pillarId);
       const generation: Generation = {
         id: uuid(),
         userId: user.id,
         projectId: project.id,
         pillarId,
+        pillarLabel: selectedPillar?.label || "",
         masterContent,
         platforms: selectedPlatforms,
         results: data.results,
         createdAt: new Date().toISOString(),
         starred: false,
+        hooks: (data.results as PlatformResult[]).map((r: PlatformResult) => r.content.split(/[.\n]/)[0]?.trim() || ""),
       };
       await createGeneration(generation);
     } catch {
@@ -117,16 +122,19 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     const date = new Date().toISOString().slice(0, 10);
     const platforms = selectedPlatforms.join("+");
 
+    const exportPillar = project.pillars.find((p) => p.id === pillarId);
     const generation: Generation = {
       id: "export",
       userId: user!.id,
       projectId: project.id,
       pillarId,
+      pillarLabel: exportPillar?.label || "",
       masterContent,
       platforms: selectedPlatforms,
       results,
       createdAt: new Date().toISOString(),
       starred: false,
+      hooks: [],
     };
     const md = generateMarkdownExport(generation, project.name, pillarLabel);
     const blob = new Blob([md], { type: "text/markdown" });
@@ -164,6 +172,18 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           <span className="text-sm text-[var(--navy-faint)]">
             {usage.used}/{usage.limit} generations
           </span>
+          <Link
+            href={`/dashboard/projects/${project.id}/history`}
+            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+          >
+            History
+          </Link>
+          <Link
+            href={`/dashboard/projects/${project.id}/articles`}
+            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+          >
+            Articles
+          </Link>
           <Link
             href={`/dashboard/projects/${project.id}/voice`}
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
@@ -247,7 +267,16 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
           {/* Master content */}
           <div>
-            <label className="block text-sm font-medium text-[var(--navy)]">Your Master Content</label>
+            <div className="flex items-center justify-between">
+              <label className="block text-sm font-medium text-[var(--navy)]">Your Master Content</label>
+              {user && PLAN_LIMITS[user.plan].articleLibrary && (
+                <ArticleLibrary
+                  projectId={project.id}
+                  getIdToken={getIdToken}
+                  onSelect={(content) => setMasterContent(content)}
+                />
+              )}
+            </div>
             <textarea
               value={masterContent}
               onChange={(e) => setMasterContent(e.target.value)}
@@ -312,10 +341,17 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 >
                   Export .md
                 </button>
+                {user && PLAN_LIMITS[user.plan].articleLibrary && masterContent.trim() && (
+                  <SaveToLibraryButton
+                    projectId={project.id}
+                    content={masterContent}
+                    getIdToken={getIdToken}
+                  />
+                )}
               </div>
 
               {results.map((result) => (
-                <ResultCard key={result.platform} result={result} project={project} getIdToken={getIdToken} />
+                <ResultCard key={result.platform} result={result} project={project} getIdToken={getIdToken} userPlan={user?.plan || "free"} />
               ))}
             </div>
           )}
@@ -331,7 +367,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   );
 }
 
-function ResultCard({ result, project, getIdToken }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null> }) {
+function ResultCard({ result, project, getIdToken, userPlan }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null>; userPlan: string }) {
   const [copied, setCopied] = useState(false);
   const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; url: string }> | null>(null);
   const [carouselZipUrl, setCarouselZipUrl] = useState<string | null>(null);
@@ -599,6 +635,61 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
       {result.hashtags && !result.reelSections?.length && (
         <div className="mt-3 text-sm text-[var(--rose)]">{result.hashtags}</div>
       )}
+
+      {/* Leonardo image prompt */}
+      {result.leonardoPrompt ? (
+        <LeonardoPrompt prompt={result.leonardoPrompt} />
+      ) : userPlan === "free" ? (
+        <LeonardoPrompt prompt="" locked />
+      ) : null}
     </div>
+  );
+}
+
+function SaveToLibraryButton({
+  projectId,
+  content,
+  getIdToken,
+}: {
+  projectId: string;
+  content: string;
+  getIdToken: () => Promise<string | null>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/articles", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ projectId, content }),
+      });
+      if (res.ok) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 3000);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleSave}
+      disabled={saving || saved}
+      className={`rounded-3xl border px-4 py-1.5 text-sm font-medium transition-colors ${
+        saved
+          ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+          : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+      } disabled:opacity-50`}
+    >
+      {saved ? "Saved" : saving ? "Saving..." : "Save to Library"}
+    </button>
   );
 }

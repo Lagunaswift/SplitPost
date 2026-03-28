@@ -9,10 +9,12 @@ import {
   query,
   where,
   orderBy,
+  limit as firestoreLimit,
+  writeBatch,
   Timestamp,
 } from "firebase/firestore";
 import { getDbInstance } from "./firebase";
-import { User, Project, Generation, PLAN_LIMITS } from "./types";
+import { User, Project, Generation, Article, Workspace, PLAN_LIMITS } from "./types";
 
 function db() {
   return getDbInstance();
@@ -26,20 +28,65 @@ export async function getUser(uid: string): Promise<User | null> {
 }
 
 export async function createUser(uid: string, data: Partial<User>): Promise<void> {
-  await setDoc(doc(db(),"users", uid), {
+  const workspaceId = `ws_${uid}`;
+  const now = new Date().toISOString();
+  const database = db();
+
+  // Batched write — both user + workspace succeed or both fail
+  const batch = writeBatch(database);
+
+  batch.set(doc(database, "workspaces", workspaceId), {
+    id: workspaceId,
+    name: data.name ? `${data.name}'s Workspace` : "My Workspace",
+    ownerId: uid,
+    members: [{
+      userId: uid,
+      email: data.email ?? "",
+      name: data.name ?? "",
+      role: "owner",
+      joinedAt: now,
+    }],
+    createdAt: now,
+  });
+
+  batch.set(doc(database, "users", uid), {
     id: uid,
     email: data.email ?? "",
     name: data.name ?? "",
     plan: process.env.NODE_ENV === "development" ? "agency" : "free",
     generationsUsed: 0,
-    billingPeriodStart: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
+    billingPeriodStart: now,
+    createdAt: now,
+    defaultWorkspaceId: workspaceId,
     ...data,
   });
+
+  await batch.commit();
 }
 
 export async function updateUser(uid: string, data: Partial<User>): Promise<void> {
   await updateDoc(doc(db(),"users", uid), data);
+}
+
+// ── Workspaces ──
+
+export async function createWorkspace(workspace: Workspace): Promise<void> {
+  await setDoc(doc(db(), "workspaces", workspace.id), workspace);
+}
+
+export async function getWorkspace(workspaceId: string): Promise<Workspace | null> {
+  const snap = await getDoc(doc(db(), "workspaces", workspaceId));
+  return snap.exists() ? (snap.data() as Workspace) : null;
+}
+
+export async function getWorkspaces(userId: string): Promise<Workspace[]> {
+  const q = query(
+    collection(db(), "workspaces"),
+    where("ownerId", "==", userId),
+    orderBy("createdAt", "desc")
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => d.data() as Workspace);
 }
 
 // ── Projects ──
@@ -119,13 +166,92 @@ export async function createGeneration(generation: Generation): Promise<void> {
   await setDoc(doc(db(),"generations", generation.id), generation);
 }
 
-export async function getGenerations(userId: string, projectId: string): Promise<Generation[]> {
+export async function getGenerations(userId: string, projectId: string, maxResults: number = 20): Promise<Generation[]> {
   const q = query(
     collection(db(),"generations"),
+    where("userId", "==", userId),
+    where("projectId", "==", projectId),
+    orderBy("createdAt", "desc"),
+    firestoreLimit(maxResults)
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => d.data() as Generation);
+}
+
+/** Lightweight cross-project generation feed. Returns metadata only — strips results/masterContent to reduce memory. */
+export async function getRecentGenerations(userId: string, maxResults: number = 10): Promise<GenerationMeta[]> {
+  // Requires composite index: userId ASC, createdAt DESC
+  const q = query(
+    collection(db(), "generations"),
+    where("userId", "==", userId),
+    orderBy("createdAt", "desc"),
+    firestoreLimit(maxResults)
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => {
+    const data = d.data() as Generation;
+    return {
+      id: data.id,
+      projectId: data.projectId,
+      pillarId: data.pillarId,
+      pillarLabel: data.pillarLabel,
+      platforms: data.platforms,
+      createdAt: data.createdAt,
+      starred: data.starred,
+    };
+  });
+}
+
+/** Metadata-only shape for the activity feed — avoids keeping full results in memory. */
+export interface GenerationMeta {
+  id: string;
+  projectId: string;
+  pillarId: string;
+  pillarLabel: string;
+  platforms: string[];
+  createdAt: string;
+  starred: boolean;
+}
+
+export async function getGeneration(generationId: string): Promise<Generation | null> {
+  const snap = await getDoc(doc(db(), "generations", generationId));
+  return snap.exists() ? (snap.data() as Generation) : null;
+}
+
+export async function deleteGeneration(generationId: string): Promise<void> {
+  await deleteDoc(doc(db(), "generations", generationId));
+}
+
+export async function toggleGenerationStar(generationId: string, starred: boolean): Promise<void> {
+  await updateDoc(doc(db(), "generations", generationId), { starred });
+}
+
+// ── Articles ──
+
+export async function getArticles(userId: string, projectId: string): Promise<Article[]> {
+  const q = query(
+    collection(db(), "articles"),
     where("userId", "==", userId),
     where("projectId", "==", projectId),
     orderBy("createdAt", "desc")
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => d.data() as Generation);
+  return snap.docs.map((d) => d.data() as Article);
+}
+
+export async function getArticle(articleId: string): Promise<Article | null> {
+  const snap = await getDoc(doc(db(), "articles", articleId));
+  return snap.exists() ? (snap.data() as Article) : null;
+}
+
+export async function saveArticle(article: Article): Promise<void> {
+  await setDoc(doc(db(), "articles", article.id), article);
+}
+
+export async function updateArticle(articleId: string, data: Partial<Article>): Promise<void> {
+  await updateDoc(doc(db(), "articles", articleId), data as Record<string, unknown>);
+}
+
+export async function deleteArticle(articleId: string): Promise<void> {
+  await deleteDoc(doc(db(), "articles", articleId));
 }

@@ -94,12 +94,20 @@ export default function HomePage() {
                 Dashboard
               </Link>
             ) : (
-              <Link
-                href="/signup"
-                className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
-              >
-                Start free
-              </Link>
+              <>
+                <Link
+                  href="/login"
+                  className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/signup"
+                  className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
+                >
+                  Start free
+                </Link>
+              </>
             )}
           </div>
         </div>

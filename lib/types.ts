@@ -9,6 +9,27 @@ export interface User {
   billingPeriodStart: string; // ISO date
   createdAt: string;
   agreedTermsAt?: string; // ISO date — when user accepted Terms & Privacy
+  defaultWorkspaceId?: string; // auto-created on signup
+}
+
+// ── WORKSPACES ──────────────────────────────────────────────────────────
+
+export type WorkspaceRole = "owner" | "member";
+
+export interface WorkspaceMember {
+  userId: string;
+  email: string;
+  name: string;
+  role: WorkspaceRole;
+  joinedAt: string;
+}
+
+export interface Workspace {
+  id: string;
+  name: string;
+  ownerId: string;
+  members: WorkspaceMember[];
+  createdAt: string;
 }
 
 export interface SentencePattern {
@@ -90,6 +111,7 @@ export type VoiceSources = Partial<Record<
 export interface Project {
   id: string;
   userId: string;
+  workspaceId?: string; // links project to a workspace — future-proofing for seats/folders
   name: string;
   description: string;
   websiteUrl: string;
@@ -101,6 +123,7 @@ export interface Project {
   pillars: Pillar[];
   platforms: PlatformConfig[];
   carouselBranding?: CarouselBranding;
+  leonardoStyle?: string;
 }
 
 export interface Slide {
@@ -204,6 +227,8 @@ export interface PlatformResult {
   storyFrames?: StoryFrame[];
   // Caption — used by carousel and reel
   caption?: string;
+  // Leonardo.ai image prompt (Pro+ only)
+  leonardoPrompt?: string;
 }
 
 export interface Generation {
@@ -211,11 +236,28 @@ export interface Generation {
   userId: string;
   projectId: string;
   pillarId: string;
+  pillarLabel: string;
   masterContent: string;
   platforms: string[];
   results: PlatformResult[];
   createdAt: string;
   starred: boolean;
+  hooks: string[];
+  ttl?: unknown; // Firestore TTL timestamp — null for Agency (no expiry), set for Pro (90-day)
+}
+
+export interface Article {
+  id: string;
+  userId: string;
+  projectId: string;
+  title: string;
+  content: string;
+  url?: string;
+  fetchedAt?: string;
+  createdAt: string;
+  usedCount: number;
+  lastUsedAt?: string;
+  charCount: number;
 }
 
 export const PLAN_LIMITS = {

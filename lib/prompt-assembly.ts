@@ -1,6 +1,6 @@
 import { Project, Pillar, DEFAULT_BANNED_PHRASES } from "./types";
 
-export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string): string {
+export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string, options?: { includeLeonardo?: boolean }): string {
   const v = project.voice;
 
   let prompt = `You produce social media content for ${project.name} — ${project.description}.`;
@@ -77,6 +77,21 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   if (pillar.structure) {
     prompt += `\n\nPOST STRUCTURE — follow this shape. This is not optional:`;
     prompt += `\n${pillar.structure}`;
+  }
+
+  // Leonardo image prompt (Pro+ only)
+  if (options?.includeLeonardo) {
+    const style = project.leonardoStyle || "clean, modern, professional";
+    prompt += `\n\nIMAGE PROMPT:`;
+    prompt += `\nAfter each platform output, include a section tagged [LEONARDO_PROMPT]:`;
+    prompt += `\nWrite a detailed image generation prompt suitable for Leonardo.ai.`;
+    prompt += `\nThe prompt should:`;
+    prompt += `\n- Describe a visual that complements the specific post content`;
+    prompt += `\n- Match the brand's visual style: ${style}`;
+    prompt += `\n- Be specific about composition, lighting, colour palette, and mood`;
+    prompt += `\n- Never include text in the image (text overlays are handled separately)`;
+    prompt += `\n- Be 1-3 sentences, direct, no preamble`;
+    prompt += `\n- Format: [LEONARDO_PROMPT]: <the prompt>`;
   }
 
   return prompt;

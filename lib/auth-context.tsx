@@ -5,7 +5,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  signInWithRedirect,
+  signInWithPopup,
   GoogleAuthProvider,
   signOut as fbSignOut,
   User as FirebaseUser,
@@ -40,46 +40,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (fbUser) {
         let dbUser = await getUser(fbUser.uid);
 
-        // Check if this came from a Google redirect with stored consent
-        const stored = sessionStorage.getItem("splitpost_google_auth");
-        let googleReturnTo: string | null = null;
-        if (stored) {
-          sessionStorage.removeItem("splitpost_google_auth");
-          const { agreedTermsAt, returnTo } = JSON.parse(stored);
-          googleReturnTo = returnTo || "/dashboard";
-
-          if (!dbUser && !agreedTermsAt) {
-            // New user from login page (no consent) — sign out, send to signup
-            await fbSignOut(auth);
-            return; // onAuthStateChanged will fire again with null
-          }
-
-          if (!dbUser) {
-            // New user from signup page — create with consent
+        if (!dbUser) {
+          // User exists in Firebase Auth but not in Firestore — create DB record.
+          // This covers email/password sign-up (already created in signUp())
+          // as a fallback, and shouldn't normally run for Google sign-in
+          // since signInWithGoogle handles DB creation before onAuthStateChanged fires.
+          try {
             await createUser(fbUser.uid, {
               email: fbUser.email ?? "",
               name: fbUser.displayName ?? "",
-              agreedTermsAt,
             });
             dbUser = await getUser(fbUser.uid);
-          } else if (agreedTermsAt) {
-            await updateUser(fbUser.uid, { agreedTermsAt });
+          } catch (err) {
+            console.error("[auth] Fallback user creation failed:", err);
           }
-        } else if (!dbUser) {
-          // Normal sign-up (email/password) — user already created in signUp()
-          await createUser(fbUser.uid, {
-            email: fbUser.email ?? "",
-            name: fbUser.displayName ?? "",
-          });
-          dbUser = await getUser(fbUser.uid);
         }
 
         setUser(dbUser);
-
-        // After Google redirect, navigate to the intended destination
-        if (googleReturnTo) {
-          window.location.href = googleReturnTo;
-        }
       } else {
         setUser(null);
       }
@@ -99,14 +76,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = async (agreedTermsAt?: string) => {
     const provider = new GoogleAuthProvider();
-    sessionStorage.setItem(
-      "splitpost_google_auth",
-      JSON.stringify({
-        agreedTermsAt: agreedTermsAt || null,
-        returnTo: agreedTermsAt ? "/dashboard/projects/new" : "/dashboard",
-      }),
-    );
-    await signInWithRedirect(getAuthInstance(), provider);
+    const cred = await signInWithPopup(getAuthInstance(), provider);
+
+    // Check if this user already has a DB record
+    const dbUser = await getUser(cred.user.uid);
+
+    if (!dbUser && !agreedTermsAt) {
+      // New user coming from login page (no terms consent) — sign out
+      await fbSignOut(getAuthInstance());
+      throw new Error("no-account");
+    }
+
+    if (!dbUser) {
+      // New user from signup page — create with consent
+      await createUser(cred.user.uid, {
+        email: cred.user.email ?? "",
+        name: cred.user.displayName ?? "",
+        agreedTermsAt,
+      });
+    } else if (agreedTermsAt) {
+      await updateUser(cred.user.uid, { agreedTermsAt });
+    }
+    // onAuthStateChanged will fire and set user state
   };
 
   const getIdToken = async (): Promise<string | null> => {

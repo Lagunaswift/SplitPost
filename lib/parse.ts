@@ -1,5 +1,17 @@
 import { Slide, CarouselParsed, CarouselCover, CarouselCta } from "./types";
 
+// ── LEONARDO PROMPT EXTRACTOR ────────────────────────────────────────────
+
+export function extractLeonardoPrompt(content: string): { cleanContent: string; leonardoPrompt: string | null } {
+  const match = content.match(/\[LEONARDO_PROMPT\]:\s*([\s\S]+?)(?:\n\n|\n\[|$)/);
+  if (!match) return { cleanContent: content, leonardoPrompt: null };
+
+  const leonardoPrompt = match[1].trim();
+  const cleanContent = content.replace(/\[LEONARDO_PROMPT\]:\s*[\s\S]+?(?:\n\n|\n\[|$)/, "").trim();
+
+  return { cleanContent, leonardoPrompt };
+}
+
 export function parseCarouselSlides(content: string): CarouselParsed {
   const slides: Slide[] = [];
   let caption = "";

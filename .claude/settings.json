@@ -15,10 +15,14 @@
       "Bash(mkdir -p \"c:\\\\Users\\\\PC USER\\\\Desktop\\\\prism\\\\app\\\\api\\\\carousel\\\\image\\\\[id]\")",
       "Bash(mkdir -p \"c:\\\\Users\\\\PC USER\\\\Desktop\\\\prism\\\\app\\\\api\\\\carousel\\\\download\\\\[id]\")",
       "Bash(find /c/Users/PC USER/Desktop/prism -name constants* -type f)",
-      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")"
+      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")",
+      "Bash(find /c/Users/PC USER/Desktop/prism/components/ui -type f -name *.tsx)",
+      "Bash(ls \"c:/Users/PC USER/Desktop/prism/app/\\(dashboard\\)/dashboard/\")"
     ],
     "additionalDirectories": [
-      "c:\\Users\\PC USER\\Desktop\\prism\\app\\(dashboard)\\dashboard\\projects\\[id]\\voice"
+      "c:\\Users\\PC USER\\Desktop\\prism\\app\\(dashboard)\\dashboard\\projects\\[id]\\voice",
+      "c:\\Users\\PC USER\\Desktop\\prism\\app\\(dashboard)\\dashboard\\projects\\[id]",
+      "c:\\Users\\PC USER\\Desktop\\prism\\app\\api\\articles"
     ]
   }
 }
