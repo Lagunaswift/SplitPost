@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { getUser } from "@/lib/db";
+import { getUser } from "@/lib/db-admin";
 import { PLAN_LIMITS, Article } from "@/lib/types";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { apiError } from "@/lib/api-error";

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { getProject, getUser } from "@/lib/db";
+import { getProject, getUser } from "@/lib/db-admin";
 import { isValidId } from "@/lib/validate";
 import { renderCarousel } from "@/lib/carousel-renderer";
 import { CarouselParsed, Slide, CarouselCover, CarouselCta, PLAN_LIMITS } from "@/lib/types";

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { getProject, createGeneration } from "@/lib/db";
+import { getProject } from "@/lib/db";
 import { checkUsageLimit } from "@/lib/usage";
 import { generateMarkdownExport } from "@/lib/markdown";
 import {
@@ -12,7 +12,6 @@ import {
   PLATFORMS,
   PLAN_LIMITS,
 } from "@/lib/types";
-import { v4 as uuid } from "uuid";
 import Link from "next/link";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
@@ -83,24 +82,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
       setResults(data.results);
       setUsage((prev) => ({ ...prev, used: prev.used + 1 }));
-
-      const selectedPillar = project.pillars.find((p) => p.id === pillarId);
-      const generation: Generation = {
-        id: uuid(),
-        userId: user.id,
-        projectId: project.id,
-        pillarId,
-        pillarLabel: selectedPillar?.label || "",
-        masterContent,
-        platforms: selectedPlatforms,
-        results: data.results,
-        createdAt: new Date().toISOString(),
-        starred: false,
-        hooks: (data.results as PlatformResult[]).map((r: PlatformResult) => r.content.split(/[.\n]/)[0]?.trim() || ""),
-      };
-      await createGeneration(generation);
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (err) {
+      if (err instanceof TypeError && err.message.includes("fetch")) {
+        setError("Network error. Check your connection and try again.");
+      } else {
+        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
     } finally {
       setGenerating(false);
     }

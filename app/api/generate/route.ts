@@ -3,8 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { assembleSystemPrompt, assembleValidationPrompt } from "@/lib/prompt-assembly";
 import { getPlatformInstructions } from "@/lib/platforms";
 import { parseCarouselSlides, parseThread, parseReelScript, parseStoryFrames, extractLeonardoPrompt } from "@/lib/parse";
-import { checkUsageLimit, incrementUsage } from "@/lib/usage";
-import { getProject, getUser } from "@/lib/db";
+import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
+import { getProject, getUser } from "@/lib/db-admin";
 import { PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidId, isValidPlatformIds, isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
@@ -217,41 +217,71 @@ export async function POST(request: NextRequest) {
     // 11. Atomic usage increment
     await incrementUsage(userId);
 
-    // 12. Persist generation history for paid users
-    if (planLimits.historyDays > 0) {
-      try {
-        const generationId = crypto.randomUUID();
-        const selectedPillar = project.pillars[pillarIndex];
-        const generationDoc: Record<string, unknown> = {
-          id: generationId,
-          userId,
-          projectId: projectId as string,
-          pillarId: pillarId as string,
-          pillarLabel: selectedPillar.label,
-          masterContent: (masterContent as string).slice(0, 50_000),
-          platforms: platformIds as string[],
-          results,
-          createdAt: new Date().toISOString(),
-          starred: false,
-          hooks: results.map((r) => r.content.split(/[.\n]/)[0]?.trim() || ""),
-        };
+    // 12. Persist generation history for all users via Admin SDK
+    try {
+      const generationId = crypto.randomUUID();
+      const selectedPillar = project.pillars[pillarIndex];
+      const generationDoc: Record<string, unknown> = {
+        id: generationId,
+        userId,
+        projectId: projectId as string,
+        pillarId: pillarId as string,
+        pillarLabel: selectedPillar.label,
+        masterContent: (masterContent as string).slice(0, 50_000),
+        platforms: platformIds as string[],
+        results,
+        createdAt: new Date().toISOString(),
+        starred: false,
+        hooks: results.map((r) => r.content.split(/[.\n]/)[0]?.trim() || ""),
+      };
 
-        // Set TTL for Pro users (90 days), null for Agency (no expiry)
-        if (planLimits.historyDays !== Infinity) {
-          generationDoc.ttl = Timestamp.fromDate(
-            new Date(Date.now() + planLimits.historyDays * 24 * 60 * 60 * 1000)
-          );
-        }
-
-        const adminDb = getAdminDb();
-        await adminDb.collection("generations").doc(generationId).set(generationDoc);
-      } catch (err) {
-        console.error("[generate] Failed to save generation history:", err);
+      // TTL: Agency = no expiry, Pro = 90 days, Free = 90 days (backfill on upgrade)
+      const ttlDays = planLimits.historyDays === Infinity ? null : (planLimits.historyDays || 90);
+      if (ttlDays) {
+        generationDoc.ttl = Timestamp.fromDate(
+          new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000)
+        );
       }
+
+      const adminDb = getAdminDb();
+      await adminDb.collection("generations").doc(generationId).set(generationDoc);
+    } catch (err) {
+      console.error("[generate] Failed to save generation history:", err);
     }
 
     return NextResponse.json({ results });
   } catch (error: unknown) {
+    // Classify the error for actionable logging and client responses
+    const errCode = (error as { code?: string })?.code;
+    const errMessage = error instanceof Error ? error.message : "unknown";
+
+    if (errCode === "permission-denied" || errMessage.includes("Missing or insufficient permissions")) {
+      logError("generate", "GENERATE.FIRESTORE_CLIENT_LEAK", error, { userId, projectId: projectId as string });
+      return apiError({
+        error: "A server configuration error occurred. Our team has been notified.",
+        code: "GENERATE.INTERNAL",
+        status: 500,
+      });
+    }
+
+    if (errCode === "unavailable" || errCode === "deadline-exceeded" || errCode === "resource-exhausted") {
+      logError("generate", "GENERATE.FIRESTORE_UNAVAILABLE", error, { userId, projectId: projectId as string });
+      return apiError({
+        error: "Database temporarily unavailable. Please try again in a moment.",
+        code: "GENERATE.DB_UNAVAILABLE",
+        status: 503,
+      });
+    }
+
+    if (errMessage.includes("overloaded") || errMessage.includes("529")) {
+      logError("generate", "GENERATE.LLM_OVERLOADED", error, { userId, projectId: projectId as string });
+      return apiError({
+        error: "Our AI provider is currently at capacity. Please try again in a few minutes.",
+        code: "GENERATE.LLM_OVERLOADED",
+        status: 503,
+      });
+    }
+
     logError("generate", "GENERATE.FAILED", error, { userId, projectId: projectId as string });
     return apiError({ error: "Generation failed. Please try again.", code: "GENERATE.FAILED", status: 500 });
   }

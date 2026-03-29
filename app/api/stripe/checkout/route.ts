@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCheckoutSession } from "@/lib/stripe";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { getUser } from "@/lib/db";
+import { getUser } from "@/lib/db-admin";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
