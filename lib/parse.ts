@@ -19,38 +19,38 @@ export function parseCarouselSlides(content: string): CarouselParsed {
   let cover: CarouselCover | null = null;
   let cta: CarouselCta | null = null;
 
-  // Extract hashtags section
-  const hashtagMatch = content.match(/\[HASHTAGS\]\s*\n([\s\S]*?)$/i);
+  // Extract hashtags section — handle [HASHTAGS], **HASHTAGS**, HASHTAGS:
+  const hashtagMatch = content.match(/(?:\[HASHTAGS\]|\*\*HASHTAGS\*\*|^HASHTAGS:)\s*\n([\s\S]*?)$/im);
   if (hashtagMatch) {
     hashtags = hashtagMatch[1].trim();
     content = content.slice(0, hashtagMatch.index).trim();
   }
 
-  // Extract caption section
-  const captionMatch = content.match(/\[CAPTION\]\s*\n([\s\S]*?)$/i);
+  // Extract caption section — handle [CAPTION], **CAPTION**, CAPTION:
+  const captionMatch = content.match(/(?:\[CAPTION\]|\*\*CAPTION\*\*|^CAPTION:)\s*\n([\s\S]*?)$/im);
   if (captionMatch) {
     caption = captionMatch[1].trim();
     content = content.slice(0, captionMatch.index).trim();
   }
 
-  // Extract CTA section
-  const ctaMatch = content.match(/\[CTA\]\s*\n([\s\S]*?)(?=\[CAPTION\]|\[HASHTAGS\]|$)/i);
+  // Extract CTA section — handle [CTA], **CTA**, CTA:
+  const ctaMatch = content.match(/(?:\[CTA\]|\*\*CTA\*\*|^CTA:)\s*\n([\s\S]*?)(?=(?:\[CAPTION\]|\*\*CAPTION\*\*|CAPTION:)|\[HASHTAGS\]|\*\*HASHTAGS\*\*|HASHTAGS:|$)/im);
   if (ctaMatch) {
     const block = ctaMatch[1].trim();
-    const subtitle = block.match(/^Subtitle:\s*(.+)$/im)?.[1]?.trim() || "";
+    const subtitle = block.match(/^(?:Subtitle|Sub):\s*(.+)$/im)?.[1]?.trim() || "";
     const heading = block.match(/^Heading:\s*(.+)$/im)?.[1]?.trim() || "";
-    const button = block.match(/^Button:\s*(.+)$/im)?.[1]?.trim() || "";
+    const button = block.match(/^(?:Button|CTA Button):\s*(.+)$/im)?.[1]?.trim() || "";
     if (subtitle || heading || button) {
       cta = { subtitle, heading, button };
     }
     content = content.slice(0, ctaMatch.index).trim();
   }
 
-  // Extract cover section
-  const coverMatch = content.match(/\[COVER\]\s*\n([\s\S]*?)(?=\[SLIDE|\[CTA\]|$)/i);
+  // Extract cover section — handle [COVER], **COVER**, COVER:
+  const coverMatch = content.match(/(?:\[COVER\]|\*\*COVER\*\*|^COVER:)\s*\n([\s\S]*?)(?=(?:\[SLIDE|\*\*SLIDE)|\[CTA\]|\*\*CTA\*\*|CTA:|$)/im);
   if (coverMatch) {
     const block = coverMatch[1].trim();
-    const subtitle = block.match(/^Subtitle:\s*(.+)$/im)?.[1]?.trim() || "";
+    const subtitle = block.match(/^(?:Subtitle|Sub):\s*(.+)$/im)?.[1]?.trim() || "";
     const heading = block.match(/^Heading:\s*(.+)$/im)?.[1]?.trim() || "";
     const description = block.match(/^Description:\s*(.+)$/im)?.[1]?.trim() || "";
     if (subtitle || heading || description) {
@@ -60,15 +60,16 @@ export function parseCarouselSlides(content: string): CarouselParsed {
       content.slice((coverMatch.index || 0) + coverMatch[0].length);
   }
 
-  // Extract slides
-  const slideRegex = /\[SLIDE\s*(\d+)\]\s*\n([\s\S]*?)(?=\[SLIDE|\[CTA\]|\[CAPTION\]|\[HASHTAGS\]|$)/gi;
+  // Extract slides — handle [SLIDE N], **SLIDE N**, Slide N:
+  const slideRegex = /(?:\[SLIDE\s*(\d+)\]|\*\*SLIDE\s*(\d+)\*\*|^SLIDE\s*(\d+):)\s*\n([\s\S]*?)(?=(?:\[SLIDE|\*\*SLIDE|^SLIDE\s*\d+:)|\[CTA\]|\*\*CTA\*\*|CTA:|\[CAPTION\]|\*\*CAPTION\*\*|CAPTION:|\[HASHTAGS\]|\*\*HASHTAGS\*\*|HASHTAGS:|$)/gim;
   let match;
   while ((match = slideRegex.exec(content)) !== null) {
-    const body = match[2].trim();
+    const slideNum = match[1] || match[2] || match[3];
+    const body = match[4].trim();
     // Remove parenthetical instructions like "(Hook slide — ...)"
     const cleaned = body.replace(/^\([^)]*\)\s*/, "").trim() || body;
     slides.push({
-      heading: `Slide ${match[1]}`,
+      heading: `Slide ${slideNum}`,
       body: cleaned,
     });
   }
@@ -95,13 +96,13 @@ export function parseThread(
   const maxChars = platform === "twitter-thread" ? 280 : 500;
   const tweets: import("./types").ThreadTweet[] = [];
 
-  // Match [TWEET N] or [POST N] blocks
-  const blockRegex = /\[(?:TWEET|POST)\s*(\d+)\]\s*\n([\s\S]*?)(?=\[(?:TWEET|POST)\s*\d+\]|$)/gi;
+  // Match [TWEET N] or [POST N] blocks — also handle **TWEET N** / **POST N** and TWEET N: / POST N:
+  const blockRegex = /(?:\[(?:TWEET|POST)\s*(\d+)\]|\*\*(?:TWEET|POST)\s*(\d+)\*\*|^(?:TWEET|POST)\s*(\d+):)\s*\n([\s\S]*?)(?=(?:\[(?:TWEET|POST)|\*\*(?:TWEET|POST)|^(?:TWEET|POST)\s*\d+:)\s*\d*|$)/gim;
   let match;
 
   while ((match = blockRegex.exec(content)) !== null) {
-    const number = parseInt(match[1], 10);
-    const tweetContent = match[2].trim();
+    const number = parseInt(match[1] || match[2] || match[3], 10);
+    const tweetContent = match[4].trim();
     if (tweetContent) {
       tweets.push({
         number,
@@ -145,16 +146,23 @@ export function parseReelScript(
     BODY: { type: "body", label: "Body (3–45s)" },
     CTA: { type: "cta", label: "CTA" },
     BROLL: { type: "broll", label: "B-Roll Notes" },
+    "B-ROLL": { type: "broll", label: "B-Roll Notes" },
+    "B-ROLL NOTES": { type: "broll", label: "B-Roll Notes" },
     CAPTION: { type: "caption", label: "Caption" },
     HASHTAGS: { type: "hashtags", label: "Hashtags" },
   };
 
-  const blockRegex = /\[(HOOK|BODY|CTA|BROLL|CAPTION|HASHTAGS)\]\s*\n([\s\S]*?)(?=\[(?:HOOK|BODY|CTA|BROLL|CAPTION|HASHTAGS)\]|$)/gi;
+  // Primary: match [HOOK], [BODY], etc. — also **HOOK**, **BODY**, HOOK:, BODY:
+  const sectionKeys = Object.keys(sectionMap).join("|");
+  const blockRegex = new RegExp(
+    `(?:\\[(${sectionKeys})\\]|\\*\\*(${sectionKeys})\\*\\*|^(${sectionKeys}):)\\s*\\n([\\s\\S]*?)(?=(?:\\[(?:${sectionKeys})\\]|\\*\\*(?:${sectionKeys})\\*\\*|^(?:${sectionKeys}):)|$)`,
+    "gim"
+  );
   let match;
 
   while ((match = blockRegex.exec(content)) !== null) {
-    const key = match[1].toUpperCase();
-    const sectionContent = match[2].trim();
+    const key = (match[1] || match[2] || match[3]).toUpperCase();
+    const sectionContent = match[4].trim();
     if (!sectionContent) continue;
 
     const def = sectionMap[key];
@@ -183,13 +191,13 @@ export function parseStoryFrames(
 ): { frames: import("./types").StoryFrame[] } {
   const frames: import("./types").StoryFrame[] = [];
 
-  // Match [FRAME N] blocks
-  const frameRegex = /\[FRAME\s*(\d+)\]\s*\n([\s\S]*?)(?=\[FRAME\s*\d+\]|$)/gi;
+  // Match [FRAME N], **FRAME N**, FRAME N: blocks
+  const frameRegex = /(?:\[FRAME\s*(\d+)\]|\*\*FRAME\s*(\d+)\*\*|^FRAME\s*(\d+):)\s*\n([\s\S]*?)(?=(?:\[FRAME|\*\*FRAME|^FRAME\s*\d+:)\s*\d*|$)/gim;
   let match;
 
   while ((match = frameRegex.exec(content)) !== null) {
-    const number = parseInt(match[1], 10);
-    const blockContent = match[2].trim();
+    const number = parseInt(match[1] || match[2] || match[3], 10);
+    const blockContent = match[4].trim();
 
     // Extract Text: and Notes: from each frame block
     const textMatch = blockContent.match(/^Text:\s*(.+?)(?:\nNotes:|$)/im);

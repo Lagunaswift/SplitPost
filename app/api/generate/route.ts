@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
         genResponse.content[0].type === "text" ? genResponse.content[0].text : "";
 
       // Pass 2: Validate with Sonnet
-      const validationPrompt = assembleValidationPrompt(project);
+      const validationPrompt = assembleValidationPrompt(project, platformId);
       const valResponse = await anthropic.messages.create({
         model: "claude-sonnet-4-6",
         max_tokens: 2048,
@@ -165,6 +165,20 @@ export async function POST(request: NextRequest) {
         leonardoPrompt: leonardoPrompt ?? undefined,
       };
 
+      if (platformId === "instagram-post") {
+        // Instagram Post uses [CAPTION] + [HASHTAGS] — extract them
+        const captionMatch = contentForParsing.match(/(?:\[CAPTION\]|\*\*CAPTION\*\*|^CAPTION:)\s*\n([\s\S]*?)(?=(?:\[HASHTAGS\]|\*\*HASHTAGS\*\*|HASHTAGS:)|$)/im);
+        const hashtagMatch = contentForParsing.match(/(?:\[HASHTAGS\]|\*\*HASHTAGS\*\*|^HASHTAGS:)\s*\n([\s\S]*?)$/im);
+        if (captionMatch) {
+          result.caption = captionMatch[1].trim();
+          result.content = result.caption;
+          result.characterCount = result.content.length;
+        }
+        if (hashtagMatch) {
+          result.hashtags = hashtagMatch[1].trim();
+        }
+      }
+
       if (platformId === "instagram") {
         const parsed = parseCarouselSlides(contentForParsing);
         if (parsed.slides.length > 0) {
@@ -175,6 +189,8 @@ export async function POST(request: NextRequest) {
           result.hashtags = parsed.hashtags || undefined;
           result.content = parsed.caption || validatedContent;
           result.characterCount = result.content.length;
+        } else {
+          console.warn(JSON.stringify({ level: "warn", route: "generate", event: "PARSE.CAROUSEL_EMPTY", userId, rawOutput: contentForParsing.slice(0, 2000), timestamp: new Date().toISOString() }));
         }
       }
 
@@ -184,10 +200,12 @@ export async function POST(request: NextRequest) {
           result.tweets = parsed.tweets;
           result.content = parsed.fullText;
           result.characterCount = parsed.tweets.reduce((sum, t) => sum + t.characterCount, 0);
+        } else {
+          console.warn(JSON.stringify({ level: "warn", route: "generate", event: "PARSE.THREAD_EMPTY", platform: platformId, userId, rawOutput: contentForParsing.slice(0, 2000), timestamp: new Date().toISOString() }));
         }
       }
 
-      if (platformId === "instagram-reel") {
+      if (platformId === "instagram-reel" || platformId === "tiktok-script") {
         const parsed = parseReelScript(contentForParsing);
         if (parsed.sections.length > 0) {
           result.reelSections = parsed.sections;
@@ -199,6 +217,8 @@ export async function POST(request: NextRequest) {
             .join("\n\n");
           result.content = speakable;
           result.characterCount = speakable.length;
+        } else {
+          console.warn(JSON.stringify({ level: "warn", route: "generate", event: "PARSE.SCRIPT_EMPTY", platform: platformId, userId, rawOutput: contentForParsing.slice(0, 2000), timestamp: new Date().toISOString() }));
         }
       }
 
@@ -208,6 +228,8 @@ export async function POST(request: NextRequest) {
           result.storyFrames = parsed.frames;
           result.content = parsed.frames.map((f) => f.text).join("\n");
           result.characterCount = result.content.length;
+        } else {
+          console.warn(JSON.stringify({ level: "warn", route: "generate", event: "PARSE.STORY_EMPTY", userId, rawOutput: contentForParsing.slice(0, 2000), timestamp: new Date().toISOString() }));
         }
       }
 

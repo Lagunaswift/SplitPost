@@ -2,10 +2,20 @@
 
 export const GENERATION_MESSAGES = [
   "Passing to Opus...",
+  "Reading your voice profile...",
+  "Applying your constraints...",
   "Generating platform variants...",
+  "Adapting tone for each channel...",
+  "Shaping the narrative arc...",
+  "Working the hook...",
+  "Cutting the filler...",
   "Running validation pass...",
   "Checking for violations...",
   "Enforcing voice rules...",
+  "Cross-checking character limits...",
+  "Making it sound like you...",
+  "Polishing the output...",
+  "Almost there...",
   "Finalising output...",
 ];
 

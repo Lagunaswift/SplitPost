@@ -335,17 +335,94 @@ export const DEFAULT_BANNED_PHRASES = [
 
 export const PLATFORMS = [
   { id: "instagram", label: "Instagram Carousel", maxChars: 2200 },
-  { id: "linkedin", label: "LinkedIn", maxChars: 3000 },
-  { id: "twitter", label: "Twitter/X", maxChars: 280 },
-  { id: "reddit", label: "Reddit", maxChars: 40000 },
-  { id: "facebook", label: "Facebook", maxChars: 63206 },
-  { id: "tiktok", label: "TikTok", maxChars: 4000 },
-  { id: "threads", label: "Threads", maxChars: 500 },
-  { id: "twitter-thread", label: "Twitter/X Thread", maxChars: 2240 },
-  { id: "threads-thread", label: "Threads Thread", maxChars: 4000 },
+  { id: "instagram-post", label: "Instagram Post", maxChars: 2200 },
   { id: "instagram-reel", label: "Instagram Reel Script", maxChars: 3000 },
   { id: "instagram-story", label: "Instagram Story", maxChars: 800 },
+  { id: "linkedin", label: "LinkedIn", maxChars: 3000 },
+  { id: "twitter", label: "Twitter/X", maxChars: 280 },
+  { id: "twitter-thread", label: "Twitter/X Thread", maxChars: 2240 },
+  { id: "reddit", label: "Reddit", maxChars: 40000 },
+  { id: "facebook", label: "Facebook", maxChars: 63206 },
+  { id: "tiktok", label: "TikTok Caption", maxChars: 4000 },
+  { id: "tiktok-script", label: "TikTok Video Script", maxChars: 3000 },
+  { id: "threads", label: "Threads", maxChars: 500 },
+  { id: "threads-thread", label: "Threads Thread", maxChars: 4000 },
 ] as const;
+
+// ── Platform content type mapping for UI dropdowns ──────────────────────
+// Each platform group has a display label, content type variants, and a default.
+// The `id` in variants maps to a PLATFORMS entry above.
+
+export interface PlatformVariant {
+  id: string;
+  label: string;
+}
+
+export interface PlatformGroup {
+  key: string;          // unique group key (e.g. "instagram")
+  label: string;        // display name (e.g. "Instagram")
+  variants: PlatformVariant[];
+  defaultId: string;    // which variant is selected by default
+}
+
+export const PLATFORM_GROUPS: PlatformGroup[] = [
+  {
+    key: "instagram",
+    label: "Instagram",
+    variants: [
+      { id: "instagram", label: "Carousel" },
+      { id: "instagram-post", label: "Post" },
+      { id: "instagram-reel", label: "Reel Script" },
+      { id: "instagram-story", label: "Story" },
+    ],
+    defaultId: "instagram",
+  },
+  {
+    key: "linkedin",
+    label: "LinkedIn",
+    variants: [{ id: "linkedin", label: "Post" }],
+    defaultId: "linkedin",
+  },
+  {
+    key: "twitter",
+    label: "Twitter/X",
+    variants: [
+      { id: "twitter", label: "Tweet" },
+      { id: "twitter-thread", label: "Thread" },
+    ],
+    defaultId: "twitter",
+  },
+  {
+    key: "reddit",
+    label: "Reddit",
+    variants: [{ id: "reddit", label: "Post" }],
+    defaultId: "reddit",
+  },
+  {
+    key: "facebook",
+    label: "Facebook",
+    variants: [{ id: "facebook", label: "Post" }],
+    defaultId: "facebook",
+  },
+  {
+    key: "tiktok",
+    label: "TikTok",
+    variants: [
+      { id: "tiktok-script", label: "Video Script" },
+      { id: "tiktok", label: "Caption" },
+    ],
+    defaultId: "tiktok-script",
+  },
+  {
+    key: "threads",
+    label: "Threads",
+    variants: [
+      { id: "threads", label: "Post" },
+      { id: "threads-thread", label: "Thread" },
+    ],
+    defaultId: "threads",
+  },
+];
 
 export function getDefaultVoice(): Voice {
   return {

@@ -1,4 +1,4 @@
-import { Project, Pillar, DEFAULT_BANNED_PHRASES } from "./types";
+import { Project, Pillar, DEFAULT_BANNED_PHRASES, PLATFORM_GROUPS } from "./types";
 
 export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string, options?: { includeLeonardo?: boolean }): string {
   const v = project.voice;
@@ -26,9 +26,14 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   }
 
   // Contractions
-  prompt += v.contractions
-    ? `\n- USE contractions (conversational tone).`
-    : `\n- No contractions (use "do not" not "don't", "is not" not "isn't", etc).`;
+  const contractionsOverridePlatforms = ["reddit", "threads", "threads-thread"];
+  if (contractionsOverridePlatforms.includes(platformId)) {
+    prompt += `\n- USE contractions (conversational tone). This platform's register requires contractions regardless of other voice settings.`;
+  } else {
+    prompt += v.contractions
+      ? `\n- USE contractions (conversational tone).`
+      : `\n- No contractions (use "do not" not "don't", "is not" not "isn't", etc).`;
+  }
 
   // Formatting rules
   if (v.emojiUse === "never") prompt += `\n- No emojis.`;
@@ -65,8 +70,9 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   prompt += `\n- No AI signposting or filler.`;
   prompt += `\n- The caption/body and any hashtags are separate registers. Do not let hashtag energy bleed into the main copy.`;
 
-  // Platform rules
-  const platformConfig = project.platforms.find((p) => p.platformId === platformId);
+  // Platform rules — map variant IDs (e.g. "instagram-reel") back to group key (e.g. "instagram")
+  const platformGroup = PLATFORM_GROUPS.find(g => g.variants.some(v => v.id === platformId));
+  const platformConfig = project.platforms.find(p => p.platformId === (platformGroup?.key ?? platformId));
   if (platformConfig?.voiceNotes) {
     prompt += `\n\nPLATFORM RULES:\n- ${platformConfig.platformId}: ${platformConfig.voiceNotes}`;
   }
@@ -97,7 +103,7 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   return prompt;
 }
 
-export function assembleValidationPrompt(project: Project): string {
+export function assembleValidationPrompt(project: Project, platformId?: string): string {
   const v = project.voice;
 
   let prompt = `You are a copy editor. Your job is to find and fix writing rule violations. Check for ALL of the following:\n\n`;
@@ -113,7 +119,9 @@ export function assembleValidationPrompt(project: Project): string {
 
   // 2. Formatting violations
   prompt += `\n2. FORMATTING VIOLATIONS:\n`;
-  if (!v.contractions) {
+  const contractionOverridePlatforms = ["reddit", "threads", "threads-thread"];
+  const forceContractions = platformId && contractionOverridePlatforms.includes(platformId);
+  if (!v.contractions && !forceContractions) {
     prompt += `- CONTRACTIONS: Expand all contractions to full form (don't → do not, isn't → is not, etc).\n`;
   }
   prompt += `- EM DASHES (—): Replace with commas or periods.\n`;
@@ -157,6 +165,11 @@ export function assembleValidationPrompt(project: Project): string {
   prompt += `- SLIDE 4 must be a summary/reinforcement — not new information. If it introduces a new point, rewrite as a compression of slides 1-3.\n`;
   prompt += `- CTA must have Subtitle (2-4 words), Heading (max 15 words), and Button (2-5 words).\n`;
   prompt += `- The [CAPTION] section carries the depth. Slides are compressed headlines only.\n`;
+
+  prompt += `\n9. STRUCTURAL MARKERS — PRESERVE EXACTLY:\n`;
+  prompt += `- Do NOT remove, rename, or reformat section markers like [COVER], [SLIDE 1], [CTA], [CAPTION], [HASHTAGS], [TWEET 1], [POST 1], [HOOK], [BODY], [BROLL], [FRAME 1], [TITLE], [BODY], [LEONARDO_PROMPT].\n`;
+  prompt += `- These markers are parsed by downstream code. Changing "[SLIDE 1]" to "**Slide 1**" or "Slide 1:" will break the output.\n`;
+  prompt += `- Only edit the content between markers, never the markers themselves.\n`;
 
   prompt += `\nIf you find NO violations, return the text EXACTLY as provided. Do not add commentary. Return ONLY the corrected text in the exact same format.`;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useEffect, useState, useRef, use } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getProject } from "@/lib/db";
 import { checkUsageLimit } from "@/lib/usage";
@@ -11,6 +11,7 @@ import {
   PlatformResult,
   PLATFORMS,
   PLAN_LIMITS,
+  PLATFORM_GROUPS,
 } from "@/lib/types";
 import Link from "next/link";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
@@ -29,6 +30,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   // Generation form state
   const [pillarId, setPillarId] = useState("");
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
+  const [variantChoices, setVariantChoices] = useState<Record<string, string>>({});
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const platformSelectorRef = useRef<HTMLDivElement>(null);
   const [masterContent, setMasterContent] = useState("");
   const [generating, setGenerating] = useState(false);
   const [results, setResults] = useState<PlatformResult[]>([]);
@@ -46,10 +50,51 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     checkUsageLimit(user.id).then((u) => setUsage({ used: u.used, limit: u.limit }));
   }, [user, id]);
 
-  const togglePlatform = (pid: string) => {
-    setSelectedPlatforms((prev) =>
-      prev.includes(pid) ? prev.filter((p) => p !== pid) : [...prev, pid]
-    );
+  // Close platform dropdown on outside click
+  useEffect(() => {
+    if (!openDropdown) return;
+    const handler = (e: MouseEvent) => {
+      if (platformSelectorRef.current && !platformSelectorRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [openDropdown]);
+
+  const getActiveVariantForGroup = (groupKey: string): string | null => {
+    const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
+    if (!group) return null;
+    const allIds = group.variants.map((v) => v.id);
+    return selectedPlatforms.find((pid) => allIds.includes(pid)) || null;
+  };
+
+  const togglePlatformGroup = (groupKey: string) => {
+    const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
+    if (!group) return;
+    const activeId = getActiveVariantForGroup(groupKey);
+    if (activeId) {
+      // Toggling off — remove whichever variant is active
+      setSelectedPlatforms((prev) => prev.filter((p) => p !== activeId));
+      setOpenDropdown(null);
+    } else {
+      // Toggling on — add the chosen variant (or default)
+      const variantId = variantChoices[groupKey] || group.defaultId;
+      setSelectedPlatforms((prev) => [...prev, variantId]);
+    }
+  };
+
+  const selectVariant = (groupKey: string, variantId: string) => {
+    const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
+    if (!group) return;
+    setVariantChoices((prev) => ({ ...prev, [groupKey]: variantId }));
+    // Swap the active variant in selectedPlatforms
+    const allIds = group.variants.map((v) => v.id);
+    setSelectedPlatforms((prev) => {
+      const without = prev.filter((p) => !allIds.includes(p));
+      return [...without, variantId];
+    });
+    setOpenDropdown(null);
   };
 
   const handleGenerate = async () => {
@@ -214,35 +259,93 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             })()}
           </div>
 
-          {/* Platform toggles */}
-          <div>
+          {/* Platform toggles with content type dropdowns */}
+          <div ref={platformSelectorRef}>
             <label className="block text-sm font-medium text-[var(--navy)]">Platforms</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {(() => {
                 const platformLimit = user ? PLAN_LIMITS[user.plan].platforms : 3;
                 const unlocked = project.platforms.slice(0, platformLimit);
                 const locked = project.platforms.slice(platformLimit);
+
+                // Map project platforms to groups
+                const unlockedGroups = unlocked
+                  .map((p) => PLATFORM_GROUPS.find((g) => g.key === p.platformId))
+                  .filter((g): g is NonNullable<typeof g> => !!g);
+                const lockedGroups = locked
+                  .map((p) => PLATFORM_GROUPS.find((g) => g.key === p.platformId))
+                  .filter((g): g is NonNullable<typeof g> => !!g);
+
                 return (
                   <>
-                    {unlocked.map((p) => {
-                      const active = selectedPlatforms.includes(p.platformId);
+                    {unlockedGroups.map((group) => {
+                      const activeVariant = getActiveVariantForGroup(group.key);
+                      const isActive = !!activeVariant;
+                      const hasDropdown = group.variants.length > 1;
+                      const currentVariant = group.variants.find((v) => v.id === activeVariant);
+                      const isDropdownOpen = openDropdown === group.key;
+
                       return (
-                        <button
-                          key={p.platformId}
-                          onClick={() => togglePlatform(p.platformId)}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                            active
-                              ? "bg-[var(--rose)] text-white"
-                              : "bg-[var(--white-deep)] text-[var(--navy-faint)] hover:bg-[var(--white-dark)]"
-                          }`}
-                        >
-                          {p.platformId}
-                        </button>
+                        <div key={group.key} className="relative">
+                          <div className="flex items-stretch">
+                            <button
+                              onClick={() => togglePlatformGroup(group.key)}
+                              className={`rounded-l-full px-3.5 py-1.5 text-xs font-medium transition ${
+                                isActive
+                                  ? "bg-[var(--rose)] text-white"
+                                  : "bg-[var(--white-deep)] text-[var(--navy-faint)] hover:bg-[var(--white-dark)]"
+                              } ${!hasDropdown ? "rounded-r-full" : ""}`}
+                            >
+                              {group.label}
+                              {isActive && currentVariant && hasDropdown ? `: ${currentVariant.label}` : ""}
+                            </button>
+                            {hasDropdown && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (!isActive) {
+                                    togglePlatformGroup(group.key);
+                                  }
+                                  setOpenDropdown(isDropdownOpen ? null : group.key);
+                                }}
+                                className={`rounded-r-full px-1.5 py-1.5 text-xs transition border-l ${
+                                  isActive
+                                    ? "bg-[var(--rose)] text-white border-white/20"
+                                    : "bg-[var(--white-deep)] text-[var(--navy-faint)] hover:bg-[var(--white-dark)] border-[var(--white-dark)]"
+                                }`}
+                              >
+                                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" className={`transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}>
+                                  <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              </button>
+                            )}
+                          </div>
+                          {isDropdownOpen && hasDropdown && (
+                            <div className="absolute left-0 top-full mt-1 z-20 rounded-lg bg-white shadow-lg border border-[var(--white-dark)] py-1 min-w-[140px]">
+                              {group.variants.map((variant) => {
+                                const isSelected = activeVariant === variant.id;
+                                return (
+                                  <button
+                                    key={variant.id}
+                                    onClick={() => selectVariant(group.key, variant.id)}
+                                    className={`w-full text-left px-3 py-1.5 text-xs transition ${
+                                      isSelected
+                                        ? "bg-[var(--rose-light)] text-[var(--rose-deep)] font-medium"
+                                        : "text-[var(--navy-faint)] hover:bg-[var(--white-deep)]"
+                                    }`}
+                                  >
+                                    {variant.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
-                    {locked.map((p) => (
-                      <span key={p.platformId} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-3 py-1 text-xs text-[var(--navy-hint)]">
-                        {p.platformId}
+                    {lockedGroups.map((group) => (
+                      <span key={group.key} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-3 py-1 text-xs text-[var(--navy-hint)]">
+                        {group.label}
                         <span className="rounded bg-[var(--rose-light)] px-1 text-[10px] font-semibold text-[var(--rose-deep)]">PRO</span>
                       </span>
                     ))}
@@ -305,7 +408,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         <div className="lg:col-span-2">
           {generating && (
             <div className="flex items-center justify-center py-20">
-              <LoadingLogo messages={GENERATION_MESSAGES} size={72} />
+              <LoadingLogo messages={GENERATION_MESSAGES} size={72} intervalMs={3500} />
             </div>
           )}
 

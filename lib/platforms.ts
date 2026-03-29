@@ -43,11 +43,32 @@ CRITICAL SLIDE RULES:
 - Do NOT put explanations, evidence, or multiple sentences on a single slide.
 - COVER and CTA are separate from the content slides. They frame the carousel, not deliver the value.`;
 
+    case "instagram-post":
+      return `OUTPUT FORMAT — INSTAGRAM POST:
+
+Write an Instagram caption — this is a standalone text post, NOT a carousel. No slide markers, no [COVER], no [SLIDE] tags.
+
+STRUCTURE RULES:
+- Line 1 is the hook. It must work as a standalone statement visible before "more". A bold claim, specific number, or direct assertion.
+- Use short paragraphs (1-2 sentences max). Hit return frequently — Instagram captions need white space.
+- Build toward the point. Let the structure create tension or deliver value progressively.
+- End with a question, CTA, or strong closing statement to drive engagement.
+- Under 2200 characters. 400-1000 characters is the sweet spot for engagement.
+- No hashtags in the body text.
+
+Write the caption first, then add hashtags on a separate section:
+
+[CAPTION]
+(The full Instagram caption)
+
+[HASHTAGS]
+(Relevant hashtags, separated by spaces)`;
+
     case "linkedin":
       return `OUTPUT FORMAT — LINKEDIN:
 
 STRUCTURE RULES:
-- Line 1 is the hook. It must work as a standalone statement visible before "see more". Make it a counterintuitive claim, a specific number, or a direct assertion. Never start with "I" or "We".
+- Line 1 is the hook. It must work as a standalone statement visible before "see more". Make it a counterintuitive claim, a specific number, or a direct assertion. Never start with "I" or "We". The hook must create tension or surprise — a claim the reader does not already agree with, a number that contradicts expectations, or a direct challenge to conventional wisdom. A true statement everyone already believes is not a hook.
 - Use single-sentence or maximum two-sentence paragraphs. Hit return frequently. White space is engagement.
 - Build toward the point — do not lead with the conclusion. Let the structure create tension.
 - End with a question, a direct CTA, or a strong closing statement. Not both.
@@ -59,7 +80,15 @@ Write the full LinkedIn post. No labels or section markers needed.`;
 
     case "twitter":
       return `OUTPUT FORMAT — TWITTER/X:
-Write a single tweet. STRICT 280 character limit — count carefully. Be sharp and quotable. No hashtags unless they add genuine meaning. No threads — one standalone tweet only.`;
+
+STRICT 280 character limit — count every character including spaces and punctuation. No threads — one standalone tweet only.
+
+STRUCTURE RULES:
+- The strongest line in the tweet MUST be the last one. Build tension, contrast, or setup, then land the punch at the end. If the most quotable part is in the middle, restructure so it closes.
+- Effective patterns: Contrast format ("[thing everyone does] but [surprising truth]"). Specific number ("[concrete stat] and [insight]"). Direct challenge ("Stop [common practice]"). Observation ("[specific thing] and nobody talks about it").
+- Be sharp and quotable. Every word must earn its place at 280 characters.
+- No hashtags unless one adds genuine meaning to the content (not for reach).
+- No filler words. No "I think that" or "It is worth noting that" — the character limit does not allow it and neither does the platform register.`;
 
     case "reddit":
       return `OUTPUT FORMAT — REDDIT:
@@ -83,15 +112,80 @@ Return exactly this structure:
 
     case "facebook":
       return `OUTPUT FORMAT — FACEBOOK:
-Write a Facebook post. Conversational tone. Use line breaks for readability. Can be longer form — Facebook audiences tolerate more text than other platforms. No hashtags unless very relevant.`;
+
+Facebook rewards personal storytelling, vulnerability, and direct address. The audience wants to feel spoken to, not lectured at. This is not LinkedIn — do not write analytical essays or authority-driven takes.
+
+TONE RULES:
+- Write like you are telling a friend something that happened, something you noticed, or something you changed your mind about. First person, direct address ("you"), personal experience.
+- No jargon-heavy assertions. No "thought leader" register. If it reads like a conference keynote, rewrite it as a conversation.
+- Vulnerability and self-awareness outperform polish. Admitting uncertainty or sharing a genuine mistake earns more engagement than projecting expertise.
+- Use "you" more than "I". Make the reader feel like the post is about them, not about you.
+
+STRUCTURE RULES:
+- The first 2-3 lines are visible in the feed before "See more". This is the hook. It must create curiosity, emotional resonance, or a question the reader wants answered. Do not waste it on setup or context.
+- Short paragraphs: 1-3 sentences max. Hit return frequently. Facebook's text rendering punishes dense blocks.
+- Build through personal narrative, not analytical argument. Start with a specific moment, observation, or experience. Let the insight emerge from the story, not lead it.
+- End with a question or engagement driver. Facebook's algorithm rewards comments heavily. A direct question ("What would you have done?", "Has this happened to you?") outperforms a closing statement.
+- 500-2000 characters is the sweet spot. Longer than Twitter/Threads, but do not write a LinkedIn-length essay.
+
+FORMATTING RULES:
+- No hashtags unless one is directly relevant to the topic (max 1-2, never a block of hashtags).
+- No bullet points. Prose and story structure only.
+- Line breaks for readability. Every 1-3 sentences.
+- Can use emoji sparingly if the voice profile allows — but never as bullet substitutes.
+
+Write the full Facebook post. No labels or section markers needed.`;
 
     case "tiktok":
       return `OUTPUT FORMAT — TIKTOK:
 Write a TikTok caption. Under 150 characters for maximum reach (longer captions are truncated in the feed). Casual, direct, engaging. Add 3-5 relevant hashtags at the end on a new line.`;
 
+    case "tiktok-script":
+      return `OUTPUT FORMAT — TIKTOK VIDEO SCRIPT:
+
+A TikTok script is written for spoken delivery to camera or as voiceover. Write for speech — natural rhythm, contractions, short punches. TikTok rewards fast pacing and direct address.
+
+SCRIPT RULES:
+- Hook (0-3 seconds): One sentence max. Must stop the scroll instantly. Direct address, a bold claim, or a pattern interrupt. No slow openings.
+- Body (3-45 seconds): 3-5 spoken points. Each on a new line. Write as natural speech — the creator will read this aloud or use as a voiceover guide. Short sentences, fast rhythm.
+- CTA (final 3-5 seconds): One clear, verbal call to action. Specific beats vague ("follow for part 2" beats "let me know").
+- Caption: Under 150 characters. First line must hook without tapping "more".
+- Hashtags: 3-5 relevant hashtags on a separate line.
+
+Return exactly this structure:
+[HOOK]
+(One sentence, spoken to camera, max 15 words)
+[BODY]
+(Point 1 — one line, spoken naturally)
+(Point 2 — one line, spoken naturally)
+(Point 3 — one line, spoken naturally)
+(Point 4 — optional)
+(Point 5 — optional)
+[CTA]
+(One specific verbal call to action)
+[CAPTION]
+(Under 150 characters — hooks immediately)
+[HASHTAGS]
+(3-5 hashtags)`;
+
     case "threads":
       return `OUTPUT FORMAT — THREADS:
-Write a single Threads post. Under 500 characters. Conversational, direct, and slightly more casual than LinkedIn. Can end with a question to drive replies. No hashtags — they do not perform well on Threads.`;
+
+Threads rewards thinking out loud, not publishing polished takes. The register is casual, direct, and human. If it would work on LinkedIn without changes, it is too polished for Threads.
+
+TONE RULES:
+- Write like you are thinking out loud in public, not crafting a post. Incomplete thoughts are fine. Rough edges are fine.
+- Shorter sentences. Fragments are OK. Can start with "Honestly," or "The thing is," or "Nobody talks about this but" — conversational openers that would feel wrong on LinkedIn.
+- First person works well. Direct observations work well. Hot takes work well if they are genuine, not performative.
+- No jargon. No authority posturing. No "here is what I have learned" essay structure.
+
+STRUCTURE RULES:
+- Under 500 characters. Count carefully.
+- One main idea. Do not try to make multiple points — save that for a thread.
+- MUST end with a question, an open-ended prompt, or an incomplete thought that invites replies. This is not optional. Threads surfaces posts that generate replies. Examples: "...right?", "What am I missing?", "Anyone else?", "Genuinely asking."
+- No hashtags — they do not perform on Threads and signal brand content.
+
+Write the full Threads post. No labels or section markers needed.`;
 
     // ── NEW PLATFORMS ──────────────────────────────────────────────────────
 
