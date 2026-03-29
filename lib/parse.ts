@@ -1,5 +1,58 @@
 import { Slide, CarouselParsed, CarouselCover, CarouselCta } from "./types";
 
+// ── VALIDATION PREAMBLE STRIPPER ─────────────────────────────────────────
+// The validation pass can leak reasoning before the actual content.
+// Strip everything before the first recognised structural marker.
+
+// Markers that parsers expect at the start of structured output.
+const STRUCTURAL_MARKERS = /\[(?:COVER|SLIDE\s*\d+|CTA|CAPTION|HASHTAGS|TWEET\s*\d+|POST\s*\d+|HOOK|BODY|BROLL|B-ROLL|FRAME\s*\d+|TITLE)\]/i;
+
+// Lines that read like validator commentary — used to strip inline reasoning from plain-text outputs.
+// These match complete lines, not partial content. Each is tested per-line with the `i` flag.
+// IMPORTANT: Keep patterns narrow. Every pattern must be specific enough that no legitimate
+// social media sentence would match. "This is a" or "Here is the" are too broad.
+// Always require the full qualifier chain (e.g. "Here is the corrected", not "Here is the").
+const VALIDATOR_LINE_PATTERNS = [
+  /^(?:I (?:need to|will|should|'ll) (?:check|review|look|examine|verify|validate))\b/i,
+  /^(?:Let me (?:check|review|look|examine))\b/i,
+  /^(?:Checking|Looking|Reviewing|Examining)\s+(?:for|the|this|at|through)\b/i,
+  /^(?:Here (?:is|are) the (?:corrected|rewritten|revised|updated))\b/i,
+  /^(?:These?\s+(?:sentences?|lines?|paragraphs?)\s+(?:form|violate|break))\b/i,
+  /^(?:This (?:violates?|breaks?) (?:the|a|rule|constraint|pattern))\b/i,
+  /^(?:Violation|Rewrite|Rewritten|Corrected|Fixed|Updated)\s*:/i,
+  /^\d+\.\s*(?:No |Found |Checking )/i,
+];
+
+/**
+ * Strip validation-pass reasoning that leaked into output.
+ *
+ * For structured platforms: anchors to the first structural marker and
+ * discards everything before it.
+ *
+ * For plain-text platforms: removes individual lines that match validator
+ * commentary patterns. This handles both preamble reasoning AND inline
+ * reasoning (e.g. "These two sentences form a stacked pair. Here is the
+ * rewrite:" appearing between content lines).
+ */
+export function stripValidationPreamble(content: string, structured: boolean): string {
+  if (structured) {
+    const markerMatch = content.match(STRUCTURAL_MARKERS);
+    if (markerMatch?.index && markerMatch.index > 0) {
+      return content.slice(markerMatch.index);
+    }
+    return content;
+  }
+
+  // Plain-text: strip lines that match validator commentary patterns
+  const lines = content.split("\n");
+  const cleaned = lines.filter((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return true; // preserve blank lines
+    return !VALIDATOR_LINE_PATTERNS.some((pattern) => pattern.test(trimmed));
+  });
+  return cleaned.join("\n").trim();
+}
+
 // ── LEONARDO PROMPT EXTRACTOR ────────────────────────────────────────────
 
 export function extractLeonardoPrompt(content: string): { cleanContent: string; leonardoPrompt: string | null } {
@@ -34,12 +87,12 @@ export function parseCarouselSlides(content: string): CarouselParsed {
   }
 
   // Extract CTA section — handle [CTA], **CTA**, CTA:
-  const ctaMatch = content.match(/(?:\[CTA\]|\*\*CTA\*\*|^CTA:)\s*\n([\s\S]*?)(?=(?:\[CAPTION\]|\*\*CAPTION\*\*|CAPTION:)|\[HASHTAGS\]|\*\*HASHTAGS\*\*|HASHTAGS:|$)/im);
+  const ctaMatch = content.match(/(?:\[CTA\]|\*\*CTA\*\*|CTA:)\s*\n([\s\S]*?)(?=\[CAPTION\]|\*\*CAPTION\*\*|\[HASHTAGS\]|\*\*HASHTAGS\*\*|$)/i);
   if (ctaMatch) {
     const block = ctaMatch[1].trim();
-    const subtitle = block.match(/^(?:Subtitle|Sub):\s*(.+)$/im)?.[1]?.trim() || "";
-    const heading = block.match(/^Heading:\s*(.+)$/im)?.[1]?.trim() || "";
-    const button = block.match(/^(?:Button|CTA Button):\s*(.+)$/im)?.[1]?.trim() || "";
+    const subtitle = block.match(/^(?:\*\*)?(?:Subtitle|Sub)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    const heading = block.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    const button = block.match(/^(?:\*\*)?(?:Button|CTA Button)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
     if (subtitle || heading || button) {
       cta = { subtitle, heading, button };
     }
@@ -47,12 +100,15 @@ export function parseCarouselSlides(content: string): CarouselParsed {
   }
 
   // Extract cover section — handle [COVER], **COVER**, COVER:
-  const coverMatch = content.match(/(?:\[COVER\]|\*\*COVER\*\*|^COVER:)\s*\n([\s\S]*?)(?=(?:\[SLIDE|\*\*SLIDE)|\[CTA\]|\*\*CTA\*\*|CTA:|$)/im);
+  const coverMatch = content.match(/(?:\[COVER\]|\*\*COVER\*\*|COVER:)\s*\n([\s\S]*?)(?=\[SLIDE|\*\*SLIDE|\[CTA\]|\*\*CTA\*\*|$)/i);
   if (coverMatch) {
     const block = coverMatch[1].trim();
-    const subtitle = block.match(/^(?:Subtitle|Sub):\s*(.+)$/im)?.[1]?.trim() || "";
-    const heading = block.match(/^Heading:\s*(.+)$/im)?.[1]?.trim() || "";
-    const description = block.match(/^Description:\s*(.+)$/im)?.[1]?.trim() || "";
+    if (process.env.DEBUG_RAW_OUTPUT === "true") {
+      console.log(JSON.stringify({ level: "debug", event: "COVER_BLOCK_RAW", block }));
+    }
+    const subtitle = block.match(/^(?:\*\*)?(?:Subtitle|Sub)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    const heading = block.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    const description = block.match(/^(?:\*\*)?Description(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
     if (subtitle || heading || description) {
       cover = { subtitle, heading, description };
     }
@@ -199,15 +255,16 @@ export function parseStoryFrames(
     const number = parseInt(match[1] || match[2] || match[3], 10);
     const blockContent = match[4].trim();
 
-    // Extract Text: and Notes: from each frame block
-    const textMatch = blockContent.match(/^Text:\s*(.+?)(?:\nNotes:|$)/im);
-    const notesMatch = blockContent.match(/^Notes:\s*(.+?)$/im);
+    // Extract Text: and Notes: from each frame block.
+    // Notes: may be on the same line or a following line, and may be absent.
+    const textMatch = blockContent.match(/^Text:\s*([\s\S]*?)(?=\nNotes:|\n*$)/im);
+    const notesMatch = blockContent.match(/^Notes:\s*([\s\S]*?)$/im);
 
-    const text = textMatch ? textMatch[1].trim() : blockContent;
-    const notes = notesMatch ? notesMatch[1].trim() : undefined;
+    const text = textMatch ? textMatch[1].trim() : blockContent.replace(/^Notes:[\s\S]*/im, "").trim();
+    const notes = notesMatch ? notesMatch[1].trim() : "";
 
     if (text) {
-      frames.push({ number, text, notes });
+      frames.push(notes ? { number, text, notes } : { number, text });
     }
   }
 

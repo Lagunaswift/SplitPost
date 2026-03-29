@@ -1,6 +1,48 @@
 import { Project, Pillar, DEFAULT_BANNED_PHRASES, PLATFORM_GROUPS } from "./types";
 
-export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string, options?: { includeLeonardo?: boolean }): string {
+/**
+ * Extract a carousel cover heading from master content.
+ * Takes the first sentence and compresses it to ~3-7 words.
+ * Falls back to null if content is too short or unparseable.
+ */
+function extractCoverHook(masterContent: string): string | null {
+  // Normalise whitespace, grab first 1-3 sentences
+  const flat = masterContent.replace(/\n+/g, " ").trim();
+  const sentences = flat.match(/[^.!?]+[.!?]+/g)?.slice(0, 3) ?? [];
+  if (sentences.length === 0) return null;
+
+  // Pick the sentence with the strongest hook potential:
+  // prefer sentences with contrast words, numbers, or provocative framing
+  const hookSignals = /\b(but|not|never|wrong|myth|most|only|stop|actually|problem|mistake|overlooked|ignored|missing)\b/i;
+  const best = sentences.find((s) => hookSignals.test(s)) ?? sentences[0];
+  const cleaned = best.replace(/[.!?]+$/, "").trim();
+
+  // Compress: take the core claim, strip preamble
+  // If it's short enough already (under 50 chars), use it directly
+  if (cleaned.length <= 50) return cleaned;
+
+  // Strip common openings: "Most people think...", "The truth is...", "What most X don't know is..."
+  const stripped = cleaned
+    .replace(/^(most people think|the truth is|what most \w+ don't know is|the problem is|here's the thing)\s*[:,]?\s*/i, "")
+    .trim();
+
+  // Truncate at a natural break point within 4-9 words
+  const words = stripped.split(/\s+/);
+  if (words.length <= 9) return stripped;
+
+  // Look for a comma, dash, or conjunction to break at
+  for (let i = Math.min(8, words.length - 1); i >= 4; i--) {
+    const word = words[i];
+    if (/[,;—]$/.test(word) || /^(and|but|or|yet|so|for|not)$/i.test(words[i + 1] ?? "")) {
+      return words.slice(0, i + 1).join(" ").replace(/[,;:\-—]+$/, "").trim();
+    }
+  }
+
+  // No natural break — take 7 words and clean
+  return words.slice(0, 7).join(" ").replace(/[,;:\-—]+$/, "").trim();
+}
+
+export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string, options?: { masterContent?: string }): string {
   const v = project.voice;
 
   let prompt = `You produce social media content for ${project.name} — ${project.description}.`;
@@ -85,22 +127,37 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
     prompt += `\n${pillar.structure}`;
   }
 
-  // Leonardo image prompt (Pro+ only)
-  if (options?.includeLeonardo) {
-    const style = project.leonardoStyle || "clean, modern, professional";
-    prompt += `\n\nIMAGE PROMPT:`;
-    prompt += `\nAfter each platform output, include a section tagged [LEONARDO_PROMPT]:`;
-    prompt += `\nWrite a detailed image generation prompt suitable for Leonardo.ai.`;
-    prompt += `\nThe prompt should:`;
-    prompt += `\n- Describe a visual that complements the specific post content`;
-    prompt += `\n- Match the brand's visual style: ${style}`;
-    prompt += `\n- Be specific about composition, lighting, colour palette, and mood`;
-    prompt += `\n- Never include text in the image (text overlays are handled separately)`;
-    prompt += `\n- Be 1-3 sentences, direct, no preamble`;
-    prompt += `\n- Format: [LEONARDO_PROMPT]: <the prompt>`;
+  // Carousel cover hook — pre-extract and inject directly.
+  // The model defaults to generic labels when left to choose, so we prescribe the heading.
+  if (platformId === "instagram" && options?.masterContent) {
+    const hookHeading = extractCoverHook(options.masterContent);
+    if (hookHeading) {
+      // Inject the hook as a hard override into the platform instructions template
+      // rather than as a system-level directive the model can deprioritise
+      prompt += `\n\nCOVER HEADING — MANDATORY OVERRIDE:`;
+      prompt += `\nThe [COVER] Heading field MUST contain exactly: "${hookHeading}"`;
+      prompt += `\nThis is not a suggestion. Copy this heading verbatim into the Heading field. Do NOT paraphrase, shorten, or replace it with a topic label.`;
+      prompt += `\nWrite the Subtitle and Description to frame this heading.`;
+      if (process.env.DEBUG_RAW_OUTPUT === "true") {
+        console.log(JSON.stringify({ level: "debug", route: "generate", event: "COVER_HOOK_INJECTED", hookHeading }));
+      }
+    }
   }
 
   return prompt;
+}
+
+export function assembleLeonardoPrompt(project: Project, pillar: Pillar): string {
+  const style = project.leonardoStyle || "clean, modern, professional";
+  return `You generate image prompts for Leonardo.ai. Write a single image generation prompt for a social media post about "${pillar.label}" by ${project.name}.
+
+The prompt should:
+- Describe a visual that complements the content topic
+- Match the brand's visual style: ${style}
+- Be specific about composition, lighting, colour palette, and mood
+- Never include text in the image (text overlays are handled separately)
+- Be 1-3 sentences, direct, no preamble
+- Return ONLY the image prompt, nothing else`;
 }
 
 export function assembleValidationPrompt(project: Project, platformId?: string): string {
@@ -171,7 +228,12 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `- These markers are parsed by downstream code. Changing "[SLIDE 1]" to "**Slide 1**" or "Slide 1:" will break the output.\n`;
   prompt += `- Only edit the content between markers, never the markers themselves.\n`;
 
-  prompt += `\nIf you find NO violations, return the text EXACTLY as provided. Do not add commentary. Return ONLY the corrected text in the exact same format.`;
+  prompt += `\nCRITICAL OUTPUT RULES:`;
+  prompt += `\n- Return ONLY the corrected text. No reasoning, no violation lists, no commentary, no preamble.`;
+  prompt += `\n- Do NOT write "I need to check...", "Let me review...", "Checking for...", or any analysis.`;
+  prompt += `\n- Do NOT number violations or explain what you changed.`;
+  prompt += `\n- If you find no violations, return the text exactly as provided.`;
+  prompt += `\n- Your output must start with the first line of the content (e.g. [COVER], [TWEET 1], [HOOK], or the post body). Nothing before it.`;
 
   return prompt;
 }

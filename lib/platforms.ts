@@ -9,9 +9,9 @@ export function getPlatformInstructions(platformId: string): string {
 STRUCTURE — 6 visual slides total (cover + 4 content + CTA). Each has a specific job:
 
 [COVER]
-Subtitle: (3-5 word topic label — the content pillar or angle, e.g. "Training Myth Debunked")
-Heading: (main topic, 3-7 words — this is the hook, e.g. "Your Core Training Is Incomplete")
-Description: (one sentence expanding the hook, max 15 words)
+Subtitle: (3-5 word topic label — the angle or category, e.g. "Training Myth Debunked")
+Heading: (the hook — a provocative or curiosity-driven claim drawn from the master content's strongest insight, 3-7 words. NOT the pillar name. e.g. "Your Core Training Is Incomplete")
+Description: (one sentence expanding the hook, max 15 words — give the reader a reason to swipe)
 
 [SLIDE 1]
 (WHY IT MATTERS — give the reader a reason to care. Set the stakes. One sentence, max 25 words.)
@@ -34,14 +34,15 @@ Button: (2-5 words for CTA button, e.g. "Follow for More")
 (Instagram caption — this is where all the depth, context, and nuance goes. Conversational, under 2200 characters. The caption tells the story. The slides are the scannable version.)
 
 [HASHTAGS]
-(Relevant hashtags, separated by spaces — double-check spelling of every word in every hashtag)
+(3-5 hashtags only. Niche and specific to the content — not broad generic tags like #fitness or #motivation. Double-check spelling of every word in every hashtag.)
 
 CRITICAL SLIDE RULES:
 - Each content slide (1-4) must be ONE sentence, maximum 25 words. Hard limit.
 - Slides are scannable headlines. A reader absorbs each in 2 seconds.
 - The CAPTION carries depth and explanation. Slides carry the compressed version. They are NOT the same text.
 - Do NOT put explanations, evidence, or multiple sentences on a single slide.
-- COVER and CTA are separate from the content slides. They frame the carousel, not deliver the value.`;
+- COVER and CTA are separate from the content slides. They frame the carousel, not deliver the value.
+- The COVER heading must be a HOOK, not a topic label. Pull the most surprising or counterintuitive claim from the master content. "Training Science" or "Nutrition Tips" are not hooks. "Your Rep Scheme Is Wrong" is.`;
 
     case "instagram-post":
       return `OUTPUT FORMAT — INSTAGRAM POST:
@@ -62,7 +63,7 @@ Write the caption first, then add hashtags on a separate section:
 (The full Instagram caption)
 
 [HASHTAGS]
-(Relevant hashtags, separated by spaces)`;
+(3-5 hashtags only. Niche and specific — not broad generic tags. Double-check spelling.)`;
 
     case "linkedin":
       return `OUTPUT FORMAT — LINKEDIN:
@@ -72,7 +73,7 @@ STRUCTURE RULES:
 - Use single-sentence or maximum two-sentence paragraphs. Hit return frequently. White space is engagement.
 - Build toward the point — do not lead with the conclusion. Let the structure create tension.
 - End with a question, a direct CTA, or a strong closing statement. Not both.
-- No hashtags in the body. 3-5 relevant hashtags on the final line only.
+- No hashtags in the body. 1-3 relevant hashtags on the final line only. Niche and specific — not broad tags like #leadership or #business.
 - Under 3000 characters. 800-1500 characters is the sweet spot for engagement.
 - No bullet points unless the post is explicitly a list format. Prose outperforms bullets on LinkedIn.
 
@@ -129,7 +130,7 @@ STRUCTURE RULES:
 - 500-2000 characters is the sweet spot. Longer than Twitter/Threads, but do not write a LinkedIn-length essay.
 
 FORMATTING RULES:
-- No hashtags unless one is directly relevant to the topic (max 1-2, never a block of hashtags).
+- 0-2 hashtags maximum. Only if directly relevant to the topic. Never a block of hashtags. Most Facebook posts perform better with zero.
 - No bullet points. Prose and story structure only.
 - Line breaks for readability. Every 1-3 sentences.
 - Can use emoji sparingly if the voice profile allows — but never as bullet substitutes.
@@ -137,8 +138,15 @@ FORMATTING RULES:
 Write the full Facebook post. No labels or section markers needed.`;
 
     case "tiktok":
-      return `OUTPUT FORMAT — TIKTOK:
-Write a TikTok caption. Under 150 characters for maximum reach (longer captions are truncated in the feed). Casual, direct, engaging. Add 3-5 relevant hashtags at the end on a new line.`;
+      return `OUTPUT FORMAT — TIKTOK CAPTION:
+
+The first ~150 characters are visible in the feed before "more". The caption and hashtags combined must fit within 150 characters to display fully without truncation.
+
+RULES:
+- Caption first: one punchy line, casual, direct. Under 100 characters to leave room for hashtags.
+- Then 2-3 hashtags. Niche and specific, not broad.
+- Total output (caption + hashtags + spaces) must be under 150 characters. Count carefully.
+- No section markers needed. Just the caption and hashtags.`;
 
     case "tiktok-script":
       return `OUTPUT FORMAT — TIKTOK VIDEO SCRIPT:
@@ -149,8 +157,8 @@ SCRIPT RULES:
 - Hook (0-3 seconds): One sentence max. Must stop the scroll instantly. Direct address, a bold claim, or a pattern interrupt. No slow openings.
 - Body (3-45 seconds): 3-5 spoken points. Each on a new line. Write as natural speech — the creator will read this aloud or use as a voiceover guide. Short sentences, fast rhythm.
 - CTA (final 3-5 seconds): One clear, verbal call to action. Specific beats vague ("follow for part 2" beats "let me know").
-- Caption: Under 150 characters. First line must hook without tapping "more".
-- Hashtags: 3-5 relevant hashtags on a separate line.
+- Caption: Under 150 characters total including hashtags. TikTok truncates longer captions in the feed. Budget the text to leave room for tags.
+- Hashtags: 3-5 niche hashtags. These count toward the 150-char caption limit.
 
 Return exactly this structure:
 [HOOK]
@@ -164,9 +172,9 @@ Return exactly this structure:
 [CTA]
 (One specific verbal call to action)
 [CAPTION]
-(Under 150 characters — hooks immediately)
+(Under 150 characters total including hashtags — hooks immediately)
 [HASHTAGS]
-(3-5 hashtags)`;
+(3-5 niche hashtags — these count toward the 150-char limit)`;
 
     case "threads":
       return `OUTPUT FORMAT — THREADS:
@@ -175,14 +183,15 @@ Threads rewards thinking out loud, not publishing polished takes. The register i
 
 TONE RULES:
 - Write like you are thinking out loud in public, not crafting a post. Incomplete thoughts are fine. Rough edges are fine.
-- Shorter sentences. Fragments are OK. Can start with "Honestly," or "The thing is," or "Nobody talks about this but" — conversational openers that would feel wrong on LinkedIn.
+- Shorter sentences. Fragments are OK. Conversational openers that would feel wrong on LinkedIn are fine here.
+- Do NOT open with filler words: "Honestly,", "So,", "Look,", "Here's the thing,", "Real talk,". Start with the actual observation or claim.
 - First person works well. Direct observations work well. Hot takes work well if they are genuine, not performative.
 - No jargon. No authority posturing. No "here is what I have learned" essay structure.
 
 STRUCTURE RULES:
 - Under 500 characters. Count carefully.
 - One main idea. Do not try to make multiple points — save that for a thread.
-- MUST end with a question, an open-ended prompt, or an incomplete thought that invites replies. This is not optional. Threads surfaces posts that generate replies. Examples: "...right?", "What am I missing?", "Anyone else?", "Genuinely asking."
+- End with an incomplete thought, a trailing observation, or a genuine question that comes from the content — not a generic engagement prompt. "Anyone else?", "Thoughts?", "Right?", "Am I wrong?" are engagement bait and read as algorithm-chasing. Instead, end with something specific: a trailing implication, an unanswered question from the content itself, or just let the thought land without asking for validation.
 - No hashtags — they do not perform on Threads and signal brand content.
 
 Write the full Threads post. No labels or section markers needed.`;
@@ -202,7 +211,7 @@ THREAD RULES:
 - Final tweet is the payoff: conclusion, CTA, or the sharpest line in the thread. Make it the most quotable.
 - Vary sentence length within tweets. Short punches work well.
 - Do not number the tweets in your output — the format below handles numbering.
-- No hashtags unless one is directly relevant to the topic.
+- No hashtags in the thread body. The final tweet may include 1-2 niche hashtags if directly relevant — never a block of hashtags.
 
 Return exactly this structure, one tweet per block:
 [TWEET 1]
@@ -249,9 +258,9 @@ SCRIPT RULES:
 - Hook (0-3 seconds): One sentence max. Must stop the scroll instantly. Direct address or a bold claim works best. Do not waste words.
 - Body (3-45 seconds): 3-5 spoken points. Each on a new line. Write as natural speech — avoid overly formal constructions. Short sentences land better than long ones when spoken.
 - CTA (final 5 seconds): One clear, verbal call to action. Specific is better than vague ("comment your answer below" beats "let me know what you think").
-- Caption: Under 150 characters. First line must work without "more". Hook immediately.
+- Caption: One line, max 100 characters. A short hook or summary — the video does the explaining. This is NOT a condensed version of the script. It is a teaser that makes someone watch.
 - B-roll notes: Optional. One brief note per body point suggesting visuals. Practical suggestions only.
-- Hashtags: 5-10 relevant hashtags on a separate line.
+- Hashtags: 3-5 niche hashtags only. Specific to the content, not broad generic tags.
 
 Return exactly this structure:
 [HOOK]
@@ -267,9 +276,9 @@ Return exactly this structure:
 [BROLL]
 (Optional brief visual suggestions per body point, e.g. "Point 1: close-up of hands typing")
 [CAPTION]
-(Under 150 characters — hooks from first word)
+(One line, max 100 characters — a teaser, not a summary)
 [HASHTAGS]
-(5-10 hashtags — check spelling of every word)`;
+(3-5 niche hashtags — check spelling of every word)`;
 
     case "instagram-story":
       return `OUTPUT FORMAT — INSTAGRAM STORY:

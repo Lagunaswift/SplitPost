@@ -36,6 +36,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [masterContent, setMasterContent] = useState("");
   const [generating, setGenerating] = useState(false);
   const [results, setResults] = useState<PlatformResult[]>([]);
+  const [leonardoPrompt, setLeonardoPrompt] = useState<string | undefined>();
   const [error, setError] = useState("");
   const [usage, setUsage] = useState({ used: 0, limit: 0 });
 
@@ -62,39 +63,40 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     return () => document.removeEventListener("mousedown", handler);
   }, [openDropdown]);
 
-  const getActiveVariantForGroup = (groupKey: string): string | null => {
+  const getActiveVariantsForGroup = (groupKey: string): string[] => {
     const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
-    if (!group) return null;
+    if (!group) return [];
     const allIds = group.variants.map((v) => v.id);
-    return selectedPlatforms.find((pid) => allIds.includes(pid)) || null;
+    return selectedPlatforms.filter((pid) => allIds.includes(pid));
   };
 
   const togglePlatformGroup = (groupKey: string) => {
     const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
     if (!group) return;
-    const activeId = getActiveVariantForGroup(groupKey);
-    if (activeId) {
-      // Toggling off — remove whichever variant is active
-      setSelectedPlatforms((prev) => prev.filter((p) => p !== activeId));
+    const activeIds = getActiveVariantsForGroup(groupKey);
+    if (activeIds.length > 0) {
+      // Toggling off — remove all variants for this group
+      const allIds = group.variants.map((v) => v.id);
+      setSelectedPlatforms((prev) => prev.filter((p) => !allIds.includes(p)));
       setOpenDropdown(null);
     } else {
-      // Toggling on — add the chosen variant (or default)
+      // Toggling on — add the default variant
       const variantId = variantChoices[groupKey] || group.defaultId;
       setSelectedPlatforms((prev) => [...prev, variantId]);
     }
   };
 
-  const selectVariant = (groupKey: string, variantId: string) => {
+  const toggleVariant = (groupKey: string, variantId: string) => {
     const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
     if (!group) return;
-    setVariantChoices((prev) => ({ ...prev, [groupKey]: variantId }));
-    // Swap the active variant in selectedPlatforms
-    const allIds = group.variants.map((v) => v.id);
-    setSelectedPlatforms((prev) => {
-      const without = prev.filter((p) => !allIds.includes(p));
-      return [...without, variantId];
-    });
-    setOpenDropdown(null);
+    const activeIds = getActiveVariantsForGroup(groupKey);
+    if (activeIds.includes(variantId)) {
+      // Deselect this variant — but keep the group on if others remain
+      setSelectedPlatforms((prev) => prev.filter((p) => p !== variantId));
+    } else {
+      // Add this variant
+      setSelectedPlatforms((prev) => [...prev, variantId]);
+    }
   };
 
   const handleGenerate = async () => {
@@ -102,6 +104,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     setGenerating(true);
     setError("");
     setResults([]);
+    setLeonardoPrompt(undefined);
 
     try {
       const token = await getIdToken();
@@ -126,6 +129,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       }
 
       setResults(data.results);
+      if (data.leonardoPrompt) setLeonardoPrompt(data.leonardoPrompt);
+      if (data.partialFailure) {
+        setError(`${data.failedPlatforms} platform(s) failed to generate. Successful results are shown below.`);
+      }
       setUsage((prev) => ({ ...prev, used: prev.used + 1 }));
     } catch (err) {
       if (err instanceof TypeError && err.message.includes("fetch")) {
@@ -279,10 +286,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 return (
                   <>
                     {unlockedGroups.map((group) => {
-                      const activeVariant = getActiveVariantForGroup(group.key);
-                      const isActive = !!activeVariant;
+                      const activeVariants = getActiveVariantsForGroup(group.key);
+                      const isActive = activeVariants.length > 0;
                       const hasDropdown = group.variants.length > 1;
-                      const currentVariant = group.variants.find((v) => v.id === activeVariant);
+                      const activeLabels = group.variants
+                        .filter((v) => activeVariants.includes(v.id))
+                        .map((v) => v.label);
                       const isDropdownOpen = openDropdown === group.key;
 
                       return (
@@ -297,7 +306,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                               } ${!hasDropdown ? "rounded-r-full" : ""}`}
                             >
                               {group.label}
-                              {isActive && currentVariant && hasDropdown ? `: ${currentVariant.label}` : ""}
+                              {isActive && hasDropdown && activeLabels.length > 0 ? `: ${activeLabels.join(", ")}` : ""}
                             </button>
                             {hasDropdown && (
                               <button
@@ -321,19 +330,30 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                             )}
                           </div>
                           {isDropdownOpen && hasDropdown && (
-                            <div className="absolute left-0 top-full mt-1 z-20 rounded-lg bg-white shadow-lg border border-[var(--white-dark)] py-1 min-w-[140px]">
+                            <div className="absolute left-0 top-full mt-1 z-20 rounded-lg bg-white shadow-lg border border-[var(--white-dark)] py-1 min-w-[160px]">
                               {group.variants.map((variant) => {
-                                const isSelected = activeVariant === variant.id;
+                                const isSelected = activeVariants.includes(variant.id);
                                 return (
                                   <button
                                     key={variant.id}
-                                    onClick={() => selectVariant(group.key, variant.id)}
-                                    className={`w-full text-left px-3 py-1.5 text-xs transition ${
+                                    onClick={() => toggleVariant(group.key, variant.id)}
+                                    className={`w-full text-left px-3 py-1.5 text-xs transition flex items-center gap-2 ${
                                       isSelected
                                         ? "bg-[var(--rose-light)] text-[var(--rose-deep)] font-medium"
                                         : "text-[var(--navy-faint)] hover:bg-[var(--white-deep)]"
                                     }`}
                                   >
+                                    <span className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded border ${
+                                      isSelected
+                                        ? "bg-[var(--rose)] border-[var(--rose)]"
+                                        : "border-[var(--border)]"
+                                    }`}>
+                                      {isSelected && (
+                                        <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+                                          <path d="M1.5 4L3.2 5.7L6.5 2.3" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
+                                      )}
+                                    </span>
                                     {variant.label}
                                   </button>
                                 );
@@ -440,8 +460,14 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 )}
               </div>
 
+              {leonardoPrompt ? (
+                <LeonardoPrompt prompt={leonardoPrompt} />
+              ) : user?.plan === "free" ? (
+                <LeonardoPrompt prompt="" locked />
+              ) : null}
+
               {results.map((result) => (
-                <ResultCard key={result.platform} result={result} project={project} getIdToken={getIdToken} userPlan={user?.plan || "free"} />
+                <ResultCard key={result.platform} result={result} project={project} getIdToken={getIdToken} />
               ))}
             </div>
           )}
@@ -457,14 +483,52 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   );
 }
 
-function ResultCard({ result, project, getIdToken, userPlan }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null>; userPlan: string }) {
+interface EditableCarousel {
+  cover: { subtitle: string; heading: string; description: string };
+  slides: { body: string }[];
+  cta: { heading: string; subtitle: string; buttonText: string };
+}
+
+function ResultCard({ result, project, getIdToken }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null> }) {
   const [copied, setCopied] = useState(false);
   const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; url: string }> | null>(null);
   const [carouselZipUrl, setCarouselZipUrl] = useState<string | null>(null);
   const [renderingCarousel, setRenderingCarousel] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
+
+  // Editable carousel state — initialised from parsed result
+  const [editableCarousel, setEditableCarousel] = useState<EditableCarousel | null>(() => {
+    if (result.platform !== "instagram" || !result.slides?.length) return null;
+    return {
+      cover: {
+        subtitle: result.cover?.subtitle ?? "",
+        heading: result.cover?.heading ?? "",
+        description: result.cover?.description ?? "",
+      },
+      slides: result.slides.map((s) => ({ body: s.body })),
+      cta: {
+        heading: result.cta?.heading ?? "",
+        subtitle: result.cta?.subtitle ?? "",
+        buttonText: result.cta?.button ?? "",
+      },
+    };
+  });
+
   const platformDef = PLATFORMS.find((p) => p.id === result.platform);
   const label = platformDef?.label ?? result.platform;
+
+  // Failed platform — show error state
+  if (result.error) {
+    return (
+      <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--rose)]/20 opacity-70">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium text-[var(--navy)]">{label}</h3>
+          <span className="text-xs text-[var(--rose-deep)]">Failed</span>
+        </div>
+        <p className="mt-2 text-sm text-[var(--rose-deep)]">{result.content}</p>
+      </div>
+    );
+  }
 
   const canRenderCarousel = result.slides?.length &&
     result.platform === "instagram" &&
@@ -472,9 +536,11 @@ function ResultCard({ result, project, getIdToken, userPlan }: { result: Platfor
     isCarouselBrandingReady(project.carouselBranding);
 
   const handleRenderCarousel = async () => {
-    if (!project.carouselBranding) return;
+    if (!project.carouselBranding || !editableCarousel) return;
     setRenderingCarousel(true);
     setRenderError(null);
+    setCarouselImages(null);
+    setCarouselZipUrl(null);
     try {
       const token = await getIdToken();
       if (!token) throw new Error("Not authenticated");
@@ -486,9 +552,13 @@ function ResultCard({ result, project, getIdToken, userPlan }: { result: Platfor
         },
         body: JSON.stringify({
           projectId: project.id,
-          cover: result.cover || null,
-          slides: result.slides,
-          cta: result.cta || null,
+          cover: editableCarousel.cover.heading
+            ? { subtitle: editableCarousel.cover.subtitle, heading: editableCarousel.cover.heading, description: editableCarousel.cover.description }
+            : null,
+          slides: editableCarousel.slides.map((s, i) => ({ heading: `Slide ${i + 1}`, body: s.body })),
+          cta: editableCarousel.cta.heading
+            ? { subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, button: editableCarousel.cta.buttonText }
+            : null,
         }),
       });
       if (!res.ok) {
@@ -565,40 +635,86 @@ function ResultCard({ result, project, getIdToken, userPlan }: { result: Platfor
       </div>
 
       {/* ── INSTAGRAM CAROUSEL ── */}
-      {result.slides && result.slides.length > 0 && (
+      {editableCarousel && result.slides && result.slides.length > 0 && (
         <div className="mt-3 space-y-2">
           {/* Cover */}
-          {result.cover && (
-            <>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Cover</p>
-              <div className="rounded-xl bg-[var(--rose-light)] ring-1 ring-[var(--rose)] p-3">
-                <p className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)] mb-1">{result.cover.subtitle}</p>
-                <p className="text-sm font-semibold text-[var(--navy)]">{result.cover.heading}</p>
-                <p className="mt-1 text-xs text-[var(--navy-soft)]">{result.cover.description}</p>
-              </div>
-            </>
-          )}
+          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Cover</p>
+          <div className="rounded-xl bg-[var(--rose-light)] ring-1 ring-[var(--rose)] p-3 space-y-2">
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Subtitle</label>
+              <input
+                value={editableCarousel.cover.subtitle}
+                onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, subtitle: e.target.value } } : prev)}
+                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-xs text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Heading</label>
+              <input
+                value={editableCarousel.cover.heading}
+                onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, heading: e.target.value } } : prev)}
+                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-sm font-semibold text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Description</label>
+              <input
+                value={editableCarousel.cover.description}
+                onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, description: e.target.value } } : prev)}
+                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-xs text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+              />
+            </div>
+          </div>
 
+          {/* Slides */}
           <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Carousel Slides</p>
-          {result.slides.map((slide, i) => (
+          {editableCarousel.slides.map((slide, i) => (
             <div key={i} className="rounded-xl bg-[var(--white-deep)] p-3">
-              <p className="text-xs font-medium text-[var(--navy-hint)]">{slide.heading}</p>
-              <p className="mt-1 text-sm text-[var(--navy)] whitespace-pre-wrap">{slide.body}</p>
+              <label className="text-xs font-medium text-[var(--navy-hint)]">Slide {i + 1}</label>
+              <textarea
+                value={slide.body}
+                onChange={(e) => setEditableCarousel((prev) => {
+                  if (!prev) return prev;
+                  const slides = [...prev.slides];
+                  slides[i] = { body: e.target.value };
+                  return { ...prev, slides };
+                })}
+                rows={2}
+                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
+              />
             </div>
           ))}
 
           {/* CTA */}
-          {result.cta && (
-            <>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">CTA</p>
-              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">{result.cta.subtitle}</p>
-                <p className="text-sm font-semibold text-[var(--navy)]">{result.cta.heading}</p>
-                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">{result.cta.button}</p>
-              </div>
-            </>
-          )}
+          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">CTA</p>
+          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800 p-3 space-y-2">
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Subtitle</label>
+              <input
+                value={editableCarousel.cta.subtitle}
+                onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, subtitle: e.target.value } } : prev)}
+                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-xs text-[var(--navy)] focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Heading</label>
+              <input
+                value={editableCarousel.cta.heading}
+                onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, heading: e.target.value } } : prev)}
+                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-sm font-semibold text-[var(--navy)] focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Button</label>
+              <input
+                value={editableCarousel.cta.buttonText}
+                onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, buttonText: e.target.value } } : prev)}
+                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--navy)] focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
 
+          {/* Caption (read-only) */}
           {result.caption && (
             <div className="mt-2">
               <p className="text-xs font-medium text-[var(--navy-hint)] mb-1">Caption</p>
@@ -606,15 +722,15 @@ function ResultCard({ result, project, getIdToken, userPlan }: { result: Platfor
             </div>
           )}
 
-          {/* Generate Carousel Images button */}
-          {canRenderCarousel && !carouselImages && (
+          {/* Render / Re-render button */}
+          {canRenderCarousel && (
             <div className="mt-3">
               <button
                 onClick={handleRenderCarousel}
                 disabled={renderingCarousel}
                 className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
               >
-                {renderingCarousel ? "Rendering..." : "Generate Carousel Images"}
+                {renderingCarousel ? "Rendering..." : carouselImages ? "Re-render Images" : "Generate Carousel Images"}
               </button>
               {renderError && (
                 <p className="mt-2 text-xs text-[var(--rose-deep)]">{renderError}</p>
@@ -723,15 +839,9 @@ function ResultCard({ result, project, getIdToken, userPlan }: { result: Platfor
 
       {/* Hashtags — shown for carousel, reel, tiktok, threads */}
       {result.hashtags && !result.reelSections?.length && (
-        <div className="mt-3 text-sm text-[var(--rose)]">{result.hashtags}</div>
+        <div className="mt-3 text-xs text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
       )}
 
-      {/* Leonardo image prompt */}
-      {result.leonardoPrompt ? (
-        <LeonardoPrompt prompt={result.leonardoPrompt} />
-      ) : userPlan === "free" ? (
-        <LeonardoPrompt prompt="" locked />
-      ) : null}
     </div>
   );
 }

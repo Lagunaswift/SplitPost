@@ -80,25 +80,18 @@ export function mapToVisualSlides(
     });
   });
 
-  // CTA
-  if (parsed.cta) {
-    slides.push({
-      type: "cta",
-      heading: parsed.cta.heading,
-      body: "",
-      subtitle: parsed.cta.subtitle,
-      buttonText: parsed.cta.button,
-      accentWord: getAccentWord(parsed.cta.heading),
-    });
-  } else {
-    slides.push({
-      type: "cta",
-      heading: branding.ctaLabel,
-      body: "",
-      subtitle: branding.ctaSubtitle,
-      buttonText: branding.ctaLabel,
-    });
-  }
+  // CTA — use parsed values where available, fall back to branding defaults per-field
+  const ctaHeading = parsed.cta?.heading || branding.ctaLabel || "Follow for More";
+  const ctaSubtitle = parsed.cta?.subtitle || branding.ctaSubtitle || "";
+  const ctaButton = parsed.cta?.button || branding.ctaLabel || "Follow";
+  slides.push({
+    type: "cta",
+    heading: ctaHeading,
+    body: "",
+    subtitle: ctaSubtitle,
+    buttonText: ctaButton,
+    accentWord: getAccentWord(ctaHeading),
+  });
 
   return slides;
 }

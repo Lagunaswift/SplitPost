@@ -229,6 +229,8 @@ export interface PlatformResult {
   caption?: string;
   // Leonardo.ai image prompt (Pro+ only)
   leonardoPrompt?: string;
+  // Set to true when generation failed for this platform (partial failure)
+  error?: boolean;
 }
 
 export interface Generation {
