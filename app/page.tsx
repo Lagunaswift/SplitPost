@@ -17,6 +17,7 @@ const PRICES: Record<Currency, { symbol: string; free: number; pro: number; agen
 
 const FAQ_DATA = [
   { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost enforces specific constraints using a two-pass system. You define banned phrases, sentence structures, formality rules, and platform register. The first pass generates, the second validates and rewrites anything that breaks a rule. The output follows your rules. It doesn\u2019t approximate them." },
+  { q: "What are emotional triggers and ad copy mode?", a: "Emotional triggers let you control the emotional register of your output. On Pro you pick from five intent modes (educate, persuade, build trust, create urgency, inspire). On Agency you get the full taxonomy: 42 specific triggers across 7 categories, mapped to audience awareness phases so the emotional lever matches where your reader is in the buying cycle. Ad copy mode is a separate generation path for paid ads. You describe your offer, pick your ad platforms (Meta, Google Search, Google Display, YouTube, TikTok), set an awareness phase (cold, warm, hot), and SplitPost generates platform-native ad copy with the correct character limits per slot. Same voice enforcement as organic." },
   { q: "What does \u201Ctwo-pass validation\u201D actually mean?", a: "The first AI pass generates platform-native output from your content. The second pass reads every line against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
   { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
   { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
@@ -382,6 +383,30 @@ export default function HomePage() {
                 ),
               },
               {
+                label: "Emotional triggers",
+                desc: "Shape the emotional register of every generation. Pro gets five intent modes. Agency unlocks 42 triggers across 7 categories with awareness phase targeting.",
+                visual: (
+                  <div className="flex flex-wrap gap-1.5">
+                    {["Educate", "Persuade", "Build trust", "Urgency", "Inspire"].map((t) => (
+                      <span key={t} className="text-[10px] font-[family-name:var(--font-mono)] bg-[var(--rose-light)] text-[var(--rose-deep)] rounded px-2 py-0.5">{t}</span>
+                    ))}
+                  </div>
+                ),
+              },
+              {
+                label: "Ad copy generation",
+                desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Same voice rules. Same two-pass validation.",
+                visual: (
+                  <div className="flex items-center gap-2 text-[10px] font-[family-name:var(--font-mono)]">
+                    <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">Organic</span>
+                    <span className="text-[var(--navy-hint)]">/</span>
+                    <span className="bg-[var(--rose)] text-white rounded px-2 py-0.5">Ads</span>
+                    <span className="text-[var(--navy-hint)] ml-1">&rarr;</span>
+                    <span className="text-[var(--navy-soft)]">Meta &middot; Google &middot; TikTok</span>
+                  </div>
+                ),
+              },
+              {
                 label: "Two-pass validation",
                 desc: "Opus generates. Sonnet validates against your full constraint set. Violations are caught and rewritten automatically.",
                 visual: (
@@ -572,6 +597,8 @@ export default function HomePage() {
                     <li>20 generations per month</li>
                     <li>25,000 character input</li>
                     <li>Carousel image generation</li>
+                    <li>Emotional intent selector</li>
+                    <li>Ad copy generation</li>
                     <li>Markdown export</li>
                     <li>90-day history</li>
                   </ul>
@@ -587,6 +614,8 @@ export default function HomePage() {
                   <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
                     <li>20 projects</li>
                     <li>Everything in Pro</li>
+                    <li>Full emotional trigger taxonomy</li>
+                    <li>Ad copy generation</li>
                     <li>Unlimited pillars</li>
                     <li>100 generations per month</li>
                     <li>50,000 character input</li>
