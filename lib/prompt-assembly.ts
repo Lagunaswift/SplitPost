@@ -1,4 +1,13 @@
 import { Project, Pillar, DEFAULT_BANNED_PHRASES, PLATFORM_GROUPS } from "./types";
+import type { Generation } from "./types";
+import {
+  getTriggerById,
+  getCategoryForTrigger,
+  isPhaseMismatch,
+  AWARENESS_PHASES,
+  type SimpleIntent,
+  type AwarenessPhase,
+} from "./emotional-triggers";
 
 /**
  * Extract a carousel cover heading from master content.
@@ -42,7 +51,7 @@ function extractCoverHook(masterContent: string): string | null {
   return words.slice(0, 7).join(" ").replace(/[,;:\-—]+$/, "").trim();
 }
 
-export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string, options?: { masterContent?: string }): string {
+export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string, options?: { masterContent?: string; emotionalIntent?: Generation["emotionalIntent"] }): string {
   const v = project.voice;
 
   let prompt = `You produce social media content for ${project.name} — ${project.description}.`;
@@ -125,6 +134,11 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   if (pillar.structure) {
     prompt += `\n\nPOST STRUCTURE — follow this shape. This is not optional:`;
     prompt += `\n${pillar.structure}`;
+  }
+
+  // ── Emotional intent (Pro: simple, Agency: full taxonomy) ──
+  if (options?.emotionalIntent) {
+    prompt += assembleIntentPrompt(options.emotionalIntent);
   }
 
   // Carousel cover hook — pre-extract and inject directly.
@@ -234,6 +248,67 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `\n- Do NOT number violations or explain what you changed.`;
   prompt += `\n- If you find no violations, return the text exactly as provided.`;
   prompt += `\n- Your output must start with the first line of the content (e.g. [COVER], [TWEET 1], [HOOK], or the post body). Nothing before it.`;
+
+  return prompt;
+}
+
+// ── Emotional intent injection ──────────────────────────────────────────
+
+export function assembleIntentPrompt(intent: Generation["emotionalIntent"]): string {
+  if (!intent) return "";
+
+  if (intent.mode === "simple" && intent.simpleIntent) {
+    return getSimpleIntentPrompt(intent.simpleIntent);
+  }
+
+  if (intent.mode === "full" && intent.triggerId) {
+    return getFullTriggerPrompt(intent.triggerId, intent.awarenessPhase);
+  }
+
+  return "";
+}
+
+function getSimpleIntentPrompt(intentId: SimpleIntent): string {
+  const prompts: Record<SimpleIntent, string> = {
+    educate: `EMOTIONAL REGISTER — EDUCATE:
+Frame this content to teach. Lead with an insight, a counterintuitive observation, or a specific piece of knowledge the reader likely doesn't have. The reader should finish feeling smarter. Do not sell, pitch, or create purchase pressure. The value is the content itself. Use concrete examples over abstract claims. If the topic allows it, challenge a common assumption.`,
+
+    persuade: `EMOTIONAL REGISTER — PERSUADE:
+Frame this content to convince. Build a case through evidence, comparison, or narrative. The reader should finish believing something they were uncertain about, or seeing a familiar problem differently. Use specifics over generalities. Name the alternative and explain why this path is better. Do not beg or plead. Confidence in the argument does the work.`,
+
+    build_trust: `EMOTIONAL REGISTER — BUILD TRUST:
+Frame this content to reduce doubt. Lead with proof: results, credentials, process transparency, or social validation. The reader should finish feeling safer about engaging. Address the most likely objection before they raise it. Do not overstate claims. Understated confidence builds more trust than superlatives.`,
+
+    create_urgency: `EMOTIONAL REGISTER — CREATE URGENCY:
+Frame this content to drive action. The reader should feel that waiting costs them something — time, money, opportunity, or position. Use real constraints (deadlines, limited availability, market timing) not manufactured pressure. If the urgency is artificial, the reader will sense it. Ground urgency in specifics.`,
+
+    inspire: `EMOTIONAL REGISTER — INSPIRE:
+Frame this content to connect emotionally. Lead with identity — who the reader wants to become, what they value, or what they've overcome. The reader should finish feeling motivated or seen. Use story and specificity over platitudes. Show a person or a moment, not an abstraction.`,
+  };
+
+  return `\n\n${prompts[intentId]}`;
+}
+
+function getFullTriggerPrompt(triggerId: string, phase?: AwarenessPhase): string {
+  const trigger = getTriggerById(triggerId);
+  const category = getCategoryForTrigger(triggerId);
+  if (!trigger || !category) return "";
+
+  let prompt = `\n\nEMOTIONAL TRIGGER — ${category.label.toUpperCase()} → ${trigger.label.toUpperCase()}:`;
+  prompt += `\n${trigger.description}. Use this as the primary emotional lever for this piece of content.`;
+  prompt += `\nCategory context: ${category.subtitle}. ${category.insight}`;
+
+  if (phase) {
+    const phaseConfig = AWARENESS_PHASES.find((p) => p.id === phase);
+    if (phaseConfig) {
+      prompt += `\n\nAUDIENCE AWARENESS: ${phaseConfig.label} — ${phaseConfig.description}`;
+      prompt += `\nHook register example (adapt to this brand's voice): "${phaseConfig.hookExample}"`;
+    }
+
+    if (isPhaseMismatch(triggerId, phase)) {
+      prompt += `\n\nNOTE: This trigger is not typical for this awareness phase. Adapt it carefully — the audience may not be ready for this emotional register. Soften the approach or bridge from their current awareness level.`;
+    }
+  }
 
   return prompt;
 }

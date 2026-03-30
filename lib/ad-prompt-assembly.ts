@@ -1,0 +1,169 @@
+import { Project, DEFAULT_BANNED_PHRASES } from "./types";
+import { AD_PLATFORMS, type AdPlatform, AD_AWARENESS_PHASES, type AdAwarenessPhase } from "./ad-platforms";
+import { assembleIntentPrompt } from "./prompt-assembly";
+import type { Generation } from "./types";
+
+export function assembleAdSystemPrompt(
+  project: Project,
+  adPlatform: AdPlatform,
+  awarenessPhase: AdAwarenessPhase,
+  options?: {
+    emotionalIntent?: Generation["emotionalIntent"];
+  }
+): string {
+  const v = project.voice;
+
+  let prompt = `You write paid advertising copy for ${project.name} — ${project.description}.`;
+  if (project.websiteUrl) prompt += ` Website: ${project.websiteUrl}.`;
+
+  // Voice rules — identical to organic, voice enforcement is the whole point
+  prompt += `\n\nVOICE: ${v.toneDescription}`;
+  if (v.authorityModel) prompt += ` Voice model: ${v.authorityModel}.`;
+  prompt += ` Formality: ${v.formality}. Write in ${v.person} person.`;
+
+  prompt += `\n\nABSOLUTE WRITING RULES:`;
+
+  if (v.sentencePatternsBanned.length > 0) {
+    prompt += `\n- NEVER use the following sentence structures:`;
+    v.sentencePatternsBanned.forEach((p) => {
+      prompt += `\n  BAD: "${p.badExample}"`;
+      prompt += `\n  GOOD: "${p.goodExample}"`;
+      prompt += `\n  (${p.description})`;
+    });
+  }
+
+  // Contractions — ads almost always benefit from contractions
+  prompt += `\n- USE contractions. Ad copy is conversational regardless of brand formality.`;
+
+  if (v.emojiUse === "never") prompt += `\n- No emojis.`;
+  if (v.exclamationMarks === "never") prompt += `\n- No exclamation marks.`;
+  prompt += `\n- No em dashes. Use commas or periods.`;
+  prompt += `\n- No hashtags in ad copy.`;
+
+  const allBanned = [...new Set([...v.vocabularyBanned, ...DEFAULT_BANNED_PHRASES])];
+  if (allBanned.length > 0) {
+    prompt += `\n- BANNED WORDS/PHRASES: ${allBanned.join(", ")}.`;
+  }
+  if (v.vocabularyPreferred.length > 0) {
+    prompt += `\n- PREFERRED VOCABULARY: ${v.vocabularyPreferred.join(", ")}.`;
+  }
+
+  v.uniqueConstraints.forEach((c) => {
+    prompt += `\n- ${c}`;
+  });
+
+  // Awareness phase context
+  const phaseConfig = AD_AWARENESS_PHASES.find((p) => p.id === awarenessPhase);
+  if (phaseConfig) {
+    prompt += `\n\nAUDIENCE TEMPERATURE: ${phaseConfig.label.toUpperCase()}`;
+    prompt += `\n${phaseConfig.description}`;
+    prompt += `\nFunnel position: ${phaseConfig.funnelStage}`;
+  }
+
+  // Emotional intent injection (shared with organic)
+  if (options?.emotionalIntent) {
+    prompt += assembleIntentPrompt(options.emotionalIntent);
+  }
+
+  // Platform-specific ad instructions
+  prompt += `\n\nAD PLATFORM: ${adPlatform.label}`;
+  prompt += `\n${adPlatform.notes}`;
+
+  // Output format — structured for parsing
+  prompt += `\n\nOUTPUT FORMAT:`;
+  prompt += `\nReturn ONLY the ad copy in the exact structure below. No commentary, no explanations.`;
+  prompt += `\nEach variant must be a DISTINCT approach — different hook, different angle, different phrasing. Do not rephrase the same line.`;
+  prompt += `\nHard character limits are non-negotiable. If a variant exceeds the limit, it is useless.`;
+
+  for (const slot of adPlatform.slots) {
+    if (!slot.required) {
+      prompt += `\n\n[${slot.id.toUpperCase()}] (optional, ${slot.maxChars} chars max, ${slot.variants} variants)`;
+    } else {
+      prompt += `\n\n[${slot.id.toUpperCase()}] (${slot.maxChars} chars max, ${slot.variants} variants)`;
+    }
+    for (let i = 1; i <= slot.variants; i++) {
+      prompt += `\n${i}. `;
+    }
+  }
+
+  return prompt;
+}
+
+// ── Ad validation prompt — same pattern as organic but ad-aware ─────────
+
+export function assembleAdValidationPrompt(project: Project, adPlatformId: string): string {
+  const v = project.voice;
+  const platform = AD_PLATFORMS.find((p) => p.id === adPlatformId);
+
+  let prompt = `You validate ad copy for ${project.name} against strict brand and platform rules. Check EVERY line of EVERY variant.\n\n`;
+
+  // 1. Character limits — THE MOST IMPORTANT CHECK FOR ADS
+  prompt += `1. CHARACTER LIMITS (HARD — platform will REJECT anything over limit):\n`;
+  if (platform) {
+    for (const slot of platform.slots) {
+      prompt += `- [${slot.id.toUpperCase()}]: Maximum ${slot.maxChars} characters per variant. Count spaces and punctuation. If a variant exceeds the limit, REWRITE it shorter while preserving the core message. Do not simply truncate — rewrite to fit naturally.\n`;
+    }
+  }
+  prompt += `\nThis is the most critical validation step. A headline at 31/30 characters is rejected by the ad platform and wastes the user's time. Count precisely.\n`;
+
+  // 2. Variant uniqueness
+  prompt += `\n2. VARIANT UNIQUENESS:\n`;
+  prompt += `- Each numbered variant under a slot must use a genuinely DIFFERENT approach — different hook, different angle, different emotional lever, different sentence structure.\n`;
+  prompt += `- If two variants are rephrases of the same idea (same core message, just reworded), rewrite one to use a completely different angle.\n`;
+  prompt += `- Check across slots too: if Headline variant 1 and Primary Text variant 1 say the same thing, rewrite one.\n`;
+
+  // 3. Banned phrases
+  const allBanned = [...new Set([...v.vocabularyBanned, ...DEFAULT_BANNED_PHRASES])];
+  if (allBanned.length > 0) {
+    prompt += `\n3. BANNED WORDS/PHRASES:\n`;
+    prompt += `These must NEVER appear in any variant: ${allBanned.join(", ")}.\n`;
+    prompt += `If found, rewrite the variant without the banned word while staying under the character limit.\n`;
+  }
+
+  // 4. Sentence pattern bans
+  if (v.sentencePatternsBanned.length > 0) {
+    prompt += `\n4. BANNED SENTENCE PATTERNS:\n`;
+    v.sentencePatternsBanned.forEach((p) => {
+      prompt += `BAD: "${p.badExample}" → GOOD: "${p.goodExample}" (${p.description})\n`;
+    });
+    prompt += `Ad copy is short, but these patterns still apply. A 30-character headline using a banned pattern is still a violation.\n`;
+  }
+
+  // 5. AI signposting
+  prompt += `\n5. AI SIGNPOSTING AND FILLER:\n`;
+  prompt += `Remove any of: "here is", "this is", "introducing", "meet the", "discover how" — unless the brand voice specifically uses these patterns.\n`;
+  prompt += `Ad copy must be direct. No meta-language about the ad itself. Write the message, not a description of the message.\n`;
+
+  // 6. Platform-specific rules
+  if (adPlatformId === "google-search" || adPlatformId === "google-display") {
+    prompt += `\n6. GOOGLE AD POLICY:\n`;
+    prompt += `- No exclamation marks in headlines.\n`;
+    prompt += `- No ALL CAPS words (unless it is an established acronym like "AI" or "CRM").\n`;
+    prompt += `- No misleading claims ("guaranteed results", "#1 in the world" without substantiation).\n`;
+    prompt += `- Headlines: no end punctuation. Descriptions: end with a period.\n`;
+  }
+
+  if (adPlatformId === "tiktok-ads") {
+    prompt += `\n6. TIKTOK NATIVE REGISTER:\n`;
+    prompt += `- If any variant reads like corporate copy rather than creator content, rewrite it to sound conversational.\n`;
+    prompt += `- Lowercase or sentence case only. No Title Case on TikTok.\n`;
+    prompt += `- No formal language. No "Transform your..." or "Unlock the power of...". Write like a person.\n`;
+  }
+
+  if (adPlatformId === "meta-feed" || adPlatformId === "meta-stories") {
+    prompt += `\n6. META AD RULES:\n`;
+    prompt += `- Headlines: no end punctuation.\n`;
+    prompt += `- No engagement bait patterns ("You won't believe...", "Tag a friend who...").\n`;
+    prompt += `- No excessive capitalisation.\n`;
+  }
+
+  if (adPlatformId === "youtube-preroll") {
+    prompt += `\n6. YOUTUBE HOOK TIMING:\n`;
+    prompt += `- Read each SCRIPT_HOOK variant aloud. If it takes more than 5 seconds to speak at a natural pace, it is too long. Shorten it.\n`;
+    prompt += `- CTA_TEXT must be 15 characters or under. "See How It Works" (16 chars) is too long. "See How" (7 chars) works.\n`;
+  }
+
+  prompt += `\n\nIf you find NO violations, return the text EXACTLY as provided. Do not add commentary, explanations, or labels not present in the original. Return ONLY the corrected text in the exact same format with all [SLOT_NAME] markers preserved.`;
+
+  return prompt;
+}

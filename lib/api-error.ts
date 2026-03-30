@@ -12,3 +12,7 @@ export function apiError({ error, code, status, detail }: ApiErrorOptions): Next
   if (detail) body.detail = detail;
   return NextResponse.json(body, { status });
 }
+
+export function apiSuccess(data: Record<string, unknown>, status = 200): NextResponse {
+  return NextResponse.json(data, { status });
+}

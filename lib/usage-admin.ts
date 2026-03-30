@@ -35,9 +35,9 @@ export async function checkUsageLimit(
   });
 }
 
-export async function incrementUsage(userId: string): Promise<void> {
+export async function incrementUsage(userId: string, count: number = 1): Promise<void> {
   const db = getAdminDb();
   await db.collection("users").doc(userId).update({
-    generationsUsed: FieldValue.increment(1),
+    generationsUsed: FieldValue.increment(count),
   });
 }

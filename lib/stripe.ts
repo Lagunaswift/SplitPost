@@ -18,6 +18,7 @@ export async function createCheckoutSession(userId: string, userEmail: string, p
   const session = await stripe.checkout.sessions.create({
     customer_email: userEmail,
     mode: "subscription",
+    allow_promotion_codes: true,
     line_items: [
       {
         price: priceId,
@@ -36,7 +37,7 @@ export async function createPortalSession(customerId: string): Promise<string> {
   const stripe = getStripe();
   const session = await stripe.billingPortal.sessions.create({
     customer: customerId,
-    return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard`,
+    return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings`,
   });
   return session.url;
 }

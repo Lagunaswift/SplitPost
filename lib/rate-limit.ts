@@ -61,6 +61,13 @@ export const rateLimiters = {
     prefix: "ratelimit:bug-report",
     analytics: false,
   }),
+
+  dataExport: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(1, "3600 s"),
+    prefix: "ratelimit:data-export",
+    analytics: false,
+  }),
 };
 
 export function rateLimitExceededResponse(reset: number) {

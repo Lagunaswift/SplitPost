@@ -1,5 +1,6 @@
 import { initializeApp, getApps, cert, App } from "firebase-admin/app";
 import { getFirestore, Firestore } from "firebase-admin/firestore";
+import { getAuth, Auth } from "firebase-admin/auth";
 
 let adminApp: App | null = null;
 
@@ -33,4 +34,13 @@ export function getAdminDb(): Firestore {
     _adminDb = getFirestore(getAdminApp());
   }
   return _adminDb;
+}
+
+let _adminAuth: Auth | null = null;
+
+export function getAdminAuth(): Auth {
+  if (!_adminAuth) {
+    _adminAuth = getAuth(getAdminApp());
+  }
+  return _adminAuth;
 }

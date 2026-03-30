@@ -41,6 +41,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <span className="rounded-full bg-[var(--rose-light)] px-2.5 py-0.5 text-xs font-medium text-[var(--rose-deep)] capitalize">
               {user.plan}
             </span>
+            <Link
+              href="/dashboard/settings"
+              className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+            >
+              Settings
+            </Link>
             <button
               onClick={() => signOut()}
               className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"

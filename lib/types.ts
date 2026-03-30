@@ -246,6 +246,15 @@ export interface Generation {
   starred: boolean;
   hooks: string[];
   ttl?: unknown; // Firestore TTL timestamp — null for Agency (no expiry), set for Pro (90-day)
+
+  // Emotional intent (optional — null if user didn't set one)
+  emotionalIntent?: {
+    mode: "simple" | "full";
+    simpleIntent?: import("./emotional-triggers").SimpleIntent;
+    categoryId?: string;
+    triggerId?: string;
+    awarenessPhase?: import("./emotional-triggers").AwarenessPhase;
+  };
 }
 
 export interface Article {
@@ -282,6 +291,9 @@ export const PLAN_LIMITS = {
     voiceAudit: false,
     bulkImport: false,
     priorityQueue: false,
+    emotionalIntent: false as const,
+    adCopyGeneration: false,
+    adPlatforms: [] as readonly string[],
   },
   pro: {
     generations: 20,
@@ -302,6 +314,9 @@ export const PLAN_LIMITS = {
     voiceAudit: false,
     bulkImport: false,
     priorityQueue: false,
+    emotionalIntent: "simple" as const,
+    adCopyGeneration: true,
+    adPlatforms: ["meta-feed", "google-search"] as readonly string[],
   },
   agency: {
     generations: 100,
@@ -322,8 +337,43 @@ export const PLAN_LIMITS = {
     voiceAudit: true,
     bulkImport: true,
     priorityQueue: true,
+    emotionalIntent: "full" as const,
+    adCopyGeneration: true,
+    adPlatforms: ["meta-feed", "meta-stories", "google-search", "google-display", "youtube-preroll", "tiktok-ads"] as readonly string[],
   },
 } as const;
+
+// ── Ad Copy Types ───────────────────────────────────────────────────────
+
+export interface AdVariant {
+  slotId: string;
+  slotLabel: string;
+  variants: string[];
+  maxChars: number;
+  overLimit: boolean[];
+}
+
+export interface AdResult {
+  adPlatformId: string;
+  adPlatformLabel: string;
+  variants: AdVariant[];
+}
+
+export interface AdGeneration {
+  id: string;
+  userId: string;
+  projectId: string;
+  generationType: "ad";
+  adPlatformIds: string[];
+  adResults: AdResult[];
+  offerDetails: string;
+  landingUrl: string;
+  adAwarenessPhase: import("./ad-platforms").AdAwarenessPhase;
+  emotionalIntent?: Generation["emotionalIntent"];
+  createdAt: string;
+  starred: boolean;
+  ttl?: unknown;
+}
 
 export const DEFAULT_BANNED_PHRASES = [
   "here is why", "the key takeaway", "let me explain", "in other words",

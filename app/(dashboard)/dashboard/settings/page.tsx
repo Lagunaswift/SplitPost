@@ -2,6 +2,11 @@
 
 import { useAuth } from "@/lib/auth-context";
 import { PLAN_LIMITS } from "@/lib/types";
+import { ManageSubscriptionButton } from "@/components/settings/ManageSubscriptionButton";
+import { DataExportButton } from "@/components/settings/DataExportButton";
+import { DeleteAccountButton } from "@/components/settings/DeleteAccountButton";
+import { UpgradeButton } from "@/components/settings/UpgradeButton";
+import { SubscriptionInfo } from "@/components/settings/SubscriptionInfo";
 
 export default function SettingsPage() {
   const { user } = useAuth();
@@ -9,6 +14,7 @@ export default function SettingsPage() {
   if (!user) return null;
 
   const plan = PLAN_LIMITS[user.plan];
+  const isPaid = user.plan !== "free";
 
   return (
     <div className="max-w-2xl">
@@ -17,7 +23,7 @@ export default function SettingsPage() {
       </h1>
 
       {/* Account */}
-      <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-6">
+      <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
         <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
           Account
         </h2>
@@ -27,11 +33,15 @@ export default function SettingsPage() {
             <span className="text-[var(--navy)]">{user.email}</span>
           </div>
           <div className="flex justify-between">
+            <span className="text-[var(--navy-faint)]">Name</span>
+            <span className="text-[var(--navy)]">{user.name}</span>
+          </div>
+          <div className="flex justify-between">
             <span className="text-[var(--navy-faint)]">Plan</span>
             <span className="text-[var(--navy)] capitalize">{user.plan}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[var(--navy-faint)]">Generations</span>
+            <span className="text-[var(--navy-faint)]">Generations this period</span>
             <span className="text-[var(--navy)]">
               {user.generationsUsed} / {plan.generations === Infinity ? "unlimited" : plan.generations}
             </span>
@@ -39,26 +49,61 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {/* Help & Support */}
-      <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6">
+      {/* Billing */}
+      <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
         <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
-          Help & Support
+          Billing
         </h2>
-        <p className="text-sm text-[var(--navy-faint)] leading-relaxed">
-          Having trouble? You can report a bug directly from any error message
-          using the &ldquo;Report this issue&rdquo; link, or contact us at:
+        {isPaid ? (
+          <div className="space-y-3">
+            <SubscriptionInfo />
+            <ManageSubscriptionButton />
+          </div>
+        ) : (
+          <div>
+            <p className="text-sm text-[var(--navy-faint)] mb-3">
+              You are on the free plan.
+            </p>
+            <UpgradeButton />
+          </div>
+        )}
+      </section>
+
+      {/* Data */}
+      <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
+        <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
+          Your data
+        </h2>
+        <DataExportButton />
+      </section>
+
+      {/* Help & Support */}
+      <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
+        <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
+          Help & support
+        </h2>
+        <p className="text-sm text-[var(--navy-faint)] leading-relaxed mb-2">
+          Report bugs from any error message using the &ldquo;Report this issue&rdquo; link, or email us directly.
         </p>
         <a
           href="mailto:support@splitpost.co"
-          className="mt-2 inline-block text-sm font-medium text-[var(--rose)] hover:underline"
+          className="text-sm font-medium text-[var(--rose)] hover:underline"
         >
           support@splitpost.co
         </a>
-        <p className="mt-3 text-xs text-[var(--navy-hint)] leading-relaxed">
-          Bug reports include diagnostic information (error code, page URL,
-          browser) to help us resolve issues faster. We never include your
-          content or voice profile in reports.
+      </section>
+
+      {/* Danger zone */}
+      <section className="rounded-2xl border border-[#DC2626]/10 p-6">
+        <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#DC2626]/60 mb-3">
+          Danger zone
+        </h2>
+        <p className="text-xs text-[var(--navy-hint)] leading-relaxed mb-3">
+          Deleting your account is permanent. All projects, voice profiles,
+          generation history, and articles will be removed. Active subscriptions
+          will be cancelled.
         </p>
+        <DeleteAccountButton />
       </section>
     </div>
   );

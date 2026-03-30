@@ -20,6 +20,14 @@ import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 import { GENERATION_MESSAGES } from "@/lib/loading-messages";
 import { ArticleLibrary } from "@/components/generator/ArticleLibrary";
+import { IntentSelector } from "@/components/generator/IntentSelector";
+import { TriggerSelector, type TriggerSelection } from "@/components/generator/TriggerSelector";
+import type { SimpleIntent } from "@/lib/emotional-triggers";
+import type { AdAwarenessPhase } from "@/lib/ad-platforms";
+import type { AdResult } from "@/lib/types";
+import { AdPlatformSelector } from "@/components/generator/AdPlatformSelector";
+import { AdAwarenessSelector } from "@/components/generator/AdAwarenessSelector";
+import { AdResultCard } from "@/components/results/AdResultCard";
 
 export default function ProjectPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
@@ -39,6 +47,17 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [leonardoPrompt, setLeonardoPrompt] = useState<string | undefined>();
   const [error, setError] = useState("");
   const [usage, setUsage] = useState({ used: 0, limit: 0 });
+  const [simpleIntent, setSimpleIntent] = useState<SimpleIntent | null>(null);
+  const [triggerSelection, setTriggerSelection] = useState<TriggerSelection | null>(null);
+
+  // Ad mode state
+  const [generationMode, setGenerationMode] = useState<"organic" | "ads">("organic");
+  const [selectedAdPlatforms, setSelectedAdPlatforms] = useState<string[]>([]);
+  const [adAwareness, setAdAwareness] = useState<AdAwarenessPhase | null>(null);
+  const [offerDetails, setOfferDetails] = useState("");
+  const [landingUrl, setLandingUrl] = useState("");
+  const [targetKeyword, setTargetKeyword] = useState("");
+  const [adResults, setAdResults] = useState<AdResult[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -99,6 +118,65 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     }
   };
 
+  function buildEmotionalIntent(): Generation["emotionalIntent"] | undefined {
+    if (user?.plan === "pro" && simpleIntent) {
+      return { mode: "simple", simpleIntent };
+    }
+    if (user?.plan === "agency" && triggerSelection) {
+      return {
+        mode: "full",
+        categoryId: triggerSelection.categoryId,
+        triggerId: triggerSelection.triggerId,
+        awarenessPhase: triggerSelection.awarenessPhase,
+      };
+    }
+    return undefined;
+  }
+
+  const handleGenerateAd = async () => {
+    if (!user || !project || !selectedAdPlatforms.length || !offerDetails.trim() || !adAwareness) return;
+    setGenerating(true);
+    setError("");
+    setAdResults([]);
+
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/generate-ad", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          adPlatformIds: selectedAdPlatforms,
+          offerDetails,
+          landingUrl: landingUrl || undefined,
+          adAwarenessPhase: adAwareness,
+          emotionalIntent: buildEmotionalIntent(),
+          targetKeyword: targetKeyword || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Ad generation failed");
+        return;
+      }
+
+      setAdResults(data.results);
+      setUsage((prev) => ({ ...prev, used: prev.used + selectedAdPlatforms.length }));
+    } catch (err) {
+      if (err instanceof TypeError && err.message.includes("fetch")) {
+        setError("Network error. Check your connection and try again.");
+      } else {
+        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const handleGenerate = async () => {
     if (!user || !project || !pillarId || !masterContent.trim() || !selectedPlatforms.length) return;
     setGenerating(true);
@@ -119,6 +197,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           pillarId,
           masterContent,
           platformIds: selectedPlatforms,
+          emotionalIntent: buildEmotionalIntent(),
         }),
       });
 
@@ -237,37 +316,65 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       {/* Generation Form */}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-1 space-y-4">
-          {/* Pillar selector */}
-          <div>
-            <label className="block text-sm font-medium text-[var(--navy)]">Content Pillar</label>
-            {(() => {
-              const pillarLimit = user ? PLAN_LIMITS[user.plan].pillars : 3;
-              const unlocked = project.pillars.slice(0, pillarLimit);
-              const locked = project.pillars.slice(pillarLimit);
-              return (
-                <>
-                  <select value={pillarId} onChange={(e) => setPillarId(e.target.value)} className={inputClass}>
-                    {unlocked.map((p) => (
-                      <option key={p.id} value={p.id}>{p.label}</option>
-                    ))}
-                  </select>
-                  {locked.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {locked.map((p) => (
-                        <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-xs text-[var(--navy-hint)]">
-                          {p.label}
-                          <span className="rounded bg-[var(--rose-light)] px-1 text-[10px] font-semibold text-[var(--rose-deep)]">PRO</span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-          </div>
+          {/* Mode toggle — only show for Pro+ */}
+          {user && PLAN_LIMITS[user.plan].adCopyGeneration && (
+            <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
+              <button
+                onClick={() => setGenerationMode("organic")}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                  generationMode === "organic"
+                    ? "bg-white text-[var(--navy)] shadow-sm"
+                    : "text-[var(--navy-hint)]"
+                }`}
+              >
+                Organic Social
+              </button>
+              <button
+                onClick={() => setGenerationMode("ads")}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                  generationMode === "ads"
+                    ? "bg-white text-[var(--navy)] shadow-sm"
+                    : "text-[var(--navy-hint)]"
+                }`}
+              >
+                Paid Ads
+              </button>
+            </div>
+          )}
 
-          {/* Platform toggles with content type dropdowns */}
-          <div ref={platformSelectorRef}>
+          {/* ── ORGANIC MODE INPUTS ── */}
+          {generationMode === "organic" && (
+            <div>
+              <label className="block text-sm font-medium text-[var(--navy)]">Content Pillar</label>
+              {(() => {
+                const pillarLimit = user ? PLAN_LIMITS[user.plan].pillars : 3;
+                const unlocked = project.pillars.slice(0, pillarLimit);
+                const locked = project.pillars.slice(pillarLimit);
+                return (
+                  <>
+                    <select value={pillarId} onChange={(e) => setPillarId(e.target.value)} className={inputClass}>
+                      {unlocked.map((p) => (
+                        <option key={p.id} value={p.id}>{p.label}</option>
+                      ))}
+                    </select>
+                    {locked.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {locked.map((p) => (
+                          <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-xs text-[var(--navy-hint)]">
+                            {p.label}
+                            <span className="rounded bg-[var(--rose-light)] px-1 text-[10px] font-semibold text-[var(--rose-deep)]">PRO</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          )}
+
+          {generationMode === "organic" && (
+            <div ref={platformSelectorRef}>
             <label className="block text-sm font-medium text-[var(--navy)]">Platforms</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {(() => {
@@ -373,12 +480,13 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 );
               })()}
             </div>
-          </div>
+            </div>
+          )}
 
-          {/* Master content */}
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="block text-sm font-medium text-[var(--navy)]">Your Master Content</label>
+          {generationMode === "organic" && (
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-medium text-[var(--navy)]">Your Master Content</label>
               {user && PLAN_LIMITS[user.plan].articleLibrary && (
                 <ArticleLibrary
                   projectId={project.id}
@@ -406,20 +514,122 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 </p>
               );
             })()}
-          </div>
+            </div>
+          )}
 
-          <button
-            onClick={handleGenerate}
-            disabled={
-              generating ||
-              !masterContent.trim() ||
-              !selectedPlatforms.length ||
-              masterContent.length > (user ? PLAN_LIMITS[user.plan].masterContentChars : 5000)
-            }
-            className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-sm font-medium text-white hover:shadow-md disabled:opacity-50 transition-shadow"
-          >
-            {generating ? "Generating..." : "Generate"}
-          </button>
+          {/* Emotional intent — tier-gated (shown in both modes) */}
+          {user?.plan === "pro" && PLAN_LIMITS[user.plan].emotionalIntent === "simple" && (
+            <IntentSelector
+              value={simpleIntent}
+              onChange={setSimpleIntent}
+            />
+          )}
+          {user?.plan === "agency" && PLAN_LIMITS[user.plan].emotionalIntent === "full" && (
+            <TriggerSelector
+              value={triggerSelection}
+              onChange={setTriggerSelection}
+            />
+          )}
+
+          {/* ── AD MODE INPUTS ── */}
+          {generationMode === "ads" && (
+            <>
+              <AdPlatformSelector
+                selected={selectedAdPlatforms}
+                onChange={setSelectedAdPlatforms}
+                allowedPlatforms={user ? PLAN_LIMITS[user.plan].adPlatforms : []}
+              />
+
+              <AdAwarenessSelector
+                value={adAwareness}
+                onChange={setAdAwareness}
+              />
+
+              <div className="mt-4">
+                <label className="text-xs font-medium text-[var(--navy-hint)] uppercase tracking-wider">
+                  What are you advertising?
+                </label>
+                <textarea
+                  value={offerDetails}
+                  onChange={(e) => setOfferDetails(e.target.value)}
+                  maxLength={5000}
+                  rows={6}
+                  placeholder="Describe the product, offer, or promotion. Include specific details: pricing, features, unique selling points, any active discounts or deadlines."
+                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-4 text-sm resize-none focus:ring-1 focus:ring-[var(--navy-faint)] focus:border-[var(--navy-faint)]"
+                />
+                <div className="flex justify-between mt-1">
+                  <span className="text-[10px] text-[var(--navy-hint)]">
+                    Be specific. The more detail, the better the output.
+                  </span>
+                  <span className="text-[10px] text-[var(--navy-hint)]">
+                    {offerDetails.length}/5,000
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <label className="text-xs font-medium text-[var(--navy-hint)] uppercase tracking-wider">
+                  Landing page URL <span className="font-normal">(optional)</span>
+                </label>
+                <input
+                  type="url"
+                  value={landingUrl}
+                  onChange={(e) => setLandingUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-3 text-sm focus:ring-1 focus:ring-[var(--navy-faint)]"
+                />
+              </div>
+
+              {/* Target keyword — only for Google Search */}
+              {selectedAdPlatforms.includes("google-search") && (
+                <div className="mt-3">
+                  <label className="text-xs font-medium text-[var(--navy-hint)] uppercase tracking-wider">
+                    Target keyword <span className="font-normal">(for Google Search)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={targetKeyword}
+                    onChange={(e) => setTargetKeyword(e.target.value)}
+                    maxLength={100}
+                    placeholder="e.g. content repurposing tool"
+                    className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-3 text-sm focus:ring-1 focus:ring-[var(--navy-faint)]"
+                  />
+                  <span className="text-[10px] text-[var(--navy-hint)] mt-0.5 block">
+                    Include in at least 3 headlines for better Quality Score.
+                  </span>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Generate button — mode-aware */}
+          {generationMode === "organic" ? (
+            <button
+              onClick={handleGenerate}
+              disabled={
+                generating ||
+                !masterContent.trim() ||
+                !selectedPlatforms.length ||
+                masterContent.length > (user ? PLAN_LIMITS[user.plan].masterContentChars : 5000)
+              }
+              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-sm font-medium text-white hover:shadow-md disabled:opacity-50 transition-shadow"
+            >
+              {generating ? "Generating..." : "Generate"}
+            </button>
+          ) : (
+            <button
+              onClick={handleGenerateAd}
+              disabled={
+                generating ||
+                !offerDetails.trim() ||
+                !selectedAdPlatforms.length ||
+                !adAwareness
+              }
+              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-sm font-medium text-white hover:shadow-md disabled:opacity-50 transition-shadow"
+            >
+              {generating ? "Generating..." : `Generate Ad Copy (${selectedAdPlatforms.length} platform${selectedAdPlatforms.length !== 1 ? "s" : ""})`}
+            </button>
+          )}
 
           {error && <p className="text-sm text-[var(--rose-deep)]">{error}</p>}
         </div>
@@ -432,7 +642,17 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             </div>
           )}
 
-          {!generating && results.length > 0 && (
+          {/* Ad results */}
+          {!generating && adResults.length > 0 && generationMode === "ads" && (
+            <div className="space-y-4">
+              {adResults.map((result) => (
+                <AdResultCard key={result.adPlatformId} result={result} />
+              ))}
+            </div>
+          )}
+
+          {/* Organic results */}
+          {!generating && results.length > 0 && generationMode === "organic" && (
             <div className="space-y-4">
               <div className="flex gap-2">
                 <button

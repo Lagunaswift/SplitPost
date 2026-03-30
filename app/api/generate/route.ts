@@ -5,7 +5,7 @@ import { getPlatformInstructions } from "@/lib/platforms";
 import { parseCarouselSlides, parseThread, parseReelScript, parseStoryFrames, stripValidationPreamble } from "@/lib/parse";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
 import { getProject, getUser } from "@/lib/db-admin";
-import { PlatformResult, PLATFORMS, PLAN_LIMITS, PLATFORM_GROUPS } from "@/lib/types";
+import { PlatformResult, PLATFORMS, PLAN_LIMITS, PLATFORM_GROUPS, Generation } from "@/lib/types";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidId, isValidPlatformIds, isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
-  const { projectId, pillarId, masterContent, platformIds } = body;
+  const { projectId, pillarId, masterContent, platformIds, emotionalIntent } = body;
 
   if (!isValidId(projectId)) {
     return apiError({ error: "Invalid projectId.", code: "INPUT.VALIDATION", status: 400 });
@@ -96,6 +96,17 @@ export async function POST(request: NextRequest) {
   }
 
   const planLimits = PLAN_LIMITS[user.plan];
+
+  // Validate emotional intent against plan tier
+  if (emotionalIntent) {
+    if (!planLimits.emotionalIntent) {
+      return apiError({ error: "Emotional intent requires Pro or Agency plan.", code: "PLAN.FEATURE_LOCKED", status: 403 });
+    }
+    if ((emotionalIntent as Record<string, unknown>).mode === "full" && planLimits.emotionalIntent !== "full") {
+      return apiError({ error: "Full trigger taxonomy requires Agency plan.", code: "PLAN.FEATURE_LOCKED", status: 403 });
+    }
+  }
+
   const charLimit = planLimits.masterContentChars ?? MAX_MASTER_CONTENT_DEFAULT;
   if ((masterContent as string).length > charLimit) {
     return apiError({ error: `Content exceeds the ${charLimit.toLocaleString()} character limit for your plan.`, code: "INPUT.CONTENT_TOO_LONG", status: 400 });
@@ -142,7 +153,10 @@ export async function POST(request: NextRequest) {
     const platformDef = PLATFORMS.find((p) => p.id === platformId);
     if (!platformDef) throw new Error(`Unknown platform: ${platformId}`);
 
-    const systemPrompt = assembleSystemPrompt(project, pillar, platformId, { masterContent: safeContent });
+    const systemPrompt = assembleSystemPrompt(project, pillar, platformId, {
+      masterContent: safeContent,
+      emotionalIntent: emotionalIntent as Generation["emotionalIntent"],
+    });
     const platformInstructions = getPlatformInstructions(platformId);
 
     // Pass 1: Generate with Opus
@@ -355,6 +369,7 @@ export async function POST(request: NextRequest) {
           starred: false,
           hooks: successfulResults.map((r) => r.content.split(/[.\n]/)[0]?.trim() || ""),
           ...(leonardoPrompt && { leonardoPrompt }),
+          ...(emotionalIntent ? { emotionalIntent: emotionalIntent as Record<string, unknown> } : {}),
         };
 
         const ttlDays = planLimits.historyDays === Infinity ? null : (planLimits.historyDays || 90);
