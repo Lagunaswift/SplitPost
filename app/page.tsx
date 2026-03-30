@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { LandingDemo } from "@/components/LandingDemo";
-import { LogoSvg } from "@/components/Logo";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
 
 type Currency = "GBP" | "USD" | "EUR";
 
@@ -34,31 +34,6 @@ const FAQ_DATA = [
   { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
 ];
 
-function StickyNav({ children }: { children: React.ReactNode }) {
-  const [visible, setVisible] = useState(true);
-  const lastY = useRef(0);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setVisible(y < 50 || y < lastY.current);
-      lastY.current = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 h-[72px] bg-[var(--white)]/95 backdrop-blur-sm border-b border-[var(--border)]/60 transition-transform duration-300 ${
-        visible ? "translate-y-0" : "-translate-y-full"
-      }`}
-    >
-      {children}
-    </nav>
-  );
-}
-
 export default function HomePage() {
   const { user, loading } = useAuth();
   const [currency, setCurrency] = useState<Currency>("GBP");
@@ -68,51 +43,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-[var(--white)] text-[var(--navy)]">
 
       {/* ── 1. NAV ── */}
-      <StickyNav>
-        <div className="max-w-[1400px] mx-auto px-12 max-md:px-6 h-full flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <LogoSvg width={44} height={42} />
-            <span className="font-[family-name:var(--font-display)] text-xl tracking-tight text-[var(--navy)]">
-              SplitPost
-            </span>
-          </div>
-          <div className="flex items-center gap-8">
-            <a href="#how-it-works" className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
-              How it works
-            </a>
-            <a href="#features" className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
-              Features
-            </a>
-            <a href="#pricing" className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
-              Pricing
-            </a>
-            <ThemeToggle />
-            {!loading && user ? (
-              <Link
-                href="/dashboard"
-                className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
-              >
-                Dashboard
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/signup"
-                  className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
-                >
-                  Start free
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </StickyNav>
+      <SiteNav />
 
       <main>
         {/* ── 2. HERO ── */}
@@ -700,40 +631,7 @@ export default function HomePage() {
       </main>
 
       {/* ── 11. FOOTER ── */}
-      <footer className="border-t border-[var(--border)]">
-        <div className="max-w-[1400px] mx-auto px-12 max-md:px-6 py-12">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="flex items-center gap-2.5">
-              <LogoSvg width={80} height={28} />
-              <div>
-                <span className="font-[family-name:var(--font-display)] text-lg tracking-tight text-[var(--navy)]">
-                  SplitPost
-                </span>
-                <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] mt-0.5">
-                  Voice enforcement for content repurposing.
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-6 flex-wrap">
-              <a href="#how-it-works" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">How it works</a>
-              <a href="#features" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Features</a>
-              <a href="#pricing" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Pricing</a>
-              <Link href="/dashboard" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Dashboard</Link>
-            </div>
-          </div>
-          <div className="mt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-[var(--border)] pt-6">
-            <div className="flex gap-6">
-              <Link href="/terms" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Terms</Link>
-              <Link href="/privacy" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Privacy</Link>
-              <Link href="/acceptable-use" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Acceptable Use</Link>
-              <Link href="/report" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Report Content</Link>
-            </div>
-            <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)]">
-              &copy; {new Date().getFullYear()} SplitPost
-            </p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
