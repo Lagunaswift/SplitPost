@@ -346,6 +346,7 @@ export default function HomePage() {
               },
               {
                 label: "Carousel rendering",
+                tier: "pro",
                 desc: "Instagram carousels rendered as branded slide images. Set fonts, colours, and layout once \u2014 download ready-to-post visuals.",
                 visual: (
                   <div className="flex gap-1.5">
@@ -384,6 +385,7 @@ export default function HomePage() {
               },
               {
                 label: "Emotional triggers",
+                tier: "pro",
                 desc: "Shape the emotional register of every generation. Pro gets five intent modes. Agency unlocks 42 triggers across 7 categories with awareness phase targeting.",
                 visual: (
                   <div className="flex flex-wrap gap-1.5">
@@ -395,6 +397,7 @@ export default function HomePage() {
               },
               {
                 label: "Ad copy generation",
+                tier: "pro",
                 desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Same voice rules. Same two-pass validation.",
                 visual: (
                   <div className="flex items-center gap-2 text-[10px] font-[family-name:var(--font-mono)]">
@@ -419,6 +422,7 @@ export default function HomePage() {
               },
               {
                 label: "Markdown export",
+                tier: "pro",
                 desc: "Download results as .md files named by project, pillar, and date.",
                 visual: (
                   <div className="text-[10px] font-[family-name:var(--font-mono)] text-[var(--navy-soft)] bg-[var(--navy)]/5 rounded px-2 py-1">
@@ -439,6 +443,7 @@ export default function HomePage() {
               },
               {
                 label: "Multi-project + history",
+                tier: "pro",
                 desc: "Run contradictory voice rules across different brands. Full generation history with search.",
                 visual: (
                   <div className="flex gap-1.5">
@@ -454,8 +459,18 @@ export default function HomePage() {
                   {f.visual}
                 </div>
                 <div className="p-5 flex-1">
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+                  <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium inline-flex items-center">
                     {f.label}
+                    {f.tier && (
+                      <span className="ml-2 inline-flex items-center gap-1 text-[9px] font-[family-name:var(--font-mono)] tracking-[1px] uppercase bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded-full px-2 py-0.5">
+                        {f.tier === "pro" ? (
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="2" width="10" height="3.5" rx="1.75" fill="var(--rose)" opacity="0.85"/><rect x="1" y="6.5" width="10" height="3.5" rx="1.75" fill="var(--sage)" opacity="0.85"/></svg>
+                        ) : (
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="0.5" width="10" height="2" rx="1" fill="var(--rose)" opacity="0.3"/><rect x="1" y="3.5" width="10" height="2" rx="1" fill="var(--rose)" opacity="0.85"/><rect x="1" y="6.5" width="10" height="2" rx="1" fill="var(--sage)" opacity="0.85"/><rect x="1" y="9.5" width="10" height="2" rx="1" fill="var(--sage)" opacity="0.3"/></svg>
+                        )}
+                        {f.tier}
+                      </span>
+                    )}
                   </p>
                   <p className="mt-2 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
                     {f.desc}
