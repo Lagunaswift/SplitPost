@@ -16,14 +16,15 @@ const PRICES: Record<Currency, { symbol: string; free: number; pro: number; agen
 };
 
 const FAQ_DATA = [
-  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost enforces specific constraints using a two-pass system. You define banned phrases, sentence structures, formality rules, and platform register. The first pass generates, the second validates and rewrites anything that breaks a rule. The output follows your rules. It doesn\u2019t approximate them." },
+  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost&#8482; enforces specific constraints using a two-pass system. You define banned phrases, sentence structures, formality rules, and platform register. The first pass generates, the second validates and rewrites anything that breaks a rule. The output follows your rules. It doesn\u2019t approximate them." },
   { q: "What are emotional triggers and ad copy mode?", a: "Emotional triggers let you control the emotional register of your output. On Pro you pick from five intent modes (educate, persuade, build trust, create urgency, inspire). On Agency you get the full taxonomy: 42 specific triggers across 7 categories, mapped to audience awareness phases so the emotional lever matches where your reader is in the buying cycle. Ad copy mode is a separate generation path for paid ads. You describe your offer, pick your ad platforms (Meta, Google Search, Google Display, YouTube, TikTok), set an awareness phase (cold, warm, hot), and SplitPost generates platform-native ad copy with the correct character limits per slot. Same voice enforcement as organic." },
+
   { q: "What does \u201Ctwo-pass validation\u201D actually mean?", a: "The first AI pass generates platform-native output from your content. The second pass reads every line against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
   { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
   { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
   { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That\u2019s it." },
   { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and Twitter \u2014 that\u2019s one generation, not three." },
-  { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost frames the output around that angle." },
+  { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost&#8482; frames the output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it\u2019s copy and paste." },
   { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 20 generations across all platforms. Upgrade or cancel whenever." },
   { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t validate output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost\u2019s second pass catches drift and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
@@ -57,7 +58,7 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
-                SplitPost takes your content and generates platform-native variants for every channel. A two-pass AI system enforces your voice rules on every output.
+                SplitPost&trade; takes your content and generates platform-native variants for every channel. A two-pass AI system enforces your voice rules on every output.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
@@ -101,7 +102,7 @@ export default function HomePage() {
             {/* SplitPost */}
             <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--sage-light)] p-8">
               <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--sage-dark)] font-medium mb-5">
-                SplitPost
+                SplitPost&trade;
               </p>
               <p className="text-base leading-relaxed text-[var(--navy)] font-[family-name:var(--font-body)]">
                 I lost my biggest client last year because I said no to a weekend deadline. It stung. But within three months I&rsquo;d replaced them with four clients who pay on time and have never once texted me on a Sunday. <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] px-1 rounded border border-[var(--sage)]/30">Turns out the clients who leave over a reasonable no are telling you something useful about themselves.</span>
@@ -131,7 +132,7 @@ export default function HomePage() {
                   Removing filler phrases, fixing contractions, adjusting register. The tool creates editing work instead of saving time.
                 </p>
                 <p className="mt-5 text-sm font-medium text-[var(--sage)] font-[family-name:var(--font-body)]">
-                  SplitPost fixes this &mdash; catches violations before you see output.
+                  SplitPost&trade; fixes this &mdash; catches violations before you see output.
                 </p>
               </div>
             </div>
@@ -152,7 +153,7 @@ export default function HomePage() {
                   Same structure, same hooks, same register. The only difference is character count. Platform context is ignored.
                 </p>
                 <p className="mt-5 text-sm font-medium text-[var(--sage)] font-[family-name:var(--font-body)]">
-                  SplitPost fixes this &mdash; platform-native output with different structure per channel.
+                  SplitPost&trade; fixes this &mdash; platform-native output with different structure per channel.
                 </p>
               </div>
             </div>
@@ -173,7 +174,7 @@ export default function HomePage() {
                   One brand&rsquo;s tone leaks into another. The AI doesn&rsquo;t keep boundaries between projects.
                 </p>
                 <p className="mt-5 text-sm font-medium text-[var(--sage)] font-[family-name:var(--font-body)]">
-                  SplitPost fixes this &mdash; separate voice profiles per project.
+                  SplitPost&trade; fixes this &mdash; separate voice profiles per project.
                 </p>
               </div>
             </div>
@@ -616,7 +617,7 @@ export default function HomePage() {
         {/* ── 10. CTA ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6 text-center">
           <h2 className="font-[family-name:var(--font-display)] text-4xl max-md:text-3xl font-normal leading-tight tracking-tight max-w-[640px] mx-auto">
-            Content repurposing tools match your voice. <em className="text-[var(--rose)]">SplitPost enforces it.</em>
+            Content repurposing tools match your voice. <em className="text-[var(--rose)]">SplitPost&trade; enforces it.</em>
           </h2>
           <p className="mt-5 text-lg text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
             Define your rules. Paste your content. Get output that sounds like you.

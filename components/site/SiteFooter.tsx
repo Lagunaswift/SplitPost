@@ -10,7 +10,7 @@ export function SiteFooter() {
             <LogoSvg width={80} height={28} />
             <div>
               <span className="font-[family-name:var(--font-display)] text-lg tracking-tight text-[var(--navy)]">
-                SplitPost
+                SplitPost<sup className="text-[0.5em] align-super">&trade;</sup>
               </span>
               <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] mt-0.5">
                 Voice enforcement for content repurposing.
@@ -33,7 +33,7 @@ export function SiteFooter() {
             <Link href="/report" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Report Content</Link>
           </div>
           <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)]">
-            &copy; {new Date().getFullYear()} SplitPost
+            &copy; {new Date().getFullYear()} SplitPost&trade;
           </p>
         </div>
       </div>

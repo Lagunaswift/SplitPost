@@ -31,7 +31,7 @@ export function SiteNav() {
         <Link href="/" className="flex items-center gap-2">
           <LogoSvg width={44} height={42} />
           <span className="font-[family-name:var(--font-display)] text-xl tracking-tight text-[var(--navy)]">
-            SplitPost
+            SplitPost<sup className="text-[0.5em] align-super">&trade;</sup>
           </span>
         </Link>
         <div className="flex items-center gap-8">
