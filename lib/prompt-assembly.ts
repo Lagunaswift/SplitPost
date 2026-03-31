@@ -1,5 +1,12 @@
-import { Project, Pillar, DEFAULT_BANNED_PHRASES, PLATFORM_GROUPS } from "./types";
+import { Project, Pillar, DEFAULT_BANNED_PHRASES, PLATFORM_GROUPS, LengthRegister } from "./types";
 import type { Generation } from "./types";
+
+/** Maps length register to word count range for platforms that support variable length. */
+const LENGTH_RANGES: Record<LengthRegister, { min: number; max: number; label: string }> = {
+  short:  { min: 150, max: 250, label: "Keep it tight. One claim, supported once, land it fast" },
+  medium: { min: 250, max: 400, label: "Develop the point fully but do not pad. Every paragraph earns its place" },
+  long:   { min: 400, max: 600, label: "This topic needs a narrative arc. Include what was tried, what failed, and what worked. Do not compress the diagnosis" },
+};
 import {
   getTriggerById,
   getCategoryForTrigger,
@@ -152,6 +159,16 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
     platformBlock += `\n\nPLATFORM RULES:\n- ${platformConfig.platformId}: ${platformConfig.voiceNotes}`;
   }
 
+  // Reddit length register — inject per-pillar word count guidance
+  if (platformId === "reddit") {
+    const register = pillar.lengthRegister ?? "medium";
+    const range = LENGTH_RANGES[register];
+    platformBlock += `\n\nLENGTH GUIDANCE: ${range.min}-${range.max} words. ${range.label}.`;
+    if (register === "long") {
+      platformBlock += `\nIf the body exceeds 300 words, add a TL;DR as the final line of the [BODY]. Two sentences max. State the conclusion or actionable takeaway, not the setup. The TL;DR compresses the answer, not the opening paragraph.`;
+    }
+  }
+
   // Carousel cover hook — pre-extract and inject directly.
   if (platformId === "instagram" && options?.masterContent) {
     const hookHeading = extractCoverHook(options.masterContent);
@@ -222,6 +239,7 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   // 5. Register bleed
   prompt += `\n5. REGISTER BLEED:\n`;
   prompt += `- If the last sentence before hashtags shifts tone, rewrite to match the surrounding tone.\n`;
+  prompt += `- A "TL;DR:" line at the end of a Reddit [BODY] is a valid structural element. Do NOT remove, flag, or rewrite it unless its content violates voice rules. The TL;DR should compress the conclusion, not restate the opening.\n`;
 
   // 6. Project-specific unique constraints
   if (v.uniqueConstraints.length > 0) {

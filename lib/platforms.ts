@@ -103,13 +103,19 @@ TONE RULES:
 - No calls to action. No hashtags. No exclamation marks. No motivational phrases.
 - Write in plain, direct sentences. No em dashes. Avoid bullet points unless the content genuinely requires a list.
 - The title should be specific and human-sounding — not a marketing headline. It should feel like something a real person typed.
-- Body length: 150-600 words is the sweet spot. Long enough to add value, short enough to read.
+- Body length is controlled by the LENGTH GUIDANCE injected in the system prompt. Follow the word count range given there. Do not default to the shortest possible output — match the length to the content's needs within the specified range.
+
+TL;DR RULES:
+- If a TL;DR is included, it MUST be the final lines of the [BODY], prefixed with "TL;DR: ".
+- The TL;DR compresses the conclusion or actionable takeaway — not the opening paragraph or setup.
+- Two sentences maximum. If the TL;DR restates the first paragraph, rewrite it.
+- Only include a TL;DR when instructed by the LENGTH GUIDANCE. Short posts do not need one.
 
 Return exactly this structure:
 [TITLE]
 (Specific, curiosity-driving title — not a headline)
 [BODY]
-(Post body — conversational, self-aware, adds genuine value)`;
+(Post body — conversational, self-aware, adds genuine value. TL;DR at end if applicable)`;
 
     case "facebook":
       return `OUTPUT FORMAT — FACEBOOK:

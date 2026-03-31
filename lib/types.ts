@@ -63,11 +63,14 @@ export interface Voice {
   uniqueConstraints: string[];
 }
 
+export type LengthRegister = "short" | "medium" | "long";
+
 export interface Pillar {
   id: string;
   label: string;
   hint: string;
   structure: string;
+  lengthRegister?: LengthRegister; // defaults to "medium" if unset
   generatingStructure?: boolean; // UI-only, never saved to Firestore
 }
 
