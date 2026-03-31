@@ -4,10 +4,6 @@ import { getProject, getUser } from "@/lib/db-admin";
 import { isValidId } from "@/lib/validate";
 import { renderCarousel } from "@/lib/carousel-renderer";
 import { CarouselParsed, Slide, CarouselCover, CarouselCta, PLAN_LIMITS } from "@/lib/types";
-import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
-import { tmpdir } from "os";
-import { v4 as uuid } from "uuid";
 
 export async function POST(request: NextRequest) {
   const userId = await verifyAuthToken(request);
@@ -58,15 +54,12 @@ export async function POST(request: NextRequest) {
 
   try {
     const pngs = await renderCarousel(parsed, project.carouselBranding);
-    const batchId = uuid();
-    const batchDir = join(tmpdir(), "carousel", batchId);
-    await mkdir(batchDir, { recursive: true });
 
     const images: Array<{
       slideIndex: number;
       type: string;
       role?: string;
-      url: string;
+      dataUrl: string;
     }> = [];
 
     const roleMap: Record<number, string> = { 0: "stakes", 1: "insight", 2: "insight", 3: "summary" };
@@ -74,9 +67,6 @@ export async function POST(request: NextRequest) {
     // Determine slide types for metadata
     let contentIdx = 0;
     for (let i = 0; i < pngs.length; i++) {
-      const filename = `${batchId}-${i}.png`;
-      await writeFile(join(batchDir, filename), pngs[i]);
-
       let type: string;
       let role: string | undefined;
 
@@ -94,18 +84,17 @@ export async function POST(request: NextRequest) {
         contentIdx++;
       }
 
+      const base64 = Buffer.from(pngs[i]).toString("base64");
       images.push({
         slideIndex: i,
         type,
         ...(role && { role }),
-        url: `/api/carousel/image/${batchId}-${i}`,
+        dataUrl: `data:image/png;base64,${base64}`,
       });
     }
 
     return NextResponse.json({
       images,
-      zipUrl: `/api/carousel/download/${batchId}`,
-      batchId,
       slideCount: pngs.length,
     });
   } catch (err) {

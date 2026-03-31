@@ -730,8 +730,7 @@ interface EditableCarousel {
 
 function ResultCard({ result, project, getIdToken }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null> }) {
   const [copied, setCopied] = useState(false);
-  const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; url: string }> | null>(null);
-  const [carouselZipUrl, setCarouselZipUrl] = useState<string | null>(null);
+  const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null>(null);
   const [renderingCarousel, setRenderingCarousel] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
 
@@ -779,7 +778,6 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
     setRenderingCarousel(true);
     setRenderError(null);
     setCarouselImages(null);
-    setCarouselZipUrl(null);
     try {
       const token = await getIdToken();
       if (!token) throw new Error("Not authenticated");
@@ -806,7 +804,6 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
       }
       const data = await res.json();
       setCarouselImages(data.images);
-      setCarouselZipUrl(data.zipUrl);
     } catch (err) {
       setRenderError(err instanceof Error ? err.message : "Render failed");
     } finally {
@@ -978,8 +975,8 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
           )}
 
           {/* Visual preview */}
-          {carouselImages && carouselZipUrl && (
-            <CarouselPreview images={carouselImages} zipUrl={carouselZipUrl} />
+          {carouselImages && (
+            <CarouselPreview images={carouselImages} />
           )}
         </div>
       )}

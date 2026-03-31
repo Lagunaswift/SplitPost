@@ -1,20 +1,47 @@
 "use client";
 
 import { useState } from "react";
+import JSZip from "jszip";
 
 interface CarouselImage {
   slideIndex: number;
   type: string;
   role?: string;
-  url: string;
+  dataUrl: string;
 }
 
 interface CarouselPreviewProps {
   images: CarouselImage[];
-  zipUrl: string;
 }
 
-export function CarouselPreview({ images, zipUrl }: CarouselPreviewProps) {
+function base64ToUint8Array(dataUrl: string): Uint8Array {
+  const base64 = dataUrl.split(",")[1];
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function downloadZip(images: CarouselImage[]) {
+  const zip = new JSZip();
+  for (const img of images) {
+    zip.file(
+      `slide-${String(img.slideIndex + 1).padStart(2, "0")}.png`,
+      base64ToUint8Array(img.dataUrl),
+    );
+  }
+  const blob = await zip.generateAsync({ type: "blob" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "carousel.zip";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function CarouselPreview({ images }: CarouselPreviewProps) {
   const [modalIdx, setModalIdx] = useState<number | null>(null);
 
   return (
@@ -32,7 +59,7 @@ export function CarouselPreview({ images, zipUrl }: CarouselPreviewProps) {
             className="flex-shrink-0 rounded-lg overflow-hidden border border-[var(--border)] hover:border-[var(--rose)] transition-colors"
           >
             <img
-              src={img.url}
+              src={img.dataUrl}
               alt={`Slide ${img.slideIndex + 1}`}
               className="w-24 h-auto object-cover"
             />
@@ -42,13 +69,12 @@ export function CarouselPreview({ images, zipUrl }: CarouselPreviewProps) {
 
       {/* Actions */}
       <div className="flex gap-2 mt-3">
-        <a
-          href={zipUrl}
-          download
+        <button
+          onClick={() => downloadZip(images)}
           className="px-4 py-2 rounded-xl text-xs font-medium bg-[var(--navy)] text-white hover:translate-y-[-1px] transition-transform"
         >
           Download All (.zip)
-        </a>
+        </button>
       </div>
 
       {/* Full-size modal */}
@@ -62,7 +88,7 @@ export function CarouselPreview({ images, zipUrl }: CarouselPreviewProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={images[modalIdx].url}
+              src={images[modalIdx].dataUrl}
               alt={`Slide ${modalIdx + 1}`}
               className="w-full rounded-xl shadow-2xl"
             />
@@ -91,7 +117,7 @@ export function CarouselPreview({ images, zipUrl }: CarouselPreviewProps) {
             {/* Download individual */}
             <div className="flex justify-center mt-2">
               <a
-                href={images[modalIdx].url}
+                href={images[modalIdx].dataUrl}
                 download={`slide-${modalIdx + 1}.png`}
                 className="text-xs text-white/60 hover:text-white underline"
               >
