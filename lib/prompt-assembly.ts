@@ -51,114 +51,122 @@ function extractCoverHook(masterContent: string): string | null {
   return words.slice(0, 7).join(" ").replace(/[,;:\-—]+$/, "").trim();
 }
 
-export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string, options?: { masterContent?: string; emotionalIntent?: Generation["emotionalIntent"] }): string {
+export interface AssembledPrompt {
+  /** Static portion: voice profile, rules, vocabulary, pillar. Identical across all platform variants. */
+  staticBlock: string;
+  /** Platform-specific portion: platform voice notes, platform instructions. Varies per variant. */
+  platformBlock: string;
+}
+
+export function assembleSystemPrompt(project: Project, pillar: Pillar, platformId: string, options?: { masterContent?: string; emotionalIntent?: Generation["emotionalIntent"] }): AssembledPrompt {
   const v = project.voice;
 
-  let prompt = `You produce social media content for ${project.name} — ${project.description}.`;
+  // ── STATIC BLOCK (identical across platforms within a generation) ──
+  let staticBlock = `You produce social media content for ${project.name} — ${project.description}.`;
 
-  if (project.websiteUrl) prompt += ` Website: ${project.websiteUrl}.`;
+  if (project.websiteUrl) staticBlock += ` Website: ${project.websiteUrl}.`;
 
   // Tone
-  prompt += `\n\nVOICE: ${v.toneDescription}`;
-  if (v.authorityModel) prompt += ` Voice model: ${v.authorityModel}.`;
-  prompt += ` Formality: ${v.formality}. Write in ${v.person} person.`;
+  staticBlock += `\n\nVOICE: ${v.toneDescription}`;
+  if (v.authorityModel) staticBlock += ` Voice model: ${v.authorityModel}.`;
+  staticBlock += ` Formality: ${v.formality}. Write in ${v.person} person.`;
 
   // Absolute rules
-  prompt += `\n\nABSOLUTE WRITING RULES:`;
+  staticBlock += `\n\nABSOLUTE WRITING RULES:`;
 
   // Sentence pattern bans
   if (v.sentencePatternsBanned.length > 0) {
-    prompt += `\n- NEVER use the following sentence structures. This is the most important rule:`;
+    staticBlock += `\n- NEVER use the following sentence structures. This is the most important rule:`;
     v.sentencePatternsBanned.forEach((p) => {
-      prompt += `\n  BAD: "${p.badExample}"`;
-      prompt += `\n  GOOD: "${p.goodExample}"`;
-      prompt += `\n  (${p.description})`;
+      staticBlock += `\n  BAD: "${p.badExample}"`;
+      staticBlock += `\n  GOOD: "${p.goodExample}"`;
+      staticBlock += `\n  (${p.description})`;
     });
   }
 
-  // Contractions
-  const contractionsOverridePlatforms = ["reddit", "threads", "threads-thread"];
-  if (contractionsOverridePlatforms.includes(platformId)) {
-    prompt += `\n- USE contractions (conversational tone). This platform's register requires contractions regardless of other voice settings.`;
-  } else {
-    prompt += v.contractions
-      ? `\n- USE contractions (conversational tone).`
-      : `\n- No contractions (use "do not" not "don't", "is not" not "isn't", etc).`;
-  }
-
   // Formatting rules
-  if (v.emojiUse === "never") prompt += `\n- No emojis.`;
-  if (!v.boldEmphasis) prompt += `\n- No bold emphasis on keywords in body text.`;
-  if (v.exclamationMarks === "never") prompt += `\n- No exclamation marks.`;
-  if (v.hashtagStyle === "none") prompt += `\n- No hashtags in body text.`;
-  if (!v.sentenceStyle.usesLists) prompt += `\n- No bullet points or numbered lists in body text.`;
-  prompt += `\n- No em dashes. Use commas or periods.`;
+  if (v.emojiUse === "never") staticBlock += `\n- No emojis.`;
+  if (!v.boldEmphasis) staticBlock += `\n- No bold emphasis on keywords in body text.`;
+  if (v.exclamationMarks === "never") staticBlock += `\n- No exclamation marks.`;
+  if (v.hashtagStyle === "none") staticBlock += `\n- No hashtags in body text.`;
+  if (!v.sentenceStyle.usesLists) staticBlock += `\n- No bullet points or numbered lists in body text.`;
+  staticBlock += `\n- No em dashes. Use commas or periods.`;
 
   // Vocabulary — merge user bans with default bans
   const allBanned = [...new Set([...v.vocabularyBanned, ...DEFAULT_BANNED_PHRASES])];
   if (allBanned.length > 0) {
-    prompt += `\n- BANNED WORDS/PHRASES: ${allBanned.join(", ")}.`;
+    staticBlock += `\n- BANNED WORDS/PHRASES: ${allBanned.join(", ")}.`;
   }
   if (v.vocabularyPreferred.length > 0) {
-    prompt += `\n- PREFERRED VOCABULARY: ${v.vocabularyPreferred.join(", ")}.`;
+    staticBlock += `\n- PREFERRED VOCABULARY: ${v.vocabularyPreferred.join(", ")}.`;
   }
 
   // Unique constraints
   v.uniqueConstraints.forEach((c) => {
-    prompt += `\n- ${c}`;
+    staticBlock += `\n- ${c}`;
   });
 
   // Proof and CTA
-  if (v.proofFormat) prompt += `\n\nPROOF FORMAT: ${v.proofFormat}`;
-  if (v.ctaStyle) prompt += `\nCTA STYLE: ${v.ctaStyle}`;
+  if (v.proofFormat) staticBlock += `\n\nPROOF FORMAT: ${v.proofFormat}`;
+  if (v.ctaStyle) staticBlock += `\nCTA STYLE: ${v.ctaStyle}`;
 
   // Structural variety rules
-  prompt += `\n\nSTRUCTURAL VARIETY RULES:`;
-  prompt += `\n- Never start consecutive paragraphs or slides with the same word or grammatical structure.`;
-  prompt += `\n- Vary post structure. Not every post needs the same arc.`;
-  prompt += `\n- Omit sections that add nothing. Produce shorter output rather than padding.`;
-  prompt += `\n- Vary CTA phrasing across generations.`;
-  prompt += `\n- No AI signposting or filler.`;
-  prompt += `\n- The caption/body and any hashtags are separate registers. Do not let hashtag energy bleed into the main copy.`;
+  staticBlock += `\n\nSTRUCTURAL VARIETY RULES:`;
+  staticBlock += `\n- Never start consecutive paragraphs or slides with the same word or grammatical structure.`;
+  staticBlock += `\n- Vary post structure. Not every post needs the same arc.`;
+  staticBlock += `\n- Omit sections that add nothing. Produce shorter output rather than padding.`;
+  staticBlock += `\n- Vary CTA phrasing across generations.`;
+  staticBlock += `\n- No AI signposting or filler.`;
+  staticBlock += `\n- The caption/body and any hashtags are separate registers. Do not let hashtag energy bleed into the main copy.`;
+
+  // Pillar (same for all platforms in a generation)
+  staticBlock += `\n\nCONTENT PILLAR: "${pillar.label}"`;
+  staticBlock += `\nTopic angle: ${pillar.hint}`;
+  if (pillar.structure) {
+    staticBlock += `\n\nPOST STRUCTURE — follow this shape. This is not optional:`;
+    staticBlock += `\n${pillar.structure}`;
+  }
+
+  // Emotional intent (same for all platforms in a generation)
+  if (options?.emotionalIntent) {
+    staticBlock += assembleIntentPrompt(options.emotionalIntent);
+  }
+
+  // ── PLATFORM-SPECIFIC BLOCK (varies per variant) ──
+  let platformBlock = "";
+
+  // Contractions — platform-specific override
+  const contractionsOverridePlatforms = ["reddit", "threads", "threads-thread"];
+  if (contractionsOverridePlatforms.includes(platformId)) {
+    platformBlock += `USE contractions (conversational tone). This platform's register requires contractions regardless of other voice settings.`;
+  } else {
+    platformBlock += v.contractions
+      ? `USE contractions (conversational tone).`
+      : `No contractions (use "do not" not "don't", "is not" not "isn't", etc).`;
+  }
 
   // Platform rules — map variant IDs (e.g. "instagram-reel") back to group key (e.g. "instagram")
   const platformGroup = PLATFORM_GROUPS.find(g => g.variants.some(v => v.id === platformId));
   const platformConfig = project.platforms.find(p => p.platformId === (platformGroup?.key ?? platformId));
   if (platformConfig?.voiceNotes) {
-    prompt += `\n\nPLATFORM RULES:\n- ${platformConfig.platformId}: ${platformConfig.voiceNotes}`;
-  }
-
-  // Enhanced pillar injection
-  prompt += `\n\nCONTENT PILLAR: "${pillar.label}"`;
-  prompt += `\nTopic angle: ${pillar.hint}`;
-  if (pillar.structure) {
-    prompt += `\n\nPOST STRUCTURE — follow this shape. This is not optional:`;
-    prompt += `\n${pillar.structure}`;
-  }
-
-  // ── Emotional intent (Pro: simple, Agency: full taxonomy) ──
-  if (options?.emotionalIntent) {
-    prompt += assembleIntentPrompt(options.emotionalIntent);
+    platformBlock += `\n\nPLATFORM RULES:\n- ${platformConfig.platformId}: ${platformConfig.voiceNotes}`;
   }
 
   // Carousel cover hook — pre-extract and inject directly.
-  // The model defaults to generic labels when left to choose, so we prescribe the heading.
   if (platformId === "instagram" && options?.masterContent) {
     const hookHeading = extractCoverHook(options.masterContent);
     if (hookHeading) {
-      // Inject the hook as a hard override into the platform instructions template
-      // rather than as a system-level directive the model can deprioritise
-      prompt += `\n\nCOVER HEADING — MANDATORY OVERRIDE:`;
-      prompt += `\nThe [COVER] Heading field MUST contain exactly: "${hookHeading}"`;
-      prompt += `\nThis is not a suggestion. Copy this heading verbatim into the Heading field. Do NOT paraphrase, shorten, or replace it with a topic label.`;
-      prompt += `\nWrite the Subtitle and Description to frame this heading.`;
+      platformBlock += `\n\nCOVER HEADING — MANDATORY OVERRIDE:`;
+      platformBlock += `\nThe [COVER] Heading field MUST contain exactly: "${hookHeading}"`;
+      platformBlock += `\nThis is not a suggestion. Copy this heading verbatim into the Heading field. Do NOT paraphrase, shorten, or replace it with a topic label.`;
+      platformBlock += `\nWrite the Subtitle and Description to frame this heading.`;
       if (process.env.DEBUG_RAW_OUTPUT === "true") {
         console.log(JSON.stringify({ level: "debug", route: "generate", event: "COVER_HOOK_INJECTED", hookHeading }));
       }
     }
   }
 
-  return prompt;
+  return { staticBlock, platformBlock };
 }
 
 export function assembleLeonardoPrompt(project: Project, pillar: Pillar): string {

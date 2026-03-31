@@ -6,6 +6,7 @@ interface AdPlatformSelectorProps {
   selected: string[];
   onChange: (selected: string[]) => void;
   allowedPlatforms: readonly string[];
+  maxVariants?: number;
 }
 
 const PLATFORM_ICONS: Record<string, string> = {
@@ -15,11 +16,14 @@ const PLATFORM_ICONS: Record<string, string> = {
   tiktok: "T",
 };
 
-export function AdPlatformSelector({ selected, onChange, allowedPlatforms }: AdPlatformSelectorProps) {
+export function AdPlatformSelector({ selected, onChange, allowedPlatforms, maxVariants }: AdPlatformSelectorProps) {
+  const isAtCap = maxVariants !== undefined && selected.length >= maxVariants;
+
   function toggle(id: string) {
     if (selected.includes(id)) {
       onChange(selected.filter((s) => s !== id));
     } else {
+      if (isAtCap) return;
       onChange([...selected, id]);
     }
   }
@@ -31,14 +35,16 @@ export function AdPlatformSelector({ selected, onChange, allowedPlatforms }: AdP
         {AD_PLATFORMS.map((platform) => {
           const isSelected = selected.includes(platform.id);
           const isLocked = !allowedPlatforms.includes(platform.id);
+          const isDisabledByCap = !isSelected && isAtCap;
+          const isDisabled = isLocked || isDisabledByCap;
           return (
             <button
               key={platform.id}
               type="button"
-              onClick={() => !isLocked && toggle(platform.id)}
-              disabled={isLocked}
+              onClick={() => !isDisabled && toggle(platform.id)}
+              disabled={isDisabled}
               className={`text-left px-3 py-2.5 rounded-xl border transition-all ${
-                isLocked
+                isLocked || isDisabledByCap
                   ? "border-[var(--border)] bg-[var(--white-deep)] opacity-60 cursor-not-allowed"
                   : isSelected
                     ? "border-[var(--rose)] bg-[var(--rose-light)]"
@@ -73,6 +79,11 @@ export function AdPlatformSelector({ selected, onChange, allowedPlatforms }: AdP
           );
         })}
       </div>
+      {isAtCap && maxVariants !== undefined && (
+        <p className="mt-1.5 text-[10px] text-[var(--navy-hint)]">
+          Up to {maxVariants} ad platforms per generation on your plan
+        </p>
+      )}
     </div>
   );
 }

@@ -3,6 +3,13 @@ import { AD_PLATFORMS, type AdPlatform, AD_AWARENESS_PHASES, type AdAwarenessPha
 import { assembleIntentPrompt } from "./prompt-assembly";
 import type { Generation } from "./types";
 
+export interface AssembledAdPrompt {
+  /** Static portion: voice rules, awareness phase, emotional intent. Identical across ad platforms. */
+  staticBlock: string;
+  /** Platform-specific portion: ad platform label, slot definitions, output format. Varies per ad platform. */
+  platformBlock: string;
+}
+
 export function assembleAdSystemPrompt(
   project: Project,
   adPlatform: AdPlatform,
@@ -10,83 +17,84 @@ export function assembleAdSystemPrompt(
   options?: {
     emotionalIntent?: Generation["emotionalIntent"];
   }
-): string {
+): AssembledAdPrompt {
   const v = project.voice;
 
-  let prompt = `You write paid advertising copy for ${project.name} — ${project.description}.`;
-  if (project.websiteUrl) prompt += ` Website: ${project.websiteUrl}.`;
+  // ── STATIC BLOCK (identical across ad platforms within a generation) ──
+  let staticBlock = `You write paid advertising copy for ${project.name} — ${project.description}.`;
+  if (project.websiteUrl) staticBlock += ` Website: ${project.websiteUrl}.`;
 
   // Voice rules — identical to organic, voice enforcement is the whole point
-  prompt += `\n\nVOICE: ${v.toneDescription}`;
-  if (v.authorityModel) prompt += ` Voice model: ${v.authorityModel}.`;
-  prompt += ` Formality: ${v.formality}. Write in ${v.person} person.`;
+  staticBlock += `\n\nVOICE: ${v.toneDescription}`;
+  if (v.authorityModel) staticBlock += ` Voice model: ${v.authorityModel}.`;
+  staticBlock += ` Formality: ${v.formality}. Write in ${v.person} person.`;
 
-  prompt += `\n\nABSOLUTE WRITING RULES:`;
+  staticBlock += `\n\nABSOLUTE WRITING RULES:`;
 
   if (v.sentencePatternsBanned.length > 0) {
-    prompt += `\n- NEVER use the following sentence structures:`;
+    staticBlock += `\n- NEVER use the following sentence structures:`;
     v.sentencePatternsBanned.forEach((p) => {
-      prompt += `\n  BAD: "${p.badExample}"`;
-      prompt += `\n  GOOD: "${p.goodExample}"`;
-      prompt += `\n  (${p.description})`;
+      staticBlock += `\n  BAD: "${p.badExample}"`;
+      staticBlock += `\n  GOOD: "${p.goodExample}"`;
+      staticBlock += `\n  (${p.description})`;
     });
   }
 
   // Contractions — ads almost always benefit from contractions
-  prompt += `\n- USE contractions. Ad copy is conversational regardless of brand formality.`;
+  staticBlock += `\n- USE contractions. Ad copy is conversational regardless of brand formality.`;
 
-  if (v.emojiUse === "never") prompt += `\n- No emojis.`;
-  if (v.exclamationMarks === "never") prompt += `\n- No exclamation marks.`;
-  prompt += `\n- No em dashes. Use commas or periods.`;
-  prompt += `\n- No hashtags in ad copy.`;
+  if (v.emojiUse === "never") staticBlock += `\n- No emojis.`;
+  if (v.exclamationMarks === "never") staticBlock += `\n- No exclamation marks.`;
+  staticBlock += `\n- No em dashes. Use commas or periods.`;
+  staticBlock += `\n- No hashtags in ad copy.`;
 
   const allBanned = [...new Set([...v.vocabularyBanned, ...DEFAULT_BANNED_PHRASES])];
   if (allBanned.length > 0) {
-    prompt += `\n- BANNED WORDS/PHRASES: ${allBanned.join(", ")}.`;
+    staticBlock += `\n- BANNED WORDS/PHRASES: ${allBanned.join(", ")}.`;
   }
   if (v.vocabularyPreferred.length > 0) {
-    prompt += `\n- PREFERRED VOCABULARY: ${v.vocabularyPreferred.join(", ")}.`;
+    staticBlock += `\n- PREFERRED VOCABULARY: ${v.vocabularyPreferred.join(", ")}.`;
   }
 
   v.uniqueConstraints.forEach((c) => {
-    prompt += `\n- ${c}`;
+    staticBlock += `\n- ${c}`;
   });
 
-  // Awareness phase context
+  // Awareness phase context (same for all ad platforms in a generation)
   const phaseConfig = AD_AWARENESS_PHASES.find((p) => p.id === awarenessPhase);
   if (phaseConfig) {
-    prompt += `\n\nAUDIENCE TEMPERATURE: ${phaseConfig.label.toUpperCase()}`;
-    prompt += `\n${phaseConfig.description}`;
-    prompt += `\nFunnel position: ${phaseConfig.funnelStage}`;
+    staticBlock += `\n\nAUDIENCE TEMPERATURE: ${phaseConfig.label.toUpperCase()}`;
+    staticBlock += `\n${phaseConfig.description}`;
+    staticBlock += `\nFunnel position: ${phaseConfig.funnelStage}`;
   }
 
   // Emotional intent injection (shared with organic)
   if (options?.emotionalIntent) {
-    prompt += assembleIntentPrompt(options.emotionalIntent);
+    staticBlock += assembleIntentPrompt(options.emotionalIntent);
   }
 
-  // Platform-specific ad instructions
-  prompt += `\n\nAD PLATFORM: ${adPlatform.label}`;
-  prompt += `\n${adPlatform.notes}`;
+  // ── PLATFORM-SPECIFIC BLOCK (varies per ad platform) ──
+  let platformBlock = `AD PLATFORM: ${adPlatform.label}`;
+  platformBlock += `\n${adPlatform.notes}`;
 
   // Output format — structured for parsing
-  prompt += `\n\nOUTPUT FORMAT:`;
-  prompt += `\nReturn ONLY the ad copy in the exact structure below. No commentary, no explanations.`;
-  prompt += `\nEach variant must be a DISTINCT approach — different hook, different angle, different phrasing. Do not rephrase the same line.`;
-  prompt += `\nHard character limits are non-negotiable. If a variant exceeds the limit, it is useless.`;
+  platformBlock += `\n\nOUTPUT FORMAT:`;
+  platformBlock += `\nReturn ONLY the ad copy in the exact structure below. No commentary, no explanations.`;
+  platformBlock += `\nEach variant must be a DISTINCT approach — different hook, different angle, different phrasing. Do not rephrase the same line.`;
+  platformBlock += `\nHard character limits are non-negotiable. If a variant exceeds the limit, it is useless.`;
 
   for (const slot of adPlatform.slots) {
     if (!slot.required) {
-      prompt += `\n\n[${slot.id.toUpperCase()}] (optional, ${slot.maxChars} chars max, ${slot.variants} variants)`;
+      platformBlock += `\n\n[${slot.id.toUpperCase()}] (optional, ${slot.maxChars} chars max, ${slot.variants} variants)`;
     } else {
-      prompt += `\n\n[${slot.id.toUpperCase()}] (${slot.maxChars} chars max, ${slot.variants} variants)`;
+      platformBlock += `\n\n[${slot.id.toUpperCase()}] (${slot.maxChars} chars max, ${slot.variants} variants)`;
     }
     for (let i = 1; i <= slot.variants; i++) {
-      prompt += `\n${i}. `;
+      platformBlock += `\n${i}. `;
     }
   }
 
-  return prompt;
+  return { staticBlock, platformBlock };
 }
 
 // ── Ad validation prompt — same pattern as organic but ad-aware ─────────

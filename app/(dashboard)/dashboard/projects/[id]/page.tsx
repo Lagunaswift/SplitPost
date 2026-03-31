@@ -89,6 +89,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     return selectedPlatforms.filter((pid) => allIds.includes(pid));
   };
 
+  const variantCap = user ? PLAN_LIMITS[user.plan].maxVariantsPerGeneration : 2;
+  const isAtVariantCap = selectedPlatforms.length >= variantCap;
+
   const togglePlatformGroup = (groupKey: string) => {
     const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
     if (!group) return;
@@ -99,7 +102,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       setSelectedPlatforms((prev) => prev.filter((p) => !allIds.includes(p)));
       setOpenDropdown(null);
     } else {
-      // Toggling on — add the default variant
+      // Toggling on — check variant cap first
+      if (isAtVariantCap) return;
       const variantId = variantChoices[groupKey] || group.defaultId;
       setSelectedPlatforms((prev) => [...prev, variantId]);
     }
@@ -113,7 +117,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       // Deselect this variant — but keep the group on if others remain
       setSelectedPlatforms((prev) => prev.filter((p) => p !== variantId));
     } else {
-      // Add this variant
+      // Add this variant — check variant cap first
+      if (isAtVariantCap) return;
       setSelectedPlatforms((prev) => [...prev, variantId]);
     }
   };
@@ -395,6 +400,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     {unlockedGroups.map((group) => {
                       const activeVariants = getActiveVariantsForGroup(group.key);
                       const isActive = activeVariants.length > 0;
+                      const isDisabledByCap = !isActive && isAtVariantCap;
                       const hasDropdown = group.variants.length > 1;
                       const activeLabels = group.variants
                         .filter((v) => activeVariants.includes(v.id))
@@ -406,10 +412,13 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                           <div className="flex items-stretch">
                             <button
                               onClick={() => togglePlatformGroup(group.key)}
+                              disabled={isDisabledByCap}
                               className={`rounded-l-full px-3.5 py-1.5 text-xs font-medium transition ${
                                 isActive
                                   ? "bg-[var(--rose)] text-white"
-                                  : "bg-[var(--white-deep)] text-[var(--navy-faint)] hover:bg-[var(--white-dark)]"
+                                  : isDisabledByCap
+                                    ? "bg-[var(--white-deep)] text-[var(--navy-hint)] opacity-50 cursor-not-allowed"
+                                    : "bg-[var(--white-deep)] text-[var(--navy-faint)] hover:bg-[var(--white-dark)]"
                               } ${!hasDropdown ? "rounded-r-full" : ""}`}
                             >
                               {group.label}
@@ -440,14 +449,18 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                             <div className="absolute left-0 top-full mt-1 z-20 rounded-lg bg-white shadow-lg border border-[var(--white-dark)] py-1 min-w-[160px]">
                               {group.variants.map((variant) => {
                                 const isSelected = activeVariants.includes(variant.id);
+                                const isVariantDisabled = !isSelected && isAtVariantCap;
                                 return (
                                   <button
                                     key={variant.id}
-                                    onClick={() => toggleVariant(group.key, variant.id)}
+                                    onClick={() => !isVariantDisabled && toggleVariant(group.key, variant.id)}
+                                    disabled={isVariantDisabled}
                                     className={`w-full text-left px-3 py-1.5 text-xs transition flex items-center gap-2 ${
                                       isSelected
                                         ? "bg-[var(--rose-light)] text-[var(--rose-deep)] font-medium"
-                                        : "text-[var(--navy-faint)] hover:bg-[var(--white-deep)]"
+                                        : isVariantDisabled
+                                          ? "text-[var(--navy-hint)] opacity-50 cursor-not-allowed"
+                                          : "text-[var(--navy-faint)] hover:bg-[var(--white-deep)]"
                                     }`}
                                   >
                                     <span className={`inline-flex items-center justify-center w-3.5 h-3.5 rounded border ${
@@ -480,6 +493,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 );
               })()}
             </div>
+            {isAtVariantCap && (
+              <p className="mt-1.5 text-[10px] text-[var(--navy-hint)]">
+                Up to {variantCap} platforms per generation on {user?.plan ?? "free"} plan
+              </p>
+            )}
             </div>
           )}
 
@@ -538,6 +556,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 selected={selectedAdPlatforms}
                 onChange={setSelectedAdPlatforms}
                 allowedPlatforms={user ? PLAN_LIMITS[user.plan].adPlatforms : []}
+                maxVariants={variantCap}
               />
 
               <AdAwarenessSelector

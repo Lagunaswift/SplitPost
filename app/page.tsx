@@ -23,10 +23,10 @@ const FAQ_DATA = [
   { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
   { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
   { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That\u2019s it." },
-  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and Twitter \u2014 that\u2019s one generation, not three." },
+  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and Twitter \u2014 that\u2019s one generation, not three. Each plan has a per-generation platform limit (Free: 2, Pro: 4, Agency: 5)." },
   { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost&#8482; frames the output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it\u2019s copy and paste." },
-  { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 20 generations across all platforms. Upgrade or cancel whenever." },
+  { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 15 generations with up to 4 platforms per generation. Upgrade or cancel any time." },
   { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t validate output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost\u2019s second pass catches drift and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
   { q: "What happens to my content? Do you train on it?", a: "Your content is processed through Anthropic\u2019s API with zero data retention enabled. Anthropic does not store your inputs or outputs and does not use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
   { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. The validation pass catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read it before posting, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
@@ -523,6 +523,7 @@ export default function HomePage() {
                     <li>2 platforms</li>
                     <li>3 content pillars</li>
                     <li>3 generations per month</li>
+                    <li>Up to 2 platforms per generation</li>
                     <li>10,000 character input</li>
                   </ul>
                   <Link href="/signup" className="mt-8 block border-[1.5px] border-[var(--border)] text-[var(--navy-soft)] rounded-3xl py-3 text-center text-sm font-medium hover:border-[var(--navy-soft)] transition-colors">
@@ -541,7 +542,8 @@ export default function HomePage() {
                     <li>5 projects</li>
                     <li>All platforms</li>
                     <li>7 content pillars</li>
-                    <li>20 generations per month</li>
+                    <li>15 generations per month</li>
+                    <li>Up to 4 platforms per generation</li>
                     <li>25,000 character input</li>
                     <li>Carousel image generation</li>
                     <li>Emotional intent selector</li>
@@ -564,7 +566,8 @@ export default function HomePage() {
                     <li>Full emotional trigger taxonomy</li>
                     <li>Ad copy generation</li>
                     <li>Unlimited pillars</li>
-                    <li>100 generations per month</li>
+                    <li>40 generations per month</li>
+                    <li>Up to 5 platforms per generation</li>
                     <li>50,000 character input</li>
                     <li>Team seats (up to 3)</li>
                     <li>Voice audit</li>

@@ -65,9 +65,10 @@ If no violations are found, the text passes through untouched.
 | Price | £0 | £15/mo | £59/mo |
 | Projects | 1 | 5 | 20 |
 | Pillars | 3 | Unlimited | Unlimited |
-| Platforms | 3 | All 11 | All 11 |
-| Generations/mo | 10 | 150 | 500 |
-| Master content limit | 5,000 chars | 15,000 chars | 25,000 chars |
+| Platforms | 2 | All 13 | All 13 |
+| Generations/mo | 3 | 15 | 40 |
+| Platforms per generation | 2 | 4 | 5 |
+| Master content limit | 10,000 chars | 25,000 chars | 50,000 chars |
 
 Pro adds markdown export and 90-day history. Agency adds team seats (up to 3), voice audit, and unlimited history. USD and EUR pricing available.
 

@@ -274,6 +274,7 @@ export interface Article {
 export const PLAN_LIMITS = {
   free: {
     generations: 3,
+    maxVariantsPerGeneration: 2,
     platforms: 2,
     pillars: 3,
     masterContentChars: 10_000,
@@ -296,7 +297,8 @@ export const PLAN_LIMITS = {
     adPlatforms: [] as readonly string[],
   },
   pro: {
-    generations: 20,
+    generations: 15,
+    maxVariantsPerGeneration: 4,
     platforms: Infinity,
     pillars: 7,
     masterContentChars: 25_000,
@@ -319,7 +321,8 @@ export const PLAN_LIMITS = {
     adPlatforms: ["meta-feed", "google-search"] as readonly string[],
   },
   agency: {
-    generations: 100,
+    generations: 40,
+    maxVariantsPerGeneration: 5,
     platforms: Infinity,
     pillars: Infinity,
     masterContentChars: 50_000,

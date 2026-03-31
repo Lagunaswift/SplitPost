@@ -144,6 +144,16 @@ export async function POST(request: NextRequest) {
     return apiError({ error: `Platform(s) ${lockedRequested.join(", ")} require a higher plan.`, code: "PLAN.PLATFORM_LOCKED", status: 403 });
   }
 
+  // Enforce per-generation variant cap
+  const maxVariants = planLimits.maxVariantsPerGeneration;
+  if ((platformIds as string[]).length > maxVariants) {
+    return apiError({
+      error: `Your plan allows up to ${maxVariants} platforms per generation. You selected ${(platformIds as string[]).length}. Remove some platforms or upgrade your plan.`,
+      code: "PLAN.VARIANT_CAP",
+      status: 400,
+    });
+  }
+
   // 10. Two-pass generation — masterContent isolated in XML tags to prevent injection
   const pillar = project.pillars[pillarIndex];
   const safeContent = (masterContent as string).trim();
@@ -153,17 +163,25 @@ export async function POST(request: NextRequest) {
     const platformDef = PLATFORMS.find((p) => p.id === platformId);
     if (!platformDef) throw new Error(`Unknown platform: ${platformId}`);
 
-    const systemPrompt = assembleSystemPrompt(project, pillar, platformId, {
+    const { staticBlock, platformBlock } = assembleSystemPrompt(project, pillar, platformId, {
       masterContent: safeContent,
       emotionalIntent: emotionalIntent as Generation["emotionalIntent"],
     });
     const platformInstructions = getPlatformInstructions(platformId);
 
+    // Build structured system param with cache_control on the static block
+    const systemBlocks: Array<{ type: "text"; text: string; cache_control?: { type: "ephemeral" } }> = [
+      { type: "text", text: staticBlock, cache_control: { type: "ephemeral" } },
+    ];
+    if (platformBlock.trim()) {
+      systemBlocks.push({ type: "text", text: platformBlock });
+    }
+
     // Pass 1: Generate with Opus
     const genResponse = await anthropic.messages.create({
       model: "claude-opus-4-6",
       max_tokens: 2048,
-      system: systemPrompt,
+      system: systemBlocks,
       messages: [
         {
           role: "user",
@@ -179,6 +197,10 @@ export async function POST(request: NextRequest) {
 
     const generatedContent =
       genResponse.content[0].type === "text" ? genResponse.content[0].text : "";
+
+    // Temporary cache verification log
+    const opusUsage = genResponse.usage as unknown as Record<string, number>;
+    console.log(`[generate] ${platformId} opus cache: write=${opusUsage.cache_creation_input_tokens ?? 0} read=${opusUsage.cache_read_input_tokens ?? 0}`);
 
     if (DEBUG_RAW) {
       console.log(JSON.stringify({
@@ -197,7 +219,10 @@ export async function POST(request: NextRequest) {
     const valResponse = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 2048,
-      system: validationPrompt,
+      system: [
+        { type: "text" as const, text: validationPrompt, cache_control: { type: "ephemeral" as const } },
+        { type: "text" as const, text: `Platform: ${platformId}` },
+      ],
       messages: [{ role: "user", content: generatedContent }],
     });
 
