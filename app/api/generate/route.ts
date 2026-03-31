@@ -333,14 +333,31 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    // Run platform pipelines with concurrency limit (3 parallel, each doing generate + validate in series)
-    const tasks = (platformIds as string[]).map((pid) => generatePlatform(pid));
-    const settled = await withConcurrency(tasks, CONCURRENCY_LIMIT);
+    // Run first variant alone to seed the prompt cache, then remaining variants
+    // in parallel so they get cache hits. Cache entries only become available
+    // after the first response completes — concurrent requests can't share a cache
+    // that hasn't been written yet.
+    const allPlatformIds = platformIds as string[];
+    const [firstPid, ...remainingPids] = allPlatformIds;
+
+    // First variant — writes cache
+    let firstResult: PromiseSettledResult<PlatformResult>;
+    try {
+      firstResult = { status: "fulfilled", value: await generatePlatform(firstPid)() };
+    } catch (reason) {
+      firstResult = { status: "rejected", reason };
+    }
+
+    // Remaining variants — read from cache (run with concurrency limit)
+    const remainingTasks = remainingPids.map((pid) => generatePlatform(pid));
+    const remainingSettled = await withConcurrency(remainingTasks, CONCURRENCY_LIMIT);
+
+    const settled: PromiseSettledResult<PlatformResult>[] = [firstResult, ...remainingSettled];
 
     // Collect results — failed platforms get an error placeholder
     const results: PlatformResult[] = settled.map((outcome, i) => {
       if (outcome.status === "fulfilled") return outcome.value;
-      const pid = (platformIds as string[])[i];
+      const pid = allPlatformIds[i];
       logError("generate", "GENERATE.PLATFORM_FAILED", outcome.reason, { userId, platform: pid });
       return {
         platform: pid,
