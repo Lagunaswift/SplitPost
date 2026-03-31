@@ -201,8 +201,7 @@ export async function POST(request: NextRequest) {
       genResponse.content[0].type === "text" ? genResponse.content[0].text : "";
 
     // Temporary cache verification log
-    const opusUsage = genResponse.usage as unknown as Record<string, number>;
-    console.log(`[generate] ${platformId} opus cache: write=${opusUsage.cache_creation_input_tokens ?? 0} read=${opusUsage.cache_read_input_tokens ?? 0}`);
+    console.log(`[generate] ${platformId} full usage:`, JSON.stringify(genResponse.usage));
 
     if (DEBUG_RAW) {
       console.log(JSON.stringify({
