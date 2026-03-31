@@ -43,6 +43,9 @@ export default function RootLayout({
       lang="en"
       className={`${dmSerif.variable} ${outfit.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        <script src="https://www.google.com/recaptcha/api.js?render=6LcycZ8sAAAAAPyxs_ZmkboamgqO7yfj1g3UDeyG" async defer />
+      </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>

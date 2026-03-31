@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
+import { getRecaptchaToken } from "@/lib/recaptcha-client";
 
 export default function SignupPage() {
   const { user, loading: authLoading, signUp, signInWithGoogle } = useAuth();
@@ -37,6 +38,17 @@ export default function SignupPage() {
     }
     setLoading(true);
     try {
+      const token = await getRecaptchaToken("signup");
+      const captchaRes = await fetch("/api/recaptcha/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, action: "signup" }),
+      });
+      if (!captchaRes.ok) {
+        setError("reCAPTCHA verification failed. Please try again.");
+        setLoading(false);
+        return;
+      }
       await signUp(email, password, name, new Date().toISOString());
       router.push("/dashboard/projects/new");
     } catch {
@@ -53,6 +65,16 @@ export default function SignupPage() {
       return;
     }
     try {
+      const token = await getRecaptchaToken("signup_google");
+      const captchaRes = await fetch("/api/recaptcha/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, action: "signup_google" }),
+      });
+      if (!captchaRes.ok) {
+        setError("reCAPTCHA verification failed. Please try again.");
+        return;
+      }
       await signInWithGoogle(new Date().toISOString());
       router.push("/dashboard/projects/new");
     } catch {

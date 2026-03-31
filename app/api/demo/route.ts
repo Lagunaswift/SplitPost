@@ -5,6 +5,7 @@ import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate
 import { isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
+import { verifyRecaptcha } from "@/lib/recaptcha";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
 
@@ -123,11 +124,23 @@ export async function POST(request: NextRequest) {
 
   // 3. Parse and validate
   let content: unknown;
+  let recaptchaToken: string | undefined;
   try {
     const body = await request.json();
     content = body.content;
+    recaptchaToken = body.recaptchaToken;
   } catch {
     return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
+  }
+
+  // 3a. reCAPTCHA verification
+  if (recaptchaToken && typeof recaptchaToken === "string") {
+    const captchaResult = await verifyRecaptcha(recaptchaToken, "demo");
+    if (!captchaResult.ok) {
+      return apiError({ error: "reCAPTCHA verification failed.", code: "RECAPTCHA.FAILED", status: 403 });
+    }
+  } else if (process.env.NODE_ENV === "production") {
+    return apiError({ error: "reCAPTCHA token required.", code: "RECAPTCHA.MISSING", status: 403 });
   }
 
   if (!isValidString(content, 500)) {

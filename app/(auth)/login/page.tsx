@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
+import { getRecaptchaToken } from "@/lib/recaptcha-client";
 
 export default function LoginPage() {
   const { user, loading: authLoading, signIn, signInWithGoogle } = useAuth();
@@ -25,6 +26,17 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
+      const token = await getRecaptchaToken("login");
+      const captchaRes = await fetch("/api/recaptcha/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, action: "login" }),
+      });
+      if (!captchaRes.ok) {
+        setError("reCAPTCHA verification failed. Please try again.");
+        setLoading(false);
+        return;
+      }
       await signIn(email, password);
       router.push("/dashboard");
     } catch {
@@ -37,6 +49,16 @@ export default function LoginPage() {
   const handleGoogle = async () => {
     setError("");
     try {
+      const token = await getRecaptchaToken("login_google");
+      const captchaRes = await fetch("/api/recaptcha/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, action: "login_google" }),
+      });
+      if (!captchaRes.ok) {
+        setError("reCAPTCHA verification failed. Please try again.");
+        return;
+      }
       await signInWithGoogle();
       router.push("/dashboard");
     } catch (err) {

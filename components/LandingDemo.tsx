@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { GENERATION_MESSAGES } from "@/lib/loading-messages";
+import { getRecaptchaToken } from "@/lib/recaptcha-client";
 
 interface DemoResults {
   instagram: { slides: string[]; caption: string };
@@ -35,10 +36,11 @@ export function LandingDemo() {
     setViolations([]);
 
     try {
+      const recaptchaToken = await getRecaptchaToken("demo").catch(() => "");
       const res = await fetch("/api/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: content.slice(0, 500) }),
+        body: JSON.stringify({ content: content.slice(0, 500), recaptchaToken }),
       });
 
       const data = await res.json();
