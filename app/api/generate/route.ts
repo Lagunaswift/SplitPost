@@ -177,6 +177,10 @@ export async function POST(request: NextRequest) {
       systemBlocks.push({ type: "text", text: platformBlock });
     }
 
+    // Temporary cache debug logs
+    console.log(`[generate] staticBlock length: ${staticBlock.length} chars (~${Math.round(staticBlock.length / 4)} tokens)`);
+    console.log(`[generate] systemBlocks type: ${Array.isArray(systemBlocks)}, length: ${systemBlocks.length}, first block has cache_control: ${!!systemBlocks[0]?.cache_control}`);
+
     // Pass 1: Generate with Opus
     const genResponse = await anthropic.messages.create({
       model: "claude-opus-4-6",
