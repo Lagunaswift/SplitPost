@@ -14,6 +14,7 @@ import {
   PLATFORM_GROUPS,
 } from "@/lib/types";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
@@ -31,6 +32,7 @@ import { AdResultCard } from "@/components/results/AdResultCard";
 
 export default function ProjectPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
+  const searchParams = useSearchParams();
   const { user, getIdToken } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,6 +83,13 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [openDropdown]);
+
+  useEffect(() => {
+    const masterParam = searchParams.get("masterContent");
+    if (masterParam) {
+      setMasterContent(masterParam);
+    }
+  }, [searchParams]);
 
   const getActiveVariantsForGroup = (groupKey: string): string[] => {
     const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
