@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { assembleSystemPrompt, assembleValidationPrompt, assembleLeonardoPrompt } from "@/lib/prompt-assembly";
 import { getPlatformInstructions } from "@/lib/platforms";
-import { parseCarouselSlides, parseThread, parseReelScript, parseStoryFrames, stripValidationPreamble } from "@/lib/parse";
+import { parseCarouselSlides, parseThread, parseReelScript, parseStoryFrames, stripValidationPreamble, parseViolations } from "@/lib/parse";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
 import { getProject, getUser } from "@/lib/db-admin";
 import { PlatformResult, PLATFORMS, PLAN_LIMITS, PLATFORM_GROUPS, Generation } from "@/lib/types";
@@ -234,8 +234,10 @@ export async function POST(request: NextRequest) {
       }));
     }
 
-    // Strip validation reasoning from structured outputs
-    const validatedContent = stripValidationPreamble(rawValidated, STRUCTURED_PLATFORMS.has(platformId));
+    // Extract violations block before stripping preamble (so stripValidationPreamble
+    // cannot accidentally strip violation report lines)
+    const { content: rawContent, violations } = parseViolations(rawValidated);
+    const validatedContent = stripValidationPreamble(rawContent, STRUCTURED_PLATFORMS.has(platformId));
 
     // Output leakage check
     if (containsOutputLeakage(validatedContent)) {
@@ -254,6 +256,7 @@ export async function POST(request: NextRequest) {
       platform: platformId,
       content: contentForParsing,
       characterCount: contentForParsing.length,
+      violations,
     };
 
     if (platformId === "instagram-post") {

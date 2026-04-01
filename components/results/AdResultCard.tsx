@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { AdResult } from "@/lib/types";
+import { VoiceCheckPanel } from "./VoiceCheckPanel";
 
 interface AdResultCardProps {
   result: AdResult;
@@ -79,6 +80,10 @@ export function AdResultCard({ result }: AdResultCardProps) {
           <p className="text-sm text-[var(--navy-hint)] italic">
             Generation failed for this platform. Try again.
           </p>
+        )}
+
+        {result.violations && result.violations.length >= 0 && (
+          <VoiceCheckPanel violations={result.violations} />
         )}
       </div>
     </div>

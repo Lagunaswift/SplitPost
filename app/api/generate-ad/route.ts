@@ -8,6 +8,7 @@ import { AD_PLATFORMS, getAdPlatformInstructions } from "@/lib/ad-platforms";
 import type { AdAwarenessPhase } from "@/lib/ad-platforms";
 import { assembleAdSystemPrompt, assembleAdValidationPrompt } from "@/lib/ad-prompt-assembly";
 import { parseAdOutput } from "@/lib/ad-parse";
+import { parseViolations } from "@/lib/parse";
 import { containsInjection, containsOutputLeakage } from "@/lib/validate";
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
@@ -200,8 +201,10 @@ export async function POST(request: NextRequest) {
         messages: [{ role: "user", content: generatedContent }],
       });
 
-      const validatedContent =
+      const rawValidated =
         valResponse.content[0].type === "text" ? valResponse.content[0].text : generatedContent;
+
+      const { content: validatedContent, violations } = parseViolations(rawValidated);
 
       if (containsOutputLeakage(validatedContent)) {
         results.push({
@@ -214,6 +217,7 @@ export async function POST(request: NextRequest) {
 
       const parsed = parseAdOutput(validatedContent, adPlatformId);
       if (parsed) {
+        parsed.violations = violations;
         results.push(parsed);
       } else {
         results.push({

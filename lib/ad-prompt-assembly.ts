@@ -171,7 +171,22 @@ export function assembleAdValidationPrompt(project: Project, adPlatformId: strin
     prompt += `- CTA_TEXT must be 15 characters or under. "See How It Works" (16 chars) is too long. "See How" (7 chars) works.\n`;
   }
 
-  prompt += `\n\nIf you find NO violations, return the text EXACTLY as provided. Do not add commentary, explanations, or labels not present in the original. Return ONLY the corrected text in the exact same format with all [SLOT_NAME] markers preserved.`;
+  prompt += `\n\nRESPONSE FORMAT:`;
+  prompt += `\n\nReturn the corrected text first, in the EXACT same format as the input with all [SLOT_NAME] markers preserved. Then, on a new line after the content ends, add a violations report:`;
+  prompt += `\n\n[VIOLATIONS]`;
+  prompt += `\n- ORIGINAL: "the exact phrase or sentence that violated a rule" → FIXED: "the replacement phrase or sentence" (RULE: short name of the rule violated)`;
+  prompt += `\n- ORIGINAL: "another violation" → FIXED: "its replacement" (RULE: rule name)`;
+  prompt += `\n\nIf you find NO violations, return the text EXACTLY as provided, then:`;
+  prompt += `\n\n[VIOLATIONS]`;
+  prompt += `\nNONE`;
+  prompt += `\n\nRules for the violations block:`;
+  prompt += `\n- Quote the ORIGINAL text exactly as it appeared in the input (before your correction).`;
+  prompt += `\n- Quote the FIXED text exactly as it appears in your corrected output.`;
+  prompt += `\n- Keep the RULE label short: "banned phrase", "em dash", "contraction", "sentence pattern", "AI signposting", "structural repetition", "register bleed", "hashtag spelling", "unique constraint", "vocabulary ban". Use the most specific applicable label.`;
+  prompt += `\n- If a violation was fixed by REMOVING text entirely (no replacement), use FIXED: "[removed]".`;
+  prompt += `\n- One violation per line. Each line starts with "- ORIGINAL:".`;
+  prompt += `\n- Do NOT include violations you did not actually fix. Only report changes you made.`;
+  prompt += `\n- The [VIOLATIONS] block must be the LAST thing in your response. Nothing after it.`;
 
   return prompt;
 }

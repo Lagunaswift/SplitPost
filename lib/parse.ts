@@ -1,4 +1,4 @@
-import { Slide, CarouselParsed, CarouselCover, CarouselCta } from "./types";
+import { Slide, CarouselParsed, CarouselCover, CarouselCta, VoiceViolation } from "./types";
 
 // ── VALIDATION PREAMBLE STRIPPER ─────────────────────────────────────────
 // The validation pass can leak reasoning before the actual content.
@@ -51,6 +51,52 @@ export function stripValidationPreamble(content: string, structured: boolean): s
     return !VALIDATOR_LINE_PATTERNS.some((pattern) => pattern.test(trimmed));
   });
   return cleaned.join("\n").trim();
+}
+
+// ── VIOLATIONS PARSER ───────────────────────────────────────────────────
+// Splits raw validator output into corrected content and a violations array.
+//
+// The validator returns corrected text followed by:
+// [VIOLATIONS]
+// - ORIGINAL: "..." → FIXED: "..." (RULE: ...)
+//
+// If no [VIOLATIONS] block is found, returns the full text as content
+// with an empty violations array (graceful fallback for prompt drift).
+
+export function parseViolations(raw: string): {
+  content: string;
+  violations: VoiceViolation[];
+} {
+  const marker = raw.lastIndexOf("[VIOLATIONS]");
+
+  if (marker === -1) {
+    return { content: raw.trim(), violations: [] };
+  }
+
+  const content = raw.slice(0, marker).trim();
+  const violationBlock = raw.slice(marker + "[VIOLATIONS]".length).trim();
+
+  if (violationBlock.toUpperCase().startsWith("NONE")) {
+    return { content, violations: [] };
+  }
+
+  const violations: VoiceViolation[] = [];
+  const lines = violationBlock.split("\n").filter((l) => l.trim().startsWith("- ORIGINAL:"));
+
+  for (const line of lines) {
+    const match = line.match(
+      /- ORIGINAL:\s*"([^"]+)"\s*→\s*FIXED:\s*"([^"]+)"\s*\(RULE:\s*([^)]+)\)/i
+    );
+    if (match) {
+      violations.push({
+        original: match[1].trim(),
+        fixed: match[2].trim(),
+        rule: match[3].trim(),
+      });
+    }
+  }
+
+  return { content, violations };
 }
 
 // ── LEONARDO PROMPT EXTRACTOR ────────────────────────────────────────────

@@ -6,6 +6,7 @@ import { getProject, getGenerations, deleteGeneration, toggleGenerationStar } fr
 import { Project, Generation, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
 import Link from "next/link";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
+import { VoiceCheckPanel } from "@/components/results/VoiceCheckPanel";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 
@@ -374,6 +375,12 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
 
       {result.hashtags && !result.reelSections?.length && (
         <div className="mt-3 text-sm text-[var(--rose)]">{result.hashtags}</div>
+      )}
+
+      {result.violations && (
+        <div className="mt-4">
+          <VoiceCheckPanel violations={result.violations} />
+        </div>
       )}
 
       {result.leonardoPrompt && <LeonardoPrompt prompt={result.leonardoPrompt} />}

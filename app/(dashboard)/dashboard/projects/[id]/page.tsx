@@ -28,6 +28,7 @@ import type { AdResult } from "@/lib/types";
 import { AdPlatformSelector } from "@/components/generator/AdPlatformSelector";
 import { AdAwarenessSelector } from "@/components/generator/AdAwarenessSelector";
 import { AdResultCard } from "@/components/results/AdResultCard";
+import { VoiceCheckPanel } from "@/components/results/VoiceCheckPanel";
 
 export default function ProjectPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
@@ -1076,6 +1077,13 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
       {/* Hashtags — shown for carousel, reel, tiktok, threads */}
       {result.hashtags && !result.reelSections?.length && (
         <div className="mt-3 text-xs text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
+      )}
+
+      {/* Voice check panel — shows violations caught by the validation pass */}
+      {result.violations && (
+        <div className="mt-4">
+          <VoiceCheckPanel violations={result.violations} />
+        </div>
       )}
 
     </div>
