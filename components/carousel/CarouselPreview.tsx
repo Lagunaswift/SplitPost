@@ -52,19 +52,28 @@ export function CarouselPreview({ images }: CarouselPreviewProps) {
 
       {/* Thumbnail strip */}
       <div className="flex gap-2 overflow-x-auto pb-2">
-        {images.map((img) => (
-          <button
-            key={img.slideIndex}
-            onClick={() => setModalIdx(img.slideIndex)}
-            className="flex-shrink-0 rounded-lg overflow-hidden border border-[var(--border)] hover:border-[var(--rose)] transition-colors"
-          >
-            <img
-              src={img.dataUrl}
-              alt={`Slide ${img.slideIndex + 1}`}
-              className="w-24 h-auto object-cover"
-            />
-          </button>
-        ))}
+        {images.map((img) => {
+          const label = img.type === "cover" ? "Cover" : img.type === "cta" ? "CTA" : String(img.slideIndex);
+          return (
+            <div key={img.slideIndex} className="flex-shrink-0 flex flex-col items-center">
+              <button
+                onClick={() => setModalIdx(img.slideIndex)}
+                className={`rounded-lg overflow-hidden border transition-colors ${
+                  modalIdx === img.slideIndex ? "border-[var(--rose)]" : "border-[var(--border)] hover:border-[var(--rose)]"
+                }`}
+              >
+                <img
+                  src={img.dataUrl}
+                  alt={`Slide ${img.slideIndex + 1}`}
+                  className="w-24 h-auto object-cover"
+                />
+              </button>
+              <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[var(--navy-hint)] mt-1">
+                {label}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       {/* Actions */}

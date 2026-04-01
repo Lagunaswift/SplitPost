@@ -36,6 +36,8 @@ function renderAccentHeading(
   );
 }
 
+const avatarBorder = "3px solid rgba(255,255,255,0.3)";
+
 // ── Cover Slide ──────────────────────────────────────────────────────────
 
 export function CoverSlide({
@@ -55,47 +57,18 @@ export function CoverSlide({
         width: "100%",
         height: "100%",
         backgroundColor: branding.primaryColor,
-        padding: "80px 60px",
+        padding: "60px 60px",
         fontFamily: "Inter",
         position: "relative",
       }}
     >
-      {/* Decorative blob top-right */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          position: "absolute",
-          top: -80,
-          right: -80,
-          width: 300,
-          height: 300,
-          borderRadius: "50%",
-          backgroundColor: hexToRgba("#ffffff", 0.08),
-        }}
-      />
-      {/* Decorative blob bottom-left */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          position: "absolute",
-          bottom: -60,
-          left: -60,
-          width: 220,
-          height: 220,
-          borderRadius: "50%",
-          backgroundColor: hexToRgba("#ffffff", 0.06),
-        }}
-      />
-
       {/* Avatar */}
       {branding.avatarUrl ? (
         <img
           src={branding.avatarUrl}
           width={80}
           height={80}
-          style={{ borderRadius: "50%", marginBottom: 32, objectFit: "cover" }}
+          style={{ borderRadius: "50%", marginBottom: 32, objectFit: "cover", border: avatarBorder }}
         />
       ) : (
         <div
@@ -107,6 +80,7 @@ export function CoverSlide({
             borderRadius: "50%",
             backgroundColor: hexToRgba("#ffffff", 0.2),
             marginBottom: 32,
+            border: avatarBorder,
           }}
         />
       )}
@@ -218,7 +192,7 @@ export function ContentSlide({
         width: "100%",
         height: "100%",
         backgroundColor: bgColor,
-        padding: "80px 60px",
+        padding: "60px 60px",
         fontFamily: "Inter",
         position: "relative",
       }}
@@ -274,7 +248,7 @@ export function ContentSlide({
             src={branding.avatarUrl}
             width={36}
             height={36}
-            style={{ borderRadius: "50%", objectFit: "cover" }}
+            style={{ borderRadius: "50%", objectFit: "cover", border: "2px solid rgba(255,255,255,0.2)" }}
           />
         ) : (
           <div
@@ -285,6 +259,7 @@ export function ContentSlide({
               height: 36,
               borderRadius: "50%",
               backgroundColor: isLight ? hexToRgba(branding.darkText, 0.1) : hexToRgba("#ffffff", 0.2),
+              border: isLight ? `2px solid ${hexToRgba(branding.darkText, 0.15)}` : "2px solid rgba(255,255,255,0.2)",
             }}
           />
         )}
@@ -318,33 +293,18 @@ export function CtaSlide({
         width: "100%",
         height: "100%",
         backgroundColor: branding.primaryColor,
-        padding: "80px 60px",
+        padding: "60px 60px",
         fontFamily: "Inter",
         position: "relative",
       }}
     >
-      {/* Decorative blob */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          position: "absolute",
-          top: -100,
-          left: -100,
-          width: 350,
-          height: 350,
-          borderRadius: "50%",
-          backgroundColor: hexToRgba("#ffffff", 0.06),
-        }}
-      />
-
       {/* Avatar */}
       {branding.avatarUrl ? (
         <img
           src={branding.avatarUrl}
           width={80}
           height={80}
-          style={{ borderRadius: "50%", marginBottom: 32, objectFit: "cover" }}
+          style={{ borderRadius: "50%", marginBottom: 32, objectFit: "cover", border: avatarBorder }}
         />
       ) : (
         <div
@@ -356,6 +316,7 @@ export function CtaSlide({
             borderRadius: "50%",
             backgroundColor: hexToRgba("#ffffff", 0.2),
             marginBottom: 32,
+            border: avatarBorder,
           }}
         />
       )}
@@ -409,6 +370,7 @@ export function CtaSlide({
             fontWeight: 700,
             padding: "20px 52px",
             borderRadius: 50,
+            border: "2px solid rgba(255,255,255,0.3)",
           }}
         >
           {slide.buttonText}

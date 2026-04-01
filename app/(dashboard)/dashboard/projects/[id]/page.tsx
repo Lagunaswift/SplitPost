@@ -731,6 +731,118 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   );
 }
 
+function wordCount(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function WordBadge({ text, max }: { text: string; max: number }) {
+  const count = wordCount(text);
+  const over = count > max;
+  return (
+    <span className={`font-[family-name:var(--font-mono)] text-[10px] ${over ? "text-[var(--rose-deep)] font-bold" : "text-[var(--navy-hint)]"}`}>
+      {count}/{max}
+    </span>
+  );
+}
+
+function CarouselMiniPreview({
+  type,
+  branding,
+  cover,
+  slideBody,
+  slideIndex,
+  cta,
+}: {
+  type: "cover" | "content" | "cta";
+  branding: { primaryColor: string; secondaryColor: string; lightBg: string; darkText: string; authorName: string; authorHandle: string; slideRatio?: string };
+  cover?: { subtitle: string; heading: string; description: string };
+  slideBody?: string;
+  slideIndex?: number;
+  cta?: { subtitle: string; heading: string; buttonText: string };
+}) {
+  const is4x5 = branding.slideRatio === "4:5";
+  const height = is4x5 ? 200 : 160;
+  const isLight = type === "content" && slideIndex !== undefined && slideIndex % 2 === 0;
+  const bg = type === "content" && isLight ? branding.lightBg : branding.primaryColor;
+  const textColor = isLight ? branding.darkText : "#fff";
+  const mutedColor = isLight ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
+
+  return (
+    <div
+      className="hidden sm:flex flex-col flex-shrink-0 rounded-lg overflow-hidden"
+      style={{ width: 120, height, backgroundColor: bg, padding: 12, position: "relative", fontFamily: "Inter, sans-serif" }}
+    >
+      {type === "cover" && cover && (
+        <div className="flex flex-col items-center justify-center h-full gap-1 text-center">
+          <div style={{ width: 16, height: 16, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.25)", border: "1px solid rgba(255,255,255,0.3)", flexShrink: 0 }} />
+          {cover.subtitle && (
+            <div style={{ fontSize: 5, fontWeight: 700, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: 1, lineHeight: 1.2 }}>
+              {cover.subtitle}
+            </div>
+          )}
+          <div style={{ fontSize: 8, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>
+            {cover.heading || "Heading"}
+          </div>
+          {cover.description && (
+            <div style={{ fontSize: 5, color: "rgba(255,255,255,0.65)", lineHeight: 1.3 }}>
+              {cover.description}
+            </div>
+          )}
+        </div>
+      )}
+
+      {type === "content" && slideBody !== undefined && (
+        <div className="flex flex-col justify-center h-full">
+          {slideIndex !== undefined && (
+            <div
+              style={{
+                position: "absolute", top: 8, left: 8,
+                width: 14, height: 14, borderRadius: "50%",
+                backgroundColor: isLight ? branding.primaryColor : branding.darkText,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 6, fontWeight: 700, color: "#fff",
+              }}
+            >
+              {slideIndex + 1}
+            </div>
+          )}
+          <div style={{ fontSize: 7, fontWeight: 700, color: textColor, lineHeight: 1.3 }}>
+            {slideBody || "Slide text"}
+          </div>
+          <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
+            <div style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: isLight ? `${branding.darkText}15` : "rgba(255,255,255,0.2)" }} />
+            <div style={{ fontSize: 4, fontWeight: 700, color: mutedColor }}>{branding.authorName}</div>
+          </div>
+        </div>
+      )}
+
+      {type === "cta" && cta && (
+        <div className="flex flex-col items-center justify-center h-full gap-1 text-center">
+          <div style={{ width: 16, height: 16, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.25)", border: "1px solid rgba(255,255,255,0.3)", flexShrink: 0 }} />
+          {cta.subtitle && (
+            <div style={{ fontSize: 5, fontWeight: 700, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: 1, lineHeight: 1.2 }}>
+              {cta.subtitle}
+            </div>
+          )}
+          <div style={{ fontSize: 7, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>
+            {cta.heading || "Heading"}
+          </div>
+          {cta.buttonText && (
+            <div style={{
+              fontSize: 5, fontWeight: 700, color: "#fff",
+              backgroundColor: branding.secondaryColor,
+              padding: "2px 8px", borderRadius: 10, marginTop: 2,
+              border: "1px solid rgba(255,255,255,0.3)",
+            }}>
+              {cta.buttonText}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface EditableCarousel {
   cover: { subtitle: string; heading: string; description: string };
   slides: { body: string }[];
@@ -884,9 +996,16 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
         <div className="mt-3 space-y-2">
           {/* Cover */}
           <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Cover</p>
-          <div className="rounded-xl bg-[var(--rose-light)] ring-1 ring-[var(--rose)] p-3 space-y-2">
+          <div className="flex gap-3 items-start">
+          {project.carouselBranding && (
+            <CarouselMiniPreview type="cover" branding={project.carouselBranding} cover={editableCarousel.cover} />
+          )}
+          <div className="flex-1 rounded-xl bg-[var(--rose-light)] ring-1 ring-[var(--rose)] p-3 space-y-2">
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Subtitle</label>
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Subtitle</label>
+                <WordBadge text={editableCarousel.cover.subtitle} max={5} />
+              </div>
               <input
                 value={editableCarousel.cover.subtitle}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, subtitle: e.target.value } } : prev)}
@@ -894,7 +1013,10 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
               />
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Heading</label>
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Heading</label>
+                <WordBadge text={editableCarousel.cover.heading} max={7} />
+              </div>
               <input
                 value={editableCarousel.cover.heading}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, heading: e.target.value } } : prev)}
@@ -902,7 +1024,10 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
               />
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Description</label>
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Description</label>
+                <WordBadge text={editableCarousel.cover.description} max={15} />
+              </div>
               <input
                 value={editableCarousel.cover.description}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, description: e.target.value } } : prev)}
@@ -910,12 +1035,20 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
               />
             </div>
           </div>
+          </div>
 
           {/* Slides */}
           <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Carousel Slides</p>
           {editableCarousel.slides.map((slide, i) => (
-            <div key={i} className="rounded-xl bg-[var(--white-deep)] p-3">
-              <label className="text-xs font-medium text-[var(--navy-hint)]">Slide {i + 1}</label>
+            <div key={i} className="flex gap-3 items-start">
+            {project.carouselBranding && (
+              <CarouselMiniPreview type="content" branding={project.carouselBranding} slideBody={slide.body} slideIndex={i} />
+            )}
+            <div className="flex-1 rounded-xl bg-[var(--white-deep)] p-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-[var(--navy-hint)]">Slide {i + 1}</label>
+                <WordBadge text={slide.body} max={25} />
+              </div>
               <textarea
                 value={slide.body}
                 onChange={(e) => setEditableCarousel((prev) => {
@@ -928,13 +1061,21 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
                 className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
               />
             </div>
+            </div>
           ))}
 
           {/* CTA */}
           <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">CTA</p>
-          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800 p-3 space-y-2">
+          <div className="flex gap-3 items-start">
+          {project.carouselBranding && (
+            <CarouselMiniPreview type="cta" branding={project.carouselBranding} cta={{ subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, buttonText: editableCarousel.cta.buttonText }} />
+          )}
+          <div className="flex-1 rounded-xl bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800 p-3 space-y-2">
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Subtitle</label>
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Subtitle</label>
+                <WordBadge text={editableCarousel.cta.subtitle} max={4} />
+              </div>
               <input
                 value={editableCarousel.cta.subtitle}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, subtitle: e.target.value } } : prev)}
@@ -942,7 +1083,10 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
               />
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Heading</label>
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Heading</label>
+                <WordBadge text={editableCarousel.cta.heading} max={15} />
+              </div>
               <input
                 value={editableCarousel.cta.heading}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, heading: e.target.value } } : prev)}
@@ -950,13 +1094,17 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
               />
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Button</label>
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Button</label>
+                <WordBadge text={editableCarousel.cta.buttonText} max={5} />
+              </div>
               <input
                 value={editableCarousel.cta.buttonText}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, buttonText: e.target.value } } : prev)}
                 className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--navy)] focus:border-amber-500 focus:outline-none"
               />
             </div>
+          </div>
           </div>
 
           {/* Caption (read-only) */}
