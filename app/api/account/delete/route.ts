@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     logError("account/delete", "ACCOUNT.DELETE_FAILED", error, { userId });
     return apiError({
-      error: "Account deletion failed. Please contact support@splitpost.co.",
+      error: "Account deletion failed. Please contact support@splitpost.io.",
       code: "ACCOUNT.DELETE_FAILED",
       status: 500,
     });

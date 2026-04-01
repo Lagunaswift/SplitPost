@@ -31,6 +31,7 @@ export function SiteFooter() {
             <Link href="/privacy" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Privacy</Link>
             <Link href="/acceptable-use" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Acceptable Use</Link>
             <Link href="/report" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Report Content</Link>
+            <Link href="/security" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Security</Link>
           </div>
           <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)]">
             &copy; {new Date().getFullYear()} SplitPost&trade;

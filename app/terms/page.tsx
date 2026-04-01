@@ -90,8 +90,8 @@ export default function TermsPage() {
             <h2 className="text-base font-medium text-[var(--navy)] mb-2">8. Intellectual Property Claims</h2>
             <p className="mb-2">
               SplitPost respects the intellectual property rights of others. If you believe that content processed through our Service infringes your copyright or other intellectual property rights, you may submit a notice to{" "}
-              <a href="mailto:legal@splitpost.co" className="text-[var(--rose)] hover:underline">
-                legal@splitpost.co
+              <a href="mailto:legal@splitpost.io" className="text-[var(--rose)] hover:underline">
+                legal@splitpost.io
               </a>{" "}
               containing:
             </p>
@@ -154,8 +154,8 @@ export default function TermsPage() {
             <h2 className="text-base font-medium text-[var(--navy)] mb-2">15. Contact</h2>
             <p>
               Questions about these Terms? Email us at{" "}
-              <a href="mailto:hello@splitpost.co" className="text-[var(--rose)] hover:underline">
-                hello@splitpost.co
+              <a href="mailto:hello@splitpost.io" className="text-[var(--rose)] hover:underline">
+                hello@splitpost.io
               </a>.
             </p>
           </section>

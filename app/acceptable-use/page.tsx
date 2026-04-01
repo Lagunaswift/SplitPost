@@ -113,8 +113,8 @@ export default function AcceptableUsePage() {
               or permanently terminating accounts. We may report illegal activity
               to the relevant authorities. If you believe a user is violating this
               policy, please contact us at{" "}
-              <a href="mailto:legal@splitpost.co" className="text-[var(--rose)] hover:underline">
-                legal@splitpost.co
+              <a href="mailto:legal@splitpost.io" className="text-[var(--rose)] hover:underline">
+                legal@splitpost.io
               </a>.
             </p>
           </section>
@@ -125,8 +125,8 @@ export default function AcceptableUsePage() {
             </h2>
             <p>
               Questions about this policy? Email us at{" "}
-              <a href="mailto:hello@splitpost.co" className="text-[var(--rose)] hover:underline">
-                hello@splitpost.co
+              <a href="mailto:hello@splitpost.io" className="text-[var(--rose)] hover:underline">
+                hello@splitpost.io
               </a>.
             </p>
           </section>

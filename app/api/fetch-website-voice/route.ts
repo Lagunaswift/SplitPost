@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
   try {
     const fetchResponse = await fetch(url, {
       headers: {
-        "User-Agent": "SplitPost/1.0 (voice analysis bot; contact support@splitpost.app)",
+        "User-Agent": "SplitPost/1.0 (voice analysis bot; contact support@splitpost.io)",
         "Accept": "text/html,application/xhtml+xml",
         "Accept-Language": "en",
       },

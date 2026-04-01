@@ -28,8 +28,8 @@ export default function ReportPage() {
               If you believe that content processed through SplitPost infringes
               your copyright or other intellectual property rights, please send a
               report to{" "}
-              <a href="mailto:legal@splitpost.co" className="text-[var(--rose)] hover:underline">
-                legal@splitpost.co
+              <a href="mailto:legal@splitpost.io" className="text-[var(--rose)] hover:underline">
+                legal@splitpost.io
               </a>{" "}
               with the following information:
             </p>
@@ -89,8 +89,8 @@ export default function ReportPage() {
               If you are a SplitPost user and believe your account was
               suspended in error following an intellectual property report, you
               may submit a counter-notification to{" "}
-              <a href="mailto:legal@splitpost.co" className="text-[var(--rose)] hover:underline">
-                legal@splitpost.co
+              <a href="mailto:legal@splitpost.io" className="text-[var(--rose)] hover:underline">
+                legal@splitpost.io
               </a>{" "}
               explaining why you believe you had the right to use the content.
               We will review counter-notifications on a case-by-case basis.

@@ -86,10 +86,10 @@ export default function SettingsPage() {
           Report bugs from any error message using the &ldquo;Report this issue&rdquo; link, or email us directly.
         </p>
         <a
-          href="mailto:support@splitpost.co"
+          href="mailto:support@splitpost.io"
           className="text-sm font-medium text-[var(--rose)] hover:underline"
         >
-          support@splitpost.co
+          support@splitpost.io
         </a>
       </section>
 

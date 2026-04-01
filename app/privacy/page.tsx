@@ -94,8 +94,8 @@ export default function PrivacyPage() {
             </ul>
             <p className="mt-2">
               To exercise any of these rights, contact us at{" "}
-              <a href="mailto:hello@splitpost.co" className="text-[var(--rose)] hover:underline">
-                hello@splitpost.co
+              <a href="mailto:hello@splitpost.io" className="text-[var(--rose)] hover:underline">
+                hello@splitpost.io
               </a>. We will respond within 30 days, or sooner where required by law.
             </p>
           </section>
@@ -143,8 +143,8 @@ export default function PrivacyPage() {
             <h2 className="text-base font-medium text-[var(--navy)] mb-2">13. EU Representative</h2>
             <p>
               If you are in the European Economic Area and wish to contact us regarding data protection matters, or if you require an EU representative under Article 27 GDPR, please email{" "}
-              <a href="mailto:hello@splitpost.co" className="text-[var(--rose)] hover:underline">
-                hello@splitpost.co
+              <a href="mailto:hello@splitpost.io" className="text-[var(--rose)] hover:underline">
+                hello@splitpost.io
               </a>{" "}
               and we will direct your enquiry appropriately.
             </p>
@@ -161,8 +161,8 @@ export default function PrivacyPage() {
             <h2 className="text-base font-medium text-[var(--navy)] mb-2">15. Contact</h2>
             <p>
               For privacy-related questions or requests, email{" "}
-              <a href="mailto:hello@splitpost.co" className="text-[var(--rose)] hover:underline">
-                hello@splitpost.co
+              <a href="mailto:hello@splitpost.io" className="text-[var(--rose)] hover:underline">
+                hello@splitpost.io
               </a>.
             </p>
           </section>
