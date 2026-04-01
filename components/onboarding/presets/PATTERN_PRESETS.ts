@@ -49,4 +49,25 @@ export const PATTERN_PRESETS: PatternPreset[] = [
     badExample: "What do you think? Drop your take!",
     goodExample: "Vary endings \u2014 statements land harder.",
   },
+  {
+    key: "cd",
+    label: '"Not X. Not Y. Just Z." countdown',
+    description: '"Not X. Not Y. Just Z." countdown pattern',
+    badExample: "Not a bug. Not a feature. A fundamental design flaw.",
+    goodExample: "It is a design flaw, not a bug or a missing feature.",
+  },
+  {
+    key: "sa",
+    label: '"Serves as" dodge',
+    description: 'Replacing "is" with pompous alternatives',
+    badExample: "The building serves as a reminder of the city\u2019s heritage.",
+    goodExample: "The building is a reminder of the city\u2019s heritage.",
+  },
+  {
+    key: "qa",
+    label: '"The X? A Y." self-answer',
+    description: "Self-posed rhetorical question answered immediately",
+    badExample: "The result? Devastating.",
+    goodExample: "The result was devastating.",
+  },
 ];

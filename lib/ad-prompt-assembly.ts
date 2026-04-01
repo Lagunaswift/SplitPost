@@ -60,6 +60,18 @@ export function assembleAdSystemPrompt(
     staticBlock += `\n- ${c}`;
   });
 
+  // Compositional quality rules (anti-trope, always included)
+  staticBlock += `\n\nCOMPOSITIONAL QUALITY RULES:`;
+  staticBlock += `\n- No fractal summaries. Do not introduce what you are about to say, then say it, then summarise what you said. State it once.`;
+  staticBlock += `\n- No dead metaphors. If you use a metaphor, use it once and move on. Do not repeat the same metaphor across multiple paragraphs.`;
+  staticBlock += `\n- No stakes inflation. Do not describe ordinary things as world-changing, era-defining, or fundamental.`;
+  staticBlock += `\n- No false vulnerability. Do not simulate self-awareness or candour as a rhetorical device.`;
+  staticBlock += `\n- No vague attributions. Do not write "experts say", "studies show", or "industry reports suggest" without naming a specific source.`;
+  staticBlock += `\n- No invented concept labels. Do not coin compound terms and use them as if they are established.`;
+  staticBlock += `\n- No fragment padding. Do not use very short sentence fragments as standalone lines for manufactured emphasis.`;
+  staticBlock += `\n- No superficial -ing analysis. Do not tack participial phrases onto sentences to inject shallow significance.`;
+  staticBlock += `\n- Avoid significance adverbs used to manufacture weight: quietly, deeply, fundamentally, remarkably, arguably.`;
+
   // Awareness phase context (same for all ad platforms in a generation)
   const phaseConfig = AD_AWARENESS_PHASES.find((p) => p.id === awarenessPhase);
   if (phaseConfig) {

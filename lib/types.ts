@@ -382,6 +382,7 @@ export interface AdGeneration {
 }
 
 export const DEFAULT_BANNED_PHRASES = [
+  // ── Existing signposting/filler ──
   "here is why", "the key takeaway", "let me explain", "in other words",
   "think of it this way", "the bottom line", "here is the thing", "the truth is",
   "the reality is", "what this means is", "the good news is", "the bad news is",
@@ -389,6 +390,38 @@ export const DEFAULT_BANNED_PHRASES = [
   "at the end of the day", "it goes without saying", "needless to say",
   "simply put", "in a nutshell", "long story short", "when it comes to",
   "it is important to note", "it is worth mentioning",
+
+  // ── New: false suspense transitions ──
+  "here is the kicker", "here is where it gets interesting",
+  "here is what most people miss", "here is the deal",
+  "here is the starting point",
+
+  // ── New: futurism openers ──
+  "imagine a world where", "imagine a future where",
+  "picture this", "what if I told you",
+
+  // ── New: patronising analogy starters ──
+  "think of it as", "think of it like", "it is like a",
+
+  // ── New: signposted conclusions ──
+  "in conclusion", "to sum up", "in summary", "to summarise",
+  "as we have seen", "and so we return to where we began",
+
+  // ── New: dismiss-and-recover ──
+  "despite these challenges", "despite its challenges",
+  "despite this", "challenges notwithstanding",
+
+  // ── New: false simplicity claims ──
+  "the answer is simple", "the truth is simple",
+  "history is clear", "history is unambiguous",
+
+  // ── New: pedagogical hand-holding ──
+  "let us unpack this", "let us explore", "let us take a closer look",
+  "let us break it down", "let us walk through",
+
+  // ── New: worth-noting family ──
+  "it bears mentioning", "notably", "interestingly",
+  "it is worth noting", "importantly",
 ];
 
 export const PLATFORMS = [
