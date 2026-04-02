@@ -22,15 +22,42 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
+const BASE_URL = "https://splitpost.io";
+
 export const metadata: Metadata = {
   title: "SplitPost — Your words, not the AI's",
   description:
     "Turn your blog posts into platform-native content that sounds like you. SplitPost enforces your voice rules with a two-pass AI system.",
+  metadataBase: new URL(BASE_URL),
   icons: {
     icon: "/Logo/Icon/splitpost-favicon.svg",
     apple: "/Logo/Icon/splitpost-app-icon-192.png",
   },
   manifest: "/manifest.json",
+  openGraph: {
+    type: "website",
+    locale: "en_GB",
+    url: BASE_URL,
+    siteName: "SplitPost",
+    title: "SplitPost — Your words, not the AI's",
+    description:
+      "Voice-enforced content repurposing. One post becomes platform-native content that actually sounds like you.",
+    images: [
+      {
+        url: "/og/default.png",
+        width: 1200,
+        height: 630,
+        alt: "SplitPost — voice-enforced content repurposing",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SplitPost — Your words, not the AI's",
+    description:
+      "Voice-enforced content repurposing. One post becomes platform-native content that actually sounds like you.",
+    images: ["/og/default.png"],
+  },
 };
 
 export default function RootLayout({
