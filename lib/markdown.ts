@@ -1,4 +1,15 @@
-import { Generation, PlatformResult, PLATFORMS } from "./types";
+import { Generation, PlatformResult, PLATFORMS, VoiceViolation } from "./types";
+
+function formatViolationsMd(violations?: VoiceViolation[]): string {
+  if (!violations || violations.length === 0) return "";
+  let md = `### Voice Check\n\n`;
+  md += `${violations.length} violation${violations.length === 1 ? "" : "s"} caught and fixed:\n\n`;
+  violations.forEach((v) => {
+    md += `- ~~${v.original}~~ → ${v.fixed === "[removed]" ? "_removed_" : v.fixed} _(${v.rule})_\n`;
+  });
+  md += `\n`;
+  return md;
+}
 
 export function generateMarkdownExport(
   generation: Generation,
@@ -38,6 +49,7 @@ export function generateMarkdownExport(
         md += `> ${tweet.characterCount}/${perMax} chars${overFlag}\n\n`;
         md += `${tweet.content}\n\n`;
       });
+      md += formatViolationsMd(result.violations);
       md += `---\n\n`;
       return;
     }
@@ -53,6 +65,7 @@ export function generateMarkdownExport(
       if (result.hashtags) {
         md += `**Hashtags:** ${result.hashtags}\n\n`;
       }
+      md += formatViolationsMd(result.violations);
       md += `---\n\n`;
       return;
     }
@@ -64,6 +77,7 @@ export function generateMarkdownExport(
         if (frame.notes) md += `*→ ${frame.notes}*\n`;
         md += `\n`;
       });
+      md += formatViolationsMd(result.violations);
       md += `---\n\n`;
       return;
     }
@@ -95,6 +109,7 @@ export function generateMarkdownExport(
       if (result.hashtags) {
         md += `**Hashtags:** ${result.hashtags}\n\n`;
       }
+      md += formatViolationsMd(result.violations);
       md += `---\n\n`;
       return;
     }
@@ -107,6 +122,8 @@ export function generateMarkdownExport(
     if (result.hashtags) {
       md += `**Hashtags:** ${result.hashtags}\n\n`;
     }
+
+    md += formatViolationsMd(result.violations);
     md += `---\n\n`;
   });
 

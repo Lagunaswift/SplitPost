@@ -293,11 +293,26 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `- Only edit the content between markers, never the markers themselves.\n`;
 
   prompt += `\nCRITICAL OUTPUT RULES:`;
-  prompt += `\n- Return ONLY the corrected text. No reasoning, no violation lists, no commentary, no preamble.`;
   prompt += `\n- Do NOT write "I need to check...", "Let me review...", "Checking for...", or any analysis.`;
-  prompt += `\n- Do NOT number violations or explain what you changed.`;
-  prompt += `\n- If you find no violations, return the text exactly as provided.`;
+  prompt += `\n- Do NOT number violations or explain what you changed inline.`;
   prompt += `\n- Your output must start with the first line of the content (e.g. [COVER], [TWEET 1], [HOOK], or the post body). Nothing before it.`;
+
+  prompt += `\n\nRESPONSE FORMAT:`;
+  prompt += `\n\nReturn the corrected text first, in the EXACT same format as the input. Then, on a new line after the content ends, add a violations report:`;
+  prompt += `\n\n[VIOLATIONS]`;
+  prompt += `\n- ORIGINAL: "the exact phrase or sentence that violated a rule" → FIXED: "the replacement phrase or sentence" (RULE: short name of the rule violated)`;
+  prompt += `\n- ORIGINAL: "another violation" → FIXED: "its replacement" (RULE: rule name)`;
+  prompt += `\n\nIf you find NO violations, return the text EXACTLY as provided, then:`;
+  prompt += `\n\n[VIOLATIONS]`;
+  prompt += `\nNONE`;
+  prompt += `\n\nRules for the violations block:`;
+  prompt += `\n- Quote the ORIGINAL text exactly as it appeared in the input (before your correction).`;
+  prompt += `\n- Quote the FIXED text exactly as it appears in your corrected output.`;
+  prompt += `\n- Keep the RULE label short: "banned phrase", "em dash", "contraction", "sentence pattern", "AI signposting", "structural repetition", "register bleed", "hashtag spelling", "unique constraint", "vocabulary ban". Use the most specific applicable label.`;
+  prompt += `\n- If a violation was fixed by REMOVING text entirely (no replacement), use FIXED: "[removed]".`;
+  prompt += `\n- One violation per line. Each line starts with "- ORIGINAL:".`;
+  prompt += `\n- Do NOT include violations you did not actually fix. Only report changes you made.`;
+  prompt += `\n- The [VIOLATIONS] block must be the LAST thing in your response. Nothing after it.`;
 
   return prompt;
 }

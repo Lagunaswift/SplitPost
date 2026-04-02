@@ -213,6 +213,12 @@ export interface StoryFrame {
   notes?: string; // optional direction notes (e.g. "overlay on video", "poll sticker")
 }
 
+export interface VoiceViolation {
+  original: string;   // the text that violated a rule
+  fixed: string;      // the replacement (or "[removed]" if deleted)
+  rule: string;       // short rule label
+}
+
 export interface PlatformResult {
   platform: string;
   content: string;           // always populated — full raw text or main copy
@@ -232,6 +238,8 @@ export interface PlatformResult {
   caption?: string;
   // Leonardo.ai image prompt (Pro+ only)
   leonardoPrompt?: string;
+  // Voice validation violations — empty array if no violations
+  violations?: VoiceViolation[];
   // Set to true when generation failed for this platform (partial failure)
   error?: boolean;
 }
@@ -363,6 +371,7 @@ export interface AdResult {
   adPlatformId: string;
   adPlatformLabel: string;
   variants: AdVariant[];
+  violations?: VoiceViolation[];
 }
 
 export interface AdGeneration {
