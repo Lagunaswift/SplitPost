@@ -18,9 +18,17 @@ export const BANNED_PHRASE_PRESETS: BannedPhrasePreset[] = [
   { label: "level up", category: "filler" },
   { label: "deep dive", category: "filler" },
   { label: "unpack this", category: "filler" },
+  { label: "here's the kicker", category: "filler" },
+  { label: "here's where it gets interesting", category: "filler" },
+  { label: "imagine a world where", category: "filler" },
+  { label: "in conclusion", category: "filler" },
+  { label: "to sum up", category: "filler" },
+  { label: "despite these challenges", category: "filler" },
+  { label: "the answer is simple", category: "filler" },
   // Formatting bans
   { label: "Em dashes", category: "formatting" },
   { label: "Ellipsis", category: "formatting" },
   { label: "ALL CAPS", category: "formatting" },
   { label: "Rhetorical questions", category: "formatting" },
+  { label: "Unicode arrows (\u2192)", category: "formatting" },
 ];

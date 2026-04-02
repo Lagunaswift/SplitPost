@@ -126,6 +126,21 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   staticBlock += `\n- No AI signposting or filler.`;
   staticBlock += `\n- The caption/body and any hashtags are separate registers. Do not let hashtag energy bleed into the main copy.`;
 
+  // Compositional quality rules (anti-trope, always included)
+  staticBlock += `\n\nCOMPOSITIONAL QUALITY RULES:`;
+  staticBlock += `\n- No fractal summaries. Do not introduce what you are about to say, then say it, then summarise what you said. State it once.`;
+  staticBlock += `\n- No dead metaphors. If you use a metaphor, use it once and move on. Do not repeat the same metaphor across multiple paragraphs or slides.`;
+  staticBlock += `\n- No historical analogy stacking. Do not list multiple companies or tech revolutions back-to-back to build false authority (e.g. "Apple did X. Uber did Y. Airbnb did Z."). One concrete example is enough.`;
+  staticBlock += `\n- No stakes inflation. Do not describe ordinary things as world-changing, era-defining, or fundamental. Match the significance of the claim to the actual scope of the topic.`;
+  staticBlock += `\n- No false vulnerability. Do not simulate self-awareness or candour as a rhetorical device. If the content does not call for personal disclosure, do not manufacture it.`;
+  staticBlock += `\n- No vague attributions. Do not write "experts say", "studies show", "industry reports suggest", or "observers note" without naming a specific source. If no source exists, state the claim directly without attribution.`;
+  staticBlock += `\n- No invented concept labels. Do not coin compound terms like "the supervision paradox" or "the acceleration trap" and use them as if they are established. If a concept needs a name, it should already have one.`;
+  staticBlock += `\n- No listicle-in-prose disguise. Do not write "The first thing... The second thing... The third thing..." as continuous paragraphs. If the content is a list, format it as one. If it is prose, vary the structure.`;
+  staticBlock += `\n- No fragment padding. Do not use very short sentence fragments as standalone paragraphs for manufactured emphasis (e.g. "He published this. Openly. In a book."). Use complete sentences.`;
+  staticBlock += `\n- No superficial -ing analysis. Do not tack participial phrases onto sentences to inject shallow significance (e.g. "highlighting its importance", "reflecting broader trends", "underscoring its role"). Either make the analytical claim a full sentence or cut it.`;
+  staticBlock += `\n- No false ranges. Do not use "from X to Y" constructions where X and Y are not on any real spectrum (e.g. "from innovation to cultural transformation"). Only use range language when a genuine continuum exists.`;
+  staticBlock += `\n- Avoid significance adverbs used to manufacture weight: quietly, deeply, fundamentally, remarkably, arguably. These are fine when literal (e.g. "deeply nested") but not as intensity markers.`;
+
   // Pillar (same for all platforms in a generation)
   staticBlock += `\n\nCONTENT PILLAR: "${pillar.label}"`;
   staticBlock += `\nTopic angle: ${pillar.hint}`;
@@ -221,6 +236,7 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
     prompt += `- CONTRACTIONS: Expand all contractions to full form (don't → do not, isn't → is not, etc).\n`;
   }
   prompt += `- EM DASHES (—): Replace with commas or periods.\n`;
+  prompt += `- UNICODE ARROWS (→): Replace with plain text alternatives (-> or rewrite the sentence).\n`;
 
   const allBanned = [...new Set([...v.vocabularyBanned, ...DEFAULT_BANNED_PHRASES])];
   if (allBanned.length > 0) {
@@ -229,32 +245,40 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
 
   // 3. AI signposting
   prompt += `\n3. AI SIGNPOSTING AND FILLER PHRASES:\n`;
-  prompt += `Flag and rewrite any of these: ${DEFAULT_BANNED_PHRASES.join(", ")}. Rewrite as direct statements or remove entirely.\n`;
+  prompt += `Flag and rewrite any of these: ${DEFAULT_BANNED_PHRASES.map(p => `"${p}"`).join(", ")}. Rewrite as direct statements or remove entirely.\n`;
 
   // 4. Structural repetition
   prompt += `\n4. STRUCTURAL REPETITION:\n`;
   prompt += `- If 3+ consecutive paragraphs or slides start with the same word or structure, rewrite the openings.\n`;
   prompt += `- If any sentence reads as pure transition ("Now let us look at...", "Moving on to..."), remove or rewrite it.\n`;
 
-  // 5. Register bleed
-  prompt += `\n5. REGISTER BLEED:\n`;
+  // 5. Compositional tropes
+  prompt += `\n5. COMPOSITIONAL TROPES:\n`;
+  prompt += `- If the output uses "experts say", "studies show", "industry reports suggest" or similar vague attributions without naming a source, rewrite to state the claim directly or remove.\n`;
+  prompt += `- If the output uses the pattern "The first... The second... The third..." as continuous paragraphs disguising a list, restructure with varied openings.\n`;
+  prompt += `- If any sentence ends with a participial phrase adding hollow analysis ("highlighting its importance", "reflecting broader trends", "underscoring its role"), rewrite or remove the phrase.\n`;
+  prompt += `- If 2+ consecutive very short fragments are used as standalone paragraphs for manufactured emphasis, combine into complete sentences.\n`;
+  prompt += `- If the same metaphor appears 3+ times, replace repeated instances with direct language.\n`;
+
+  // 6. Register bleed
+  prompt += `\n6. REGISTER BLEED:\n`;
   prompt += `- If the last sentence before hashtags shifts tone, rewrite to match the surrounding tone.\n`;
   prompt += `- A "TL;DR:" line at the end of a Reddit [BODY] is a valid structural element. Do NOT remove, flag, or rewrite it unless its content violates voice rules. The TL;DR should compress the conclusion, not restate the opening.\n`;
 
-  // 6. Project-specific unique constraints
+  // 7. Project-specific unique constraints
   if (v.uniqueConstraints.length > 0) {
-    prompt += `\n6. PROJECT-SPECIFIC CONSTRAINTS:\nCheck for violations of these rules and rewrite if found:\n`;
+    prompt += `\n7. PROJECT-SPECIFIC CONSTRAINTS:\nCheck for violations of these rules and rewrite if found:\n`;
     v.uniqueConstraints.forEach((c) => {
       prompt += `- ${c}\n`;
     });
   }
 
-  // 7. Spelling in hashtags
-  prompt += `\n7. HASHTAG SPELLING:\n`;
+  // 8. Spelling in hashtags
+  prompt += `\n8. HASHTAG SPELLING:\n`;
   prompt += `- Check every hashtag for spelling errors. Common mistakes: doubled letters dropped (e.g. #BarbelTraining → #BarbellTraining), words run together incorrectly. Fix any misspelled hashtags.\n`;
 
-  // 8. Carousel structure
-  prompt += `\n8. CAROUSEL STRUCTURE (if applicable):\n`;
+  // 9. Carousel structure
+  prompt += `\n9. CAROUSEL STRUCTURE (if applicable):\n`;
   prompt += `- If the text contains [COVER], [SLIDE], and [CTA] markers, validate the full structure.\n`;
   prompt += `- COVER must have Subtitle (3-5 words), Heading (3-7 words), and Description (max 15 words).\n`;
   prompt += `- Each content slide (SLIDE 1-4) MUST be one sentence, maximum 25 words. Compress or split if over.\n`;
