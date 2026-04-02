@@ -89,6 +89,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     const masterParam = searchParams.get("masterContent");
     if (masterParam) {
       setMasterContent(masterParam);
+    } else if (searchParams.get("reuseMaster")) {
+      const stored = sessionStorage.getItem("reuse-master-content");
+      if (stored) {
+        setMasterContent(stored);
+        sessionStorage.removeItem("reuse-master-content");
+      }
     }
   }, [searchParams]);
 
@@ -763,10 +769,10 @@ function CarouselMiniPreview({
 }) {
   const is4x5 = branding.slideRatio === "4:5";
   const height = is4x5 ? 200 : 160;
-  const isLight = type === "content" && slideIndex !== undefined && slideIndex % 2 === 0;
-  const bg = type === "content" && isLight ? branding.lightBg : branding.primaryColor;
-  const textColor = isLight ? branding.darkText : "#fff";
-  const mutedColor = isLight ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
+  const isSecondary = type === "content" && slideIndex !== undefined && slideIndex % 2 === 0;
+  const bg = isSecondary ? branding.secondaryColor : branding.primaryColor;
+  const textColor = isSecondary ? branding.darkText : "#fff";
+  const mutedColor = isSecondary ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
 
   return (
     <div

@@ -138,9 +138,10 @@ export interface Slide {
 
 export interface CarouselBranding {
   // Colors
-  primaryColor: string;       // hex — brand color for backgrounds + accents
-  secondaryColor: string;     // hex — accent highlights on text
-  lightBg: string;            // hex — light slide background
+  primaryColor: string;       // hex — brand color for cover/CTA backgrounds + dark slides
+  secondaryColor: string;     // hex — alternating slide background color
+  accentColor?: string;       // hex — highlighted text, buttons, accents
+  lightBg: string;            // hex — legacy light slide background (use secondaryColor)
   darkText: string;           // hex — text on light backgrounds
 
   // Typography

@@ -16,6 +16,24 @@ import {
   type AwarenessPhase,
 } from "./emotional-triggers";
 
+/** Strip trailing articles and prepositions that leave dangling phrases.
+ *  Also catches "article + noun" breaks like "building a content" where
+ *  the article is second-to-last — drops both to get "building". */
+const TRAILING_DANGLERS = new Set(["a", "an", "the", "of", "for", "to", "in", "on", "at", "by", "with", "from"]);
+const TRAILING_ARTICLES = new Set(["a", "an", "the"]);
+function stripTrailingDanglers(text: string): string {
+  const words = text.split(/\s+/);
+  // If second-to-last word is an article, the last word is an orphaned noun — drop both
+  if (words.length > 4 && TRAILING_ARTICLES.has(words[words.length - 2].toLowerCase())) {
+    words.splice(-2);
+  }
+  // Strip trailing danglers (prepositions, articles at the end)
+  while (words.length > 3 && TRAILING_DANGLERS.has(words[words.length - 1].toLowerCase())) {
+    words.pop();
+  }
+  return words.join(" ");
+}
+
 /**
  * Extract a carousel cover heading from master content.
  * Takes the first sentence and compresses it to ~3-7 words.
@@ -50,12 +68,16 @@ function extractCoverHook(masterContent: string): string | null {
   for (let i = Math.min(8, words.length - 1); i >= 4; i--) {
     const word = words[i];
     if (/[,;—]$/.test(word) || /^(and|but|or|yet|so|for|not)$/i.test(words[i + 1] ?? "")) {
-      return words.slice(0, i + 1).join(" ").replace(/[,;:\-—]+$/, "").trim();
+      const result = stripTrailingDanglers(words.slice(0, i + 1).join(" ").replace(/[,;:\-—]+$/, "").trim());
+      if (result.split(/\s+/).length < 4) return null;
+      return result;
     }
   }
 
   // No natural break — take 7 words and clean
-  return words.slice(0, 7).join(" ").replace(/[,;:\-—]+$/, "").trim();
+  const result = stripTrailingDanglers(words.slice(0, 7).join(" ").replace(/[,;:\-—]+$/, "").trim());
+  if (result.split(/\s+/).length < 4) return null;
+  return result;
 }
 
 export interface AssembledPrompt {
@@ -140,6 +162,7 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   staticBlock += `\n- No superficial -ing analysis. Do not tack participial phrases onto sentences to inject shallow significance (e.g. "highlighting its importance", "reflecting broader trends", "underscoring its role"). Either make the analytical claim a full sentence or cut it.`;
   staticBlock += `\n- No false ranges. Do not use "from X to Y" constructions where X and Y are not on any real spectrum (e.g. "from innovation to cultural transformation"). Only use range language when a genuine continuum exists.`;
   staticBlock += `\n- Avoid significance adverbs used to manufacture weight: quietly, deeply, fundamentally, remarkably, arguably. These are fine when literal (e.g. "deeply nested") but not as intensity markers.`;
+  staticBlock += `\n- Do not fabricate statistics, percentages, dollar amounts, timeframes, or named sources that are not present in or directly derivable from the master content. If the content would benefit from a specific number and none is provided, describe the point without inventing one.`;
 
   // Pillar (same for all platforms in a generation)
   staticBlock += `\n\nCONTENT PILLAR: "${pillar.label}"`;
@@ -234,6 +257,8 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   const forceContractions = platformId && contractionOverridePlatforms.includes(platformId);
   if (!v.contractions && !forceContractions) {
     prompt += `- CONTRACTIONS: Expand all contractions to full form (don't → do not, isn't → is not, etc).\n`;
+  } else if (forceContractions) {
+    prompt += `- CONTRACTIONS: KEEP all contractions. This platform requires a conversational register. Do NOT expand contractions.\n`;
   }
   prompt += `- EM DASHES (—): Replace with commas or periods.\n`;
   prompt += `- UNICODE ARROWS (→): Replace with plain text alternatives (-> or rewrite the sentence).\n`;
@@ -354,14 +379,32 @@ Frame this content to connect emotionally. Lead with identity — who the reader
   return `\n\n${prompts[intentId]}`;
 }
 
+// Category-level structural templates — each specifies what the first sentence must
+// do and what register to avoid, matching the specificity of the simple intent prompts.
+const CATEGORY_PROMPTS: Record<string, string> = {
+  negative_push: `Frame this to push away from pain. The first sentence must name a specific frustration, fear, or cost the reader is already experiencing or about to experience. Do not be vague about the problem. Name it, quantify it if possible, and make the reader feel the weight of inaction. The product is the exit from that pain, not the hero of the story. The pain is the hook. The product is the relief.`,
+
+  positive_pull: `Frame this to pull toward a desired outcome. The first sentence must describe a positive state the reader wants, not a problem they have. Lead with what life looks like after the problem is solved. The reader should picture themselves in that state before they understand how to get there. Do not open with pain, frustration, or what is broken. Open with what is possible. The product is the bridge, not the starting point.`,
+
+  identity_status: `Frame this around who the reader wants to be, not what they need to do. The first sentence should make the reader feel seen, elevated, or part of something. Appeal to their self-image, professional identity, or aspiration. The product is a signal of the identity they are building, not a tool that fixes a problem. Status and belonging drive this register, not features or pain.`,
+
+  cognitive: `Frame this around a mental gap the reader needs to close. The first sentence must create a question, a contradiction, or a reframe that stops the scroll. The reader should think "wait, what?" or "I assumed the opposite." Use contrast between expectation and reality, between what they believe and what the data shows. The product resolves the gap. The gap is the hook.`,
+
+  trust_safety: `Frame this to reduce doubt and build confidence. The first sentence must lead with proof: a specific result, a number, a process detail, or a credential. Do not lead with claims about what the product does. Lead with evidence that it works. The reader should finish thinking "this is real" not "this sounds good." Understated confidence outperforms enthusiasm. Address the most likely objection before the reader raises it.`,
+
+  urgency_loss: `Frame this to make waiting feel costly. The first sentence must establish a time constraint, a closing window, or a concrete cost of delay. Do not manufacture false urgency. Use real constraints: limited availability, a deadline, competitive timing, or compounding cost of inaction. The reader should feel that acting later means losing something they cannot recover. Specifics make urgency credible. Vague pressure does not.`,
+
+  value_practicality: `Frame this around the rational case for acting. The first sentence must lead with a concrete, quantifiable benefit: time saved, cost reduced, error rate lowered, output increased. The reader should be able to do the math in their head. Pair the rational claim with an emotional payoff — not just "saves 3 hours" but what those 3 hours mean. Do not lead with feelings. Lead with numbers, then connect them to what the reader cares about.`,
+};
+
 function getFullTriggerPrompt(triggerId: string, phase?: AwarenessPhase): string {
   const trigger = getTriggerById(triggerId);
   const category = getCategoryForTrigger(triggerId);
   if (!trigger || !category) return "";
 
   let prompt = `\n\nEMOTIONAL TRIGGER — ${category.label.toUpperCase()} → ${trigger.label.toUpperCase()}:`;
-  prompt += `\n${trigger.description}. Use this as the primary emotional lever for this piece of content.`;
-  prompt += `\nCategory context: ${category.subtitle}. ${category.insight}`;
+  prompt += `\n${CATEGORY_PROMPTS[category.id] || ""}`;
+  prompt += `\nSpecific lever: ${trigger.description}.`;
 
   if (phase) {
     const phaseConfig = AWARENESS_PHASES.find((p) => p.id === phase);

@@ -272,7 +272,7 @@ export function OnboardingWizard() {
     const project: Project = {
       id: uuid(),
       userId: user.id,
-      workspaceId: user.defaultWorkspaceId,
+      workspaceId: user.defaultWorkspaceId ?? "",
       name: state.projectName,
       description: state.projectDescription,
       websiteUrl: state.websiteUrl,

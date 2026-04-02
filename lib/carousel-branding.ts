@@ -4,7 +4,8 @@ export function getDefaultCarouselBranding(projectColor?: string): CarouselBrand
   const primary = projectColor || "#6366F1";
   return {
     primaryColor: primary,
-    secondaryColor: primary,
+    secondaryColor: "#FAFAFA",
+    accentColor: primary,
     lightBg: "#FAFAFA",
     darkText: "#1A1A1A",
     headingFont: "Inter",

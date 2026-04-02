@@ -10,6 +10,15 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+/** Returns true if the hex colour is perceptually light (needs dark text). */
+function isLightHex(hex: string): boolean {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luminance > 0.6;
+}
+
 function renderAccentHeading(
   text: string,
   accentWord: string | undefined,
@@ -58,7 +67,7 @@ export function CoverSlide({
         height: "100%",
         backgroundColor: branding.primaryColor,
         padding: "60px 60px",
-        fontFamily: "Inter",
+        fontFamily: branding.headingFont || "Inter",
         position: "relative",
       }}
     >
@@ -110,8 +119,8 @@ export function CoverSlide({
           slide.heading,
           slide.accentWord,
           "#FFFFFF",
-          branding.secondaryColor !== branding.primaryColor
-            ? branding.secondaryColor
+          (branding.accentColor && branding.accentColor !== branding.primaryColor)
+            ? branding.accentColor
             : hexToRgba("#ffffff", 0.7),
           64,
         )}
@@ -171,16 +180,18 @@ export function ContentSlide({
   slide: VisualSlide;
   branding: CarouselBranding;
 }) {
-  const isLight = slide.variant === "light";
-  const bgColor = isLight ? branding.lightBg : branding.primaryColor;
-  const textColor = isLight ? branding.darkText : "#FFFFFF";
-  const bodyColor = isLight ? hexToRgba(branding.darkText, 0.8) : hexToRgba("#ffffff", 0.85);
-  const badgeBg = isLight ? branding.primaryColor : branding.darkText;
+  const isSecondary = slide.variant === "secondary" || slide.variant === "light";
+  const bgColor = isSecondary ? branding.secondaryColor : branding.primaryColor;
+  const needsDarkText = isSecondary ? isLightHex(branding.secondaryColor) : false;
+  const textColor = needsDarkText ? branding.darkText : "#FFFFFF";
+  const bodyColor = needsDarkText ? hexToRgba(branding.darkText, 0.8) : hexToRgba("#ffffff", 0.85);
+  const badgeBg = isSecondary ? branding.primaryColor : branding.darkText;
   const badgeText = "#FFFFFF";
-  const accentColor = isLight
-    ? branding.secondaryColor
-    : branding.secondaryColor !== branding.primaryColor
-      ? branding.secondaryColor
+  const accent = branding.accentColor || branding.primaryColor;
+  const accentColor = isSecondary
+    ? accent
+    : accent !== branding.primaryColor
+      ? accent
       : hexToRgba("#ffffff", 0.7);
 
   return (
@@ -193,7 +204,7 @@ export function ContentSlide({
         height: "100%",
         backgroundColor: bgColor,
         padding: "60px 60px",
-        fontFamily: "Inter",
+        fontFamily: branding.headingFont || "Inter",
         position: "relative",
       }}
     >
@@ -224,7 +235,7 @@ export function ContentSlide({
           flexDirection: "column",
           fontSize: 46,
           fontWeight: 700,
-          color: isLight ? textColor : "#FFFFFF",
+          color: textColor,
           lineHeight: 1.3,
           maxWidth: 900,
         }}
@@ -258,15 +269,15 @@ export function ContentSlide({
               width: 36,
               height: 36,
               borderRadius: "50%",
-              backgroundColor: isLight ? hexToRgba(branding.darkText, 0.1) : hexToRgba("#ffffff", 0.2),
-              border: isLight ? `2px solid ${hexToRgba(branding.darkText, 0.15)}` : "2px solid rgba(255,255,255,0.2)",
+              backgroundColor: needsDarkText ? hexToRgba(branding.darkText, 0.1) : hexToRgba("#ffffff", 0.2),
+              border: needsDarkText ? `2px solid ${hexToRgba(branding.darkText, 0.15)}` : "2px solid rgba(255,255,255,0.2)",
             }}
           />
         )}
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 18, fontWeight: 700, color: isLight ? branding.darkText : "#FFFFFF" }}>
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 18, fontWeight: 700, color: needsDarkText ? branding.darkText : "#FFFFFF" }}>
           {branding.authorName}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 18, color: isLight ? hexToRgba(branding.darkText, 0.5) : hexToRgba("#ffffff", 0.5) }}>
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 18, color: needsDarkText ? hexToRgba(branding.darkText, 0.5) : hexToRgba("#ffffff", 0.5) }}>
           {branding.authorHandle}
         </div>
       </div>
@@ -294,7 +305,7 @@ export function CtaSlide({
         height: "100%",
         backgroundColor: branding.primaryColor,
         padding: "60px 60px",
-        fontFamily: "Inter",
+        fontFamily: branding.headingFont || "Inter",
         position: "relative",
       }}
     >
@@ -364,7 +375,7 @@ export function CtaSlide({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: branding.secondaryColor,
+            backgroundColor: branding.accentColor || branding.primaryColor,
             color: "#FFFFFF",
             fontSize: 26,
             fontWeight: 700,

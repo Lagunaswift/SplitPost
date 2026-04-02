@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
 
       const genResponse = await anthropic.messages.create({
         model: "claude-opus-4-6",
-        max_tokens: 2048,
+        max_tokens: 4096,
         system: adSystemBlocks,
         messages: [{ role: "user", content: userMessage }],
       });
@@ -204,9 +204,19 @@ export async function POST(request: NextRequest) {
       const rawValidated =
         valResponse.content[0].type === "text" ? valResponse.content[0].text : generatedContent;
 
+      if (DEBUG_RAW) {
+        console.log(JSON.stringify({
+          level: "debug", route: "generate-ad", event: "VALIDATED_OUTPUT", platform: adPlatformId,
+          contentLength: rawValidated.length,
+          contentPreview: rawValidated.slice(0, 500),
+        }));
+      }
+
       const { content: validatedContent, violations } = parseViolations(rawValidated);
 
-      if (containsOutputLeakage(validatedContent)) {
+      const leakage = containsOutputLeakage(validatedContent);
+      if (leakage.leaked) {
+        logError("generate-ad", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { userId, adPlatformId, leakageMatches: leakage.matches });
         results.push({
           adPlatformId,
           adPlatformLabel: adPlatform.label,
@@ -215,10 +225,27 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
+      // Parse validated content, then fill missing slots from raw Opus output.
+      // Sonnet sometimes returns reasoning/markdown instead of clean slot format,
+      // so individual slots may fail even when the raw generation was correct.
       const parsed = parseAdOutput(validatedContent, adPlatformId);
-      if (parsed) {
+      const rawParsed = parseAdOutput(generatedContent, adPlatformId);
+
+      if (parsed && rawParsed) {
+        // Fill any slots that Sonnet's output mangled from the raw Opus output
+        const parsedSlotIds = new Set(parsed.variants.map((v) => v.slotId));
+        for (const rawVariant of rawParsed.variants) {
+          if (!parsedSlotIds.has(rawVariant.slotId)) {
+            console.warn(JSON.stringify({ level: "warn", route: "generate-ad", event: "VALIDATION.SLOT_FALLBACK", platform: adPlatformId, slot: rawVariant.slotId }));
+            parsed.variants.push(rawVariant);
+          }
+        }
         parsed.violations = violations;
         results.push(parsed);
+      } else if (rawParsed) {
+        console.warn(JSON.stringify({ level: "warn", route: "generate-ad", event: "VALIDATION.FULL_FALLBACK", platform: adPlatformId, validatedLength: validatedContent.length }));
+        rawParsed.violations = violations;
+        results.push(rawParsed);
       } else {
         results.push({
           adPlatformId,

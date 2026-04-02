@@ -14,6 +14,38 @@ import type { AdVariant, AdResult } from "./types";
  * 1. First headline
  * ...
  */
+/**
+ * Trims text to fit within a character limit by removing sentences from the end.
+ * Preserves complete sentences — never cuts mid-sentence.
+ */
+function trimToLimit(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+
+  // Split into sentences, keeping the delimiters attached
+  const sentences = text.match(/[^.!?]+[.!?]+/g);
+  if (!sentences || sentences.length <= 1) {
+    // Single sentence or no sentence boundaries — hard truncate at last word boundary
+    const truncated = text.slice(0, maxChars).replace(/\s+\S*$/, "");
+    return truncated.replace(/[,;:\-—\s]+$/, "") + ".";
+  }
+
+  // Drop sentences from the end until under limit
+  let result = "";
+  for (const sentence of sentences) {
+    const candidate = result + sentence;
+    if (candidate.length > maxChars) break;
+    result = candidate;
+  }
+
+  // If even the first sentence is over limit, hard truncate it
+  if (!result) {
+    const truncated = sentences[0].slice(0, maxChars).replace(/\s+\S*$/, "");
+    return truncated.replace(/[,;:\-—\s]+$/, "") + ".";
+  }
+
+  return result.trim();
+}
+
 export function parseAdOutput(raw: string, adPlatformId: string): AdResult | null {
   const platform = AD_PLATFORMS.find((p) => p.id === adPlatformId);
   if (!platform) return null;
@@ -40,12 +72,16 @@ export function parseAdOutput(raw: string, adPlatformId: string): AdResult | nul
       .map((l) => l.replace(/^\d+\.\s*/, "").trim())
       .filter(Boolean);
 
+    const trimmedLines = lines.slice(0, slot.variants).map((l) =>
+      l.length > slot.maxChars ? trimToLimit(l, slot.maxChars) : l
+    );
+
     const adVariant: AdVariant = {
       slotId: slot.id,
       slotLabel: slot.label,
-      variants: lines.slice(0, slot.variants),
+      variants: trimmedLines,
       maxChars: slot.maxChars,
-      overLimit: lines.slice(0, slot.variants).map((l) => l.length > slot.maxChars),
+      overLimit: trimmedLines.map((l) => l.length > slot.maxChars),
     };
 
     variants.push(adVariant);

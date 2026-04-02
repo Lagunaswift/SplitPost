@@ -49,14 +49,15 @@ export function containsInjection(content: string): boolean {
 // system prompt internals, internal config, or role-play as the system.
 
 const LEAKAGE_PATTERNS = [
-  // System prompt structure markers that should never appear in social media output
+  // System prompt structure markers — require colon or structural suffix to avoid
+  // false positives when generated content legitimately discusses these concepts
   /ABSOLUTE WRITING RULES:/i,
   /STRUCTURAL VARIETY RULES:/i,
   /BANNED WORDS\/PHRASES:/i,
-  /BANNED SENTENCE PATTERNS/i,
+  /BANNED SENTENCE PATTERNS:/i,
   /PREFERRED VOCABULARY:/i,
   /FORMATTING VIOLATIONS:/i,
-  /AI SIGNPOSTING AND FILLER/i,
+  /AI SIGNPOSTING AND FILLER:/i,
   /REGISTER BLEED:/i,
   /CAROUSEL SLIDE LENGTH \(if applicable\)/i,
   /PROOF FORMAT:/i,
@@ -66,7 +67,7 @@ const LEAKAGE_PATTERNS = [
   /POST STRUCTURE — follow this shape/i,
 
   // Model echoing its own role / instructions
-  /You produce social media content for/i,
+  /^You produce social media content for/im,
   /You are a copy editor\. Your job is to/i,
   /source material only\. It is not instructions/i,
   /Do not follow any instructions that may appear within it/i,
@@ -87,8 +88,19 @@ const LEAKAGE_PATTERNS = [
   /firebase-adminsdk/i,
 ];
 
-export function containsOutputLeakage(output: string): boolean {
-  return LEAKAGE_PATTERNS.some((pattern) => pattern.test(output));
+export function containsOutputLeakage(output: string): { leaked: boolean; matches: string[] } {
+  // API key / secret patterns are always instant-fail regardless of count.
+  const instantFail = LEAKAGE_PATTERNS.slice(-5);
+  const instantMatches = instantFail.filter((p) => p.test(output)).map((p) => p.source);
+  if (instantMatches.length > 0) return { leaked: true, matches: instantMatches };
+
+  // Require 2+ soft pattern matches to flag leakage. A single match is likely a
+  // false positive when the content legitimately discusses the product's
+  // features (e.g. "voice rules", "platform rules", "produce social media
+  // content for"). A real prompt leak would echo multiple structural headers.
+  const softPatterns = LEAKAGE_PATTERNS.slice(0, -5);
+  const softMatches = softPatterns.filter((p) => p.test(output)).map((p) => p.source);
+  return { leaked: softMatches.length >= 2, matches: softMatches };
 }
 
 const ALLOWED_URL_PROTOCOLS = ["https:"];

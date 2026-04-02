@@ -33,7 +33,14 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Content must be at least 10 characters.", code: "INPUT.VALIDATION", status: 400 });
   }
 
-  const articleContent = (content as string).slice(0, planLimits.masterContentChars);
+  if ((content as string).length > planLimits.masterContentChars) {
+    return apiError({
+      error: `Content exceeds your plan limit of ${planLimits.masterContentChars.toLocaleString()} characters (${(content as string).length.toLocaleString()} provided). Trim the content or upgrade your plan.`,
+      code: "PLAN.CONTENT_LIMIT",
+      status: 400,
+    });
+  }
+  const articleContent = (content as string);
 
   const article: Article = {
     id: crypto.randomUUID(),

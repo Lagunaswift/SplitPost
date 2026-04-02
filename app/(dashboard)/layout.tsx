@@ -30,7 +30,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen bg-[var(--white-deep)]">
       <nav className="border-b border-[var(--border)] bg-[var(--white)]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/dashboard" className="flex items-center gap-2 text-[var(--navy)]">
             <LogoSvg width={80} height={28} />
             <span className="font-[family-name:var(--font-display)] text-lg tracking-tight hidden sm:inline">SplitPost</span>
@@ -56,7 +56,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </nav>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">{children}</main>
     </div>
   );
 }

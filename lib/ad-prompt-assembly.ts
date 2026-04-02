@@ -71,6 +71,7 @@ export function assembleAdSystemPrompt(
   staticBlock += `\n- No fragment padding. Do not use very short sentence fragments as standalone lines for manufactured emphasis.`;
   staticBlock += `\n- No superficial -ing analysis. Do not tack participial phrases onto sentences to inject shallow significance.`;
   staticBlock += `\n- Avoid significance adverbs used to manufacture weight: quietly, deeply, fundamentally, remarkably, arguably.`;
+  staticBlock += `\n- Do not fabricate statistics, percentages, monetary amounts, timeframes, or named sources that are not present in or directly derivable from the master content. If the content would benefit from a specific number and none is provided, describe the point without inventing one.`;
 
   // Awareness phase context (same for all ad platforms in a generation)
   const phaseConfig = AD_AWARENESS_PHASES.find((p) => p.id === awarenessPhase);
@@ -94,12 +95,14 @@ export function assembleAdSystemPrompt(
   platformBlock += `\nReturn ONLY the ad copy in the exact structure below. No commentary, no explanations.`;
   platformBlock += `\nEach variant must be a DISTINCT approach — different hook, different angle, different phrasing. Do not rephrase the same line.`;
   platformBlock += `\nHard character limits are non-negotiable. If a variant exceeds the limit, it is useless.`;
+  platformBlock += `\nFor any slot with a limit over 100 characters, draft each variant, then count characters including spaces and punctuation. If the count exceeds the limit, cut sentences from the end until it fits. Do not simply truncate mid-sentence — rewrite the ending to land cleanly under the limit.`;
+  platformBlock += `\nYou MUST produce the exact number of variants specified for each slot. Do not stop early.`;
 
   for (const slot of adPlatform.slots) {
     if (!slot.required) {
-      platformBlock += `\n\n[${slot.id.toUpperCase()}] (optional, ${slot.maxChars} chars max, ${slot.variants} variants)`;
+      platformBlock += `\n\n[${slot.id.toUpperCase()}] (optional, MUST be under ${slot.maxChars} chars, ${slot.variants} variants)`;
     } else {
-      platformBlock += `\n\n[${slot.id.toUpperCase()}] (${slot.maxChars} chars max, ${slot.variants} variants)`;
+      platformBlock += `\n\n[${slot.id.toUpperCase()}] (MUST be under ${slot.maxChars} chars, ${slot.variants} variants)`;
     }
     for (let i = 1; i <= slot.variants; i++) {
       platformBlock += `\n${i}. `;
@@ -184,7 +187,8 @@ export function assembleAdValidationPrompt(project: Project, adPlatformId: strin
   }
 
   prompt += `\n\nRESPONSE FORMAT:`;
-  prompt += `\n\nReturn the corrected text first, in the EXACT same format as the input with all [SLOT_NAME] markers preserved. Then, on a new line after the content ends, add a violations report:`;
+  prompt += `\n\nReturn ONLY the corrected ad copy in the EXACT same slot format as the input. Preserve all [SLOT_NAME] headers exactly as they appear. Do not add reasoning, character counts, working, markdown formatting, or commentary. Do not show how you counted characters. Output the corrected variants directly under each slot header, numbered, just like the input.`;
+  prompt += `\n\nAfter the corrected ad copy, on a new line, add a violations report:`;
   prompt += `\n\n[VIOLATIONS]`;
   prompt += `\n- ORIGINAL: "the exact phrase or sentence that violated a rule" → FIXED: "the replacement phrase or sentence" (RULE: short name of the rule violated)`;
   prompt += `\n- ORIGINAL: "another violation" → FIXED: "its replacement" (RULE: rule name)`;

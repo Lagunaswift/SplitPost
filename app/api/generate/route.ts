@@ -240,8 +240,9 @@ export async function POST(request: NextRequest) {
     const validatedContent = stripValidationPreamble(rawContent, STRUCTURED_PLATFORMS.has(platformId));
 
     // Output leakage check
-    if (containsOutputLeakage(validatedContent)) {
-      logError("generate", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { userId, platform: platformId });
+    const leakage = containsOutputLeakage(validatedContent);
+    if (leakage.leaked) {
+      logError("generate", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { userId, platform: platformId, leakageMatches: leakage.matches });
       return {
         platform: platformId,
         content: "Generation produced unexpected output. Please try again with different content.",
@@ -276,10 +277,10 @@ export async function POST(request: NextRequest) {
       const parsed = parseCarouselSlides(contentForParsing);
       if (parsed.slides.length > 0) {
         result.slides = parsed.slides;
-        result.cover = parsed.cover || undefined;
-        result.cta = parsed.cta || undefined;
-        result.caption = parsed.caption || undefined;
-        result.hashtags = parsed.hashtags || undefined;
+        result.cover = parsed.cover ?? null;
+        result.cta = parsed.cta ?? null;
+        result.caption = parsed.caption ?? null;
+        result.hashtags = parsed.hashtags ?? null;
         result.content = parsed.caption || validatedContent;
         result.characterCount = result.content.length;
       } else {
@@ -302,8 +303,8 @@ export async function POST(request: NextRequest) {
       const parsed = parseReelScript(contentForParsing);
       if (parsed.sections.length > 0) {
         result.reelSections = parsed.sections;
-        result.caption = parsed.caption || undefined;
-        result.hashtags = parsed.hashtags || undefined;
+        result.caption = parsed.caption ?? null;
+        result.hashtags = parsed.hashtags ?? null;
         const speakable = parsed.sections
           .filter((s) => s.type === "hook" || s.type === "body" || s.type === "cta")
           .map((s) => s.content)

@@ -5,22 +5,40 @@ import { CoverSlide, ContentSlide, CtaSlide } from "@/components/carousel/SlideM
 import { readFile } from "fs/promises";
 import { join } from "path";
 
-// ── Font cache ───────────────────────────────────────────────────────────
+// ── Font registry ────────────────────────────────────────────────────────
 
-let fontCache: { regular: ArrayBuffer; bold: ArrayBuffer } | null = null;
+interface FontFiles { regular: string; bold: string }
 
-async function loadFonts() {
-  if (fontCache) return fontCache;
+const FONT_REGISTRY: Record<string, FontFiles> = {
+  "Inter":               { regular: "Inter-Regular.ttf",           bold: "Inter-Bold.ttf" },
+  "Plus Jakarta Sans":   { regular: "PlusJakartaSans-Regular.woff", bold: "PlusJakartaSans-Bold.woff" },
+  "DM Sans":             { regular: "DMSans-Regular.woff",          bold: "DMSans-Bold.woff" },
+  "Outfit":              { regular: "Outfit-Regular.woff",          bold: "Outfit-Bold.woff" },
+  "Space Grotesk":       { regular: "SpaceGrotesk-Regular.woff",    bold: "SpaceGrotesk-Bold.woff" },
+  "Playfair Display":    { regular: "PlayfairDisplay-Regular.woff", bold: "PlayfairDisplay-Bold.woff" },
+  "Lora":                { regular: "Lora-Regular.woff",            bold: "Lora-Bold.woff" },
+  "Montserrat":          { regular: "Montserrat-Regular.woff",      bold: "Montserrat-Bold.woff" },
+  "Poppins":             { regular: "Poppins-Regular.woff",         bold: "Poppins-Bold.woff" },
+};
+
+const fontCache = new Map<string, { regular: ArrayBuffer; bold: ArrayBuffer }>();
+
+async function loadFonts(fontName: string) {
+  const cached = fontCache.get(fontName);
+  if (cached) return cached;
+
+  const files = FONT_REGISTRY[fontName] || FONT_REGISTRY["Inter"];
   const fontsDir = join(process.cwd(), "public", "fonts");
   const [regular, bold] = await Promise.all([
-    readFile(join(fontsDir, "Inter-Regular.ttf")),
-    readFile(join(fontsDir, "Inter-Bold.ttf")),
+    readFile(join(fontsDir, files.regular)),
+    readFile(join(fontsDir, files.bold)),
   ]);
-  fontCache = {
+  const result = {
     regular: regular.buffer as ArrayBuffer,
     bold: bold.buffer as ArrayBuffer,
   };
-  return fontCache;
+  fontCache.set(fontName, result);
+  return result;
 }
 
 // ── Accent word detection ────────────────────────────────────────────────
@@ -75,7 +93,7 @@ export function mapToVisualSlides(
       body: slide.body,
       slideNumber: i + 1,
       slideRole: roleMap[i] || "insight",
-      variant: i % 2 === 0 ? "light" : "brand",
+      variant: i % 2 === 0 ? "secondary" : "brand",
       accentWord: getAccentWord(slide.body),
     });
   });
@@ -119,7 +137,8 @@ export async function renderSlideToSvg(
   slide: VisualSlide,
   branding: CarouselBranding,
 ): Promise<string> {
-  const fonts = await loadFonts();
+  const fontName = branding.headingFont || "Inter";
+  const fonts = await loadFonts(fontName);
   const { width, height } = getSlideDimensions(branding);
   const element = getSlideComponent(slide, branding);
 
@@ -127,8 +146,8 @@ export async function renderSlideToSvg(
     width,
     height,
     fonts: [
-      { name: "Inter", data: fonts.regular, weight: 400, style: "normal" },
-      { name: "Inter", data: fonts.bold, weight: 700, style: "normal" },
+      { name: fontName, data: fonts.regular, weight: 400, style: "normal" as const },
+      { name: fontName, data: fonts.bold, weight: 700, style: "normal" as const },
     ],
   });
 

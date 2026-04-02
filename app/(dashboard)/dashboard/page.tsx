@@ -89,9 +89,9 @@ export default function DashboardPage() {
         id: uuid(),
         name: `${project.name} (copy)`,
         createdAt: new Date().toISOString(),
-        trashedAt: undefined,
-        workspaceId: user.defaultWorkspaceId,
-        voiceSources: undefined, // Strip provenance — badges reference original project's URL/content
+        trashedAt: null,
+        workspaceId: user.defaultWorkspaceId ?? "",
+        voiceSources: null, // Strip provenance — badges reference original project's URL/content
       };
       const error = await createProject(dup);
       if (!error) await loadProjects();

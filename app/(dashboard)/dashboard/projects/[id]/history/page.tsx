@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { getProject, getGenerations, deleteGeneration, toggleGenerationStar } from "@/lib/db";
 import { Project, Generation, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { VoiceCheckPanel } from "@/components/results/VoiceCheckPanel";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
@@ -18,6 +19,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
   const [loading, setLoading] = useState(true);
   const [selectedGen, setSelectedGen] = useState<Generation | null>(null);
   const [showStarredOnly, setShowStarredOnly] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (!user) return;
@@ -126,12 +128,15 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
             </svg>
             {selectedGen.starred ? "Starred" : "Star"}
           </button>
-          <Link
-            href={`/dashboard/projects/${project.id}?masterContent=${encodeURIComponent(selectedGen.masterContent.slice(0, 2000))}`}
+          <button
+            onClick={() => {
+              sessionStorage.setItem("reuse-master-content", selectedGen.masterContent);
+              router.push(`/dashboard/projects/${project.id}?reuseMaster=1`);
+            }}
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Reuse as master
-          </Link>
+          </button>
         </div>
 
         <div className="space-y-4">
