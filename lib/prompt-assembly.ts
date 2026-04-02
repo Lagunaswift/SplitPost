@@ -306,10 +306,15 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `\n9. CAROUSEL STRUCTURE (if applicable):\n`;
   prompt += `- If the text contains [COVER], [SLIDE], and [CTA] markers, validate the full structure.\n`;
   prompt += `- COVER must have Subtitle (3-5 words), Heading (3-7 words), and Description (max 15 words).\n`;
-  prompt += `- Each content slide (SLIDE 1-4) MUST be one sentence, maximum 25 words. Compress or split if over.\n`;
-  prompt += `- SLIDE 1 must set stakes / "why it matters" — not a key point. If it reads as a standalone tip, rewrite to frame the problem.\n`;
-  prompt += `- SLIDE 4 must be a summary/reinforcement — not new information. If it introduces a new point, rewrite as a compression of slides 1-3.\n`;
-  prompt += `- CTA must have Subtitle (2-4 words), Heading (max 15 words), and Button (2-5 words).\n`;
+  prompt += `- There must be exactly 8 content slides ([SLIDE 1] through [SLIDE 8]). If fewer, add slides. If more, merge or cut.\n`;
+  prompt += `- Every content slide MUST have both a "Heading:" line (2-5 words) and a "Body:" line (one sentence, max 25 words). If either is missing, add it. If the Heading repeats the Body or is a full sentence, compress it to a 2-5 word label.\n`;
+  prompt += `- SLIDE 1 must set stakes / "why it matters" — not a key point. If it reads as a standalone tip, rewrite the Body to frame the problem.\n`;
+  prompt += `- SLIDE 2 must be a STANDALONE re-hook — a surprising or provocative claim that works without context from slide 1. If the Body reads as a continuation of slide 1, rewrite it as an independent attention-grabber.\n`;
+  prompt += `- SLIDE 8 must be a summary/reinforcement — not new information. If the Body introduces a new point, rewrite as a compression of slides 1-7.\n`;
+  prompt += `- CTA must have Subtitle (2-4 words), Heading (max 15 words), Button (3-7 words), and optionally Keyword (single word, caps).\n`;
+  prompt += `- CTA Heading must complete the sentence "I want to..." from the reader's perspective. If it reads as a generic instruction rather than a specific promise, rewrite it.\n`;
+  prompt += `- CTA Button must NOT be any of: "Follow for More", "Click Here", "Learn More", "Submit", "Check it out", "More Info", "Like and Share", "Engage". If it matches any banned phrase, rewrite with a specific action verb and named deliverable.\n`;
+  prompt += `- If Button uses the comment-keyword pattern (e.g. "Comment STRENGTH below"), Keyword must be present and match the capitalised word in the Button text.\n`;
   prompt += `- The [CAPTION] section carries the depth. Slides are compressed headlines only.\n`;
 
   prompt += `\n9. STRUCTURAL MARKERS — PRESERVE EXACTLY:\n`;

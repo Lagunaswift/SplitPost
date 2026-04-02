@@ -6,7 +6,7 @@ export function getPlatformInstructions(platformId: string): string {
     case "instagram":
       return `OUTPUT FORMAT — INSTAGRAM CAROUSEL:
 
-STRUCTURE — 6 visual slides total (cover + 4 content + CTA). Each has a specific job:
+STRUCTURE — 10 visual slides total (cover + 8 content + CTA). Each slide position has a specific job:
 
 [COVER]
 Subtitle: (3-5 word topic label — the angle or category, e.g. "Training Myth Debunked")
@@ -14,21 +14,42 @@ Heading: (the hook — a provocative or curiosity-driven claim drawn from the ma
 Description: (one sentence expanding the hook, max 15 words — give the reader a reason to swipe)
 
 [SLIDE 1]
-(WHY IT MATTERS — give the reader a reason to care. Set the stakes. One sentence, max 25 words.)
+Heading: (2-5 word label for this slide's idea, e.g. "The Silent Decline")
+Body: (WHY IT MATTERS — set the stakes. Give the reader a reason to care before diving in. One sentence, max 25 words.)
 
 [SLIDE 2]
-(KEY INSIGHT — first piece of value. One sentence, max 25 words.)
+Heading: (2-5 word label, e.g. "The Uncomfortable Truth")
+Body: (RE-HOOK — a surprising, counterintuitive, or emotionally provocative standalone claim. This slide MUST work as an entry point — Instagram's algorithm re-serves carousels showing slide 2 to users who scrolled past the first time. One sentence, max 25 words. Do NOT make this a continuation of slide 1.)
 
 [SLIDE 3]
-(KEY INSIGHT — second piece of value. One sentence, max 25 words.)
+Heading: (2-5 word label)
+Body: (KEY INSIGHT — first piece of value. One sentence, max 25 words.)
 
 [SLIDE 4]
-(SUMMARY — reinforce the key takeaway. One sentence, max 25 words. Not new information — a compression of slides 1-3.)
+Heading: (2-5 word label)
+Body: (KEY INSIGHT — second piece of value. One sentence, max 25 words.)
+
+[SLIDE 5]
+Heading: (2-5 word label)
+Body: (KEY INSIGHT — third piece of value. One sentence, max 25 words.)
+
+[SLIDE 6]
+Heading: (2-5 word label)
+Body: (PIVOT / REFRAME — shift perspective. Challenge an assumption, introduce a tension, or recontextualise the insights so far. One sentence, max 25 words.)
+
+[SLIDE 7]
+Heading: (2-5 word label)
+Body: (KEY INSIGHT or PRACTICAL APPLICATION — either a final piece of value or a concrete action the reader can take. One sentence, max 25 words.)
+
+[SLIDE 8]
+Heading: (2-5 word label, e.g. "The Bottom Line")
+Body: (SUMMARY — reinforce the core takeaway. One sentence, max 25 words. Not new information — a compression of slides 1-7. This is the last thing they read before the CTA.)
 
 [CTA]
-Subtitle: (2-4 words, e.g. "Want the Full Guide?")
-Heading: (one sentence call to action, max 15 words)
-Button: (2-5 words for CTA button, e.g. "Follow for More")
+Subtitle: (2-4 words framing the offer category, e.g. "Free Resource" / "Weekly Breakdown" / "Full Training Plan")
+Heading: (the specific promise — what they get. Max 15 words. Must complete the sentence "I want to..." from the reader's perspective. e.g. "Get the complete 12-week strength protocol for over-40 lifters")
+Button: (the trigger action — 3-7 words. Use first-person if download/claim: "Get My Free Protocol". Use command form if comment trigger: "Comment STRENGTH below". Never use "Follow for More", "Click Here", "Learn More", "Submit", "Check it out".)
+Keyword: (if the button is a comment trigger, the single keyword in caps, e.g. "STRENGTH". If not a comment trigger, leave blank.)
 
 [CAPTION]
 (Instagram caption — this is where all the depth, context, and nuance goes. Conversational, under 2200 characters. The caption tells the story. The slides are the scannable version.)
@@ -37,12 +58,24 @@ Button: (2-5 words for CTA button, e.g. "Follow for More")
 (3-5 hashtags only. Niche and specific to the content — not broad generic tags like #fitness or #motivation. Double-check spelling of every word in every hashtag.)
 
 CRITICAL SLIDE RULES:
-- Each content slide (1-4) must be ONE sentence, maximum 25 words. Hard limit.
-- Slides are scannable headlines. A reader absorbs each in 2 seconds.
+- Every content slide (1-8) MUST have both a Heading and a Body on separate lines with their prefixes.
+- Heading is 2-5 words. It is the scannable label for the idea — not a sentence, not a repeat of the body.
+- Body is ONE sentence, maximum 25 words. Hard limit.
+- Heading and Body serve different purposes. The Heading is what the eye reads first at 40px bold. The Body is the supporting sentence at 32px regular weight underneath. Do NOT make them redundant.
+- Slides are scannable. A reader absorbs each in 2 seconds.
 - The CAPTION carries depth and explanation. Slides carry the compressed version. They are NOT the same text.
-- Do NOT put explanations, evidence, or multiple sentences on a single slide.
+- Do NOT put explanations, evidence, or multiple sentences in a single Body field.
 - COVER and CTA are separate from the content slides. They frame the carousel, not deliver the value.
-- The COVER heading must be a HOOK, not a topic label. Pull the most surprising or counterintuitive claim from the master content. "Training Science" or "Nutrition Tips" are not hooks. "Your Rep Scheme Is Wrong" is.`;
+- The COVER heading must be a HOOK, not a topic label. Pull the most surprising or counterintuitive claim from the master content.
+- SLIDE 2 must function as a STANDALONE hook. Instagram shows this slide to users who missed the cover. It must grab attention without context from slide 1.
+
+CTA RULES:
+- The CTA must be SPECIFIC. It names what the reader gets. "Get a free resource" fails. "Get the 12-week over-40 strength protocol" passes.
+- The CTA must contain a PROMISE. The reader should know exactly what changes for them if they act.
+- Generic CTAs are banned: "Follow for More", "Like and Share", "Check the Link", "Click Here", "Learn More", "Submit", "Engage", "More Info".
+- Prefer the comment-keyword pattern ("Comment KEYWORD below") over follow/link CTAs. This drives algorithmic engagement and enables DM automation.
+- The Heading is the value statement. The Button is the physical action. They are not the same sentence.
+- The Subtitle frames category, not action. "Free Download" not "Download Now".`;
 
     case "instagram-post":
       return `OUTPUT FORMAT — INSTAGRAM POST:
