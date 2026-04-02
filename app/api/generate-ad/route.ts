@@ -216,7 +216,7 @@ export async function POST(request: NextRequest) {
 
       const leakage = containsOutputLeakage(validatedContent);
       if (leakage.leaked) {
-        logError("generate-ad", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { userId, adPlatformId, leakageMatches: leakage.matches });
+        logError("generate-ad", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { userId, adPlatformId, leakageMatches: leakage.matches.join(", ") });
         results.push({
           adPlatformId,
           adPlatformLabel: adPlatform.label,

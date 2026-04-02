@@ -180,7 +180,7 @@ export function ContentSlide({
   slide: VisualSlide;
   branding: CarouselBranding;
 }) {
-  const isSecondary = slide.variant === "secondary" || slide.variant === "light";
+  const isSecondary = slide.variant === "light";
   const bgColor = isSecondary ? branding.secondaryColor : branding.primaryColor;
   const needsDarkText = isSecondary ? isLightHex(branding.secondaryColor) : false;
   const textColor = needsDarkText ? branding.darkText : "#FFFFFF";

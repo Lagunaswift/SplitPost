@@ -771,6 +771,12 @@ function CarouselMiniPreview({
   const height = is4x5 ? 200 : 160;
   const isSecondary = type === "content" && slideIndex !== undefined && slideIndex % 2 === 0;
   const bg = isSecondary ? branding.secondaryColor : branding.primaryColor;
+  const isLight = (() => {
+    const r = parseInt(bg.slice(1, 3), 16) / 255;
+    const g = parseInt(bg.slice(3, 5), 16) / 255;
+    const b = parseInt(bg.slice(5, 7), 16) / 255;
+    return 0.299 * r + 0.587 * g + 0.114 * b > 0.6;
+  })();
   const textColor = isSecondary ? branding.darkText : "#fff";
   const mutedColor = isSecondary ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
 

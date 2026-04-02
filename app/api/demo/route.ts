@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
     // Output leakage check
     const leakage = containsOutputLeakage(text);
     if (leakage.leaked) {
-      logError("demo", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { leakageMatches: leakage.matches });
+      logError("demo", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { leakageMatches: leakage.matches.join(", ") });
       return apiError({ error: "Generation produced unexpected output. Please try again.", code: "GENERATE.LEAKAGE", status: 500 });
     }
 

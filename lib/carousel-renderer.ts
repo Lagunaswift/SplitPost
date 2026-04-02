@@ -93,7 +93,7 @@ export function mapToVisualSlides(
       body: slide.body,
       slideNumber: i + 1,
       slideRole: roleMap[i] || "insight",
-      variant: i % 2 === 0 ? "secondary" : "brand",
+      variant: i % 2 === 0 ? "light" : "brand",
       accentWord: getAccentWord(slide.body),
     });
   });

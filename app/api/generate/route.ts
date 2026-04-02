@@ -242,7 +242,7 @@ export async function POST(request: NextRequest) {
     // Output leakage check
     const leakage = containsOutputLeakage(validatedContent);
     if (leakage.leaked) {
-      logError("generate", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { userId, platform: platformId, leakageMatches: leakage.matches });
+      logError("generate", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { userId, platform: platformId, leakageMatches: leakage.matches.join(", ") });
       return {
         platform: platformId,
         content: "Generation produced unexpected output. Please try again with different content.",
@@ -277,10 +277,10 @@ export async function POST(request: NextRequest) {
       const parsed = parseCarouselSlides(contentForParsing);
       if (parsed.slides.length > 0) {
         result.slides = parsed.slides;
-        result.cover = parsed.cover ?? null;
-        result.cta = parsed.cta ?? null;
-        result.caption = parsed.caption ?? null;
-        result.hashtags = parsed.hashtags ?? null;
+        result.cover = parsed.cover ?? undefined;
+        result.cta = parsed.cta ?? undefined;
+        result.caption = parsed.caption ?? undefined;
+        result.hashtags = parsed.hashtags ?? undefined;
         result.content = parsed.caption || validatedContent;
         result.characterCount = result.content.length;
       } else {
