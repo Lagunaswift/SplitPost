@@ -91,7 +91,7 @@ export default function DashboardPage() {
         createdAt: new Date().toISOString(),
         trashedAt: null,
         workspaceId: user.defaultWorkspaceId ?? "",
-        voiceSources: null, // Strip provenance — badges reference original project's URL/content
+        voiceSources: undefined, // Strip provenance — badges reference original project's URL/content
       };
       const error = await createProject(dup);
       if (!error) await loadProjects();
