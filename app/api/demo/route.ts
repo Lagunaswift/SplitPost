@@ -111,12 +111,12 @@ export async function POST(request: NextRequest) {
   const globalLimit = await rateLimiters.globalIp.limit(ip);
   if (!globalLimit.success) return rateLimitExceededResponse(globalLimit.reset);
 
-  // 2. Demo-specific rate limit (3 per 24h per IP hash) — fail CLOSED
+  // 2. Demo-specific rate limit (2 per 24h per IP hash) — fail CLOSED
   const ipHash = hashIp(ip);
   const demoLimit = await rateLimiters.demo.limit(ipHash);
   if (!demoLimit.success) {
     return apiError({
-      error: "You have used your free preview. Create a free account to generate 10 more with your own voice rules.",
+      error: "You have used your free preview. Create a free account to generate 3 more with your own voice rules.",
       code: "RATE_LIMIT.DEMO",
       status: 429,
     });
