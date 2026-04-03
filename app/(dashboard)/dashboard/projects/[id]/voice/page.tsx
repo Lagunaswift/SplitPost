@@ -676,9 +676,12 @@ function PillarCard({ pillar, onChange, onRemove }: { pillar: Pillar; onChange: 
           <input
             value={pillar.hint}
             onChange={(e) => onChange({ ...pillar, hint: e.target.value })}
-            placeholder="Description..."
+            placeholder="List 6-8 topic angles, e.g. sleep quality, stress load, deload timing, nutrition, age-related changes"
             className="w-full border-none bg-transparent text-xs text-[var(--navy-faint)] p-0 focus:text-[var(--navy)] focus:outline-none"
           />
+          {pillar.hint && (pillar.hint.split(",").length - 1) < 4 && (
+            <p className="text-[10px] text-amber-500 mt-1">Broader hints produce more varied output — try listing 6-8 topic angles</p>
+          )}
           <div className="mt-2.5 pt-2.5 border-t border-[var(--border-light)]">
             <button
               onClick={() => setStructureOpen(!structureOpen)}

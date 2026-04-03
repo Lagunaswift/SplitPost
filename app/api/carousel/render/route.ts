@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getProject, getUser } from "@/lib/db-admin";
 import { isValidId } from "@/lib/validate";
-import { renderCarousel } from "@/lib/carousel-renderer";
+import { renderCarousel, renderCarouselToPdf } from "@/lib/carousel-renderer";
 import { CarouselParsed, Slide, CarouselCover, CarouselCta, PLAN_LIMITS } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { projectId, cover, slides, cta } = body;
+  const { projectId, cover, slides, cta, format } = body;
 
   if (!isValidId(projectId)) {
     return NextResponse.json({ error: "Invalid projectId" }, { status: 400 });
@@ -53,6 +53,17 @@ export async function POST(request: NextRequest) {
   };
 
   try {
+    // PDF export for LinkedIn document posts
+    if (format === "pdf") {
+      const pdfBuffer = await renderCarouselToPdf(parsed, project.carouselBranding);
+      return new Response(new Uint8Array(pdfBuffer), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="carousel.pdf"`,
+        },
+      });
+    }
+
     const pngs = await renderCarousel(parsed, project.carouselBranding);
 
     const images: Array<{

@@ -19,67 +19,6 @@ import {
 /** Strip trailing articles and prepositions that leave dangling phrases.
  *  Also catches "article + noun" breaks like "building a content" where
  *  the article is second-to-last — drops both to get "building". */
-const TRAILING_DANGLERS = new Set(["a", "an", "the", "of", "for", "to", "in", "on", "at", "by", "with", "from"]);
-const TRAILING_ARTICLES = new Set(["a", "an", "the"]);
-function stripTrailingDanglers(text: string): string {
-  const words = text.split(/\s+/);
-  // If second-to-last word is an article, the last word is an orphaned noun — drop both
-  if (words.length > 4 && TRAILING_ARTICLES.has(words[words.length - 2].toLowerCase())) {
-    words.splice(-2);
-  }
-  // Strip trailing danglers (prepositions, articles at the end)
-  while (words.length > 3 && TRAILING_DANGLERS.has(words[words.length - 1].toLowerCase())) {
-    words.pop();
-  }
-  return words.join(" ");
-}
-
-/**
- * Extract a carousel cover heading from master content.
- * Takes the first sentence and compresses it to ~3-7 words.
- * Falls back to null if content is too short or unparseable.
- */
-function extractCoverHook(masterContent: string): string | null {
-  // Normalise whitespace, grab first 1-3 sentences
-  const flat = masterContent.replace(/\n+/g, " ").trim();
-  const sentences = flat.match(/[^.!?]+[.!?]+/g)?.slice(0, 3) ?? [];
-  if (sentences.length === 0) return null;
-
-  // Pick the sentence with the strongest hook potential:
-  // prefer sentences with contrast words, numbers, or provocative framing
-  const hookSignals = /\b(but|not|never|wrong|myth|most|only|stop|actually|problem|mistake|overlooked|ignored|missing)\b/i;
-  const best = sentences.find((s) => hookSignals.test(s)) ?? sentences[0];
-  const cleaned = best.replace(/[.!?]+$/, "").trim();
-
-  // Compress: take the core claim, strip preamble
-  // If it's short enough already (under 50 chars), use it directly
-  if (cleaned.length <= 50) return cleaned;
-
-  // Strip common openings: "Most people think...", "The truth is...", "What most X don't know is..."
-  const stripped = cleaned
-    .replace(/^(most people think|the truth is|what most \w+ don't know is|the problem is|here's the thing)\s*[:,]?\s*/i, "")
-    .trim();
-
-  // Truncate at a natural break point within 4-9 words
-  const words = stripped.split(/\s+/);
-  if (words.length <= 9) return stripped;
-
-  // Look for a comma, dash, or conjunction to break at
-  for (let i = Math.min(8, words.length - 1); i >= 4; i--) {
-    const word = words[i];
-    if (/[,;—]$/.test(word) || /^(and|but|or|yet|so|for|not)$/i.test(words[i + 1] ?? "")) {
-      const result = stripTrailingDanglers(words.slice(0, i + 1).join(" ").replace(/[,;:\-—]+$/, "").trim());
-      if (result.split(/\s+/).length < 4) return null;
-      return result;
-    }
-  }
-
-  // No natural break — take 7 words and clean
-  const result = stripTrailingDanglers(words.slice(0, 7).join(" ").replace(/[,;:\-—]+$/, "").trim());
-  if (result.split(/\s+/).length < 4) return null;
-  return result;
-}
-
 export interface AssembledPrompt {
   /** Static portion: voice profile, rules, vocabulary, pillar. Identical across all platform variants. */
   staticBlock: string;
@@ -207,19 +146,9 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
     }
   }
 
-  // Carousel cover hook — pre-extract and inject directly.
-  if (platformId === "instagram" && options?.masterContent) {
-    const hookHeading = extractCoverHook(options.masterContent);
-    if (hookHeading) {
-      platformBlock += `\n\nCOVER HEADING — MANDATORY OVERRIDE:`;
-      platformBlock += `\nThe [COVER] Heading field MUST contain exactly: "${hookHeading}"`;
-      platformBlock += `\nThis is not a suggestion. Copy this heading verbatim into the Heading field. Do NOT paraphrase, shorten, or replace it with a topic label.`;
-      platformBlock += `\nWrite the Subtitle and Description to frame this heading.`;
-      if (process.env.DEBUG_RAW_OUTPUT === "true") {
-        console.log(JSON.stringify({ level: "debug", route: "generate", event: "COVER_HOOK_INJECTED", hookHeading }));
-      }
-    }
-  }
+  // Cover hook override removed — Phase 1 prompt rules now instruct the model
+  // to write a provocative cover heading directly from master content.
+  // The extractCoverHook heuristic was grabbing subordinate clauses and fragments.
 
   return { staticBlock, platformBlock };
 }
@@ -316,9 +245,22 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `- CTA Button must NOT be any of: "Follow for More", "Click Here", "Learn More", "Submit", "Check it out", "More Info", "Like and Share", "Engage". If it matches any banned phrase, rewrite with a specific action verb and named deliverable.\n`;
   prompt += `- If Button uses the comment-keyword pattern (e.g. "Comment STRENGTH below"), Keyword must be present and match the capitalised word in the Button text.\n`;
   prompt += `- The [CAPTION] section carries the depth. Slides are compressed headlines only.\n`;
+  prompt += `- CTA keyword and deliverable must be topically matched to the carousel content. If the keyword references a service or product not discussed in the slides, replace it with a keyword derived from the carousel's actual topic and a deliverable that extends the carousel's educational content.\n`;
 
-  prompt += `\n9. STRUCTURAL MARKERS — PRESERVE EXACTLY:\n`;
-  prompt += `- Do NOT remove, rename, or reformat section markers like [COVER], [SLIDE 1], [CTA], [CAPTION], [HASHTAGS], [TWEET 1], [POST 1], [HOOK], [BODY], [BROLL], [FRAME 1], [TITLE], [BODY], [LEONARDO_PROMPT].\n`;
+  // 10. Reel script validation
+  prompt += `\n10. REEL SCRIPT (if applicable):\n`;
+  prompt += `- Hook must be under 12 words and target a pain point or curiosity gap. If it states a neutral fact without provocation, rewrite using a mistake/contrarian/curiosity formula.\n`;
+  prompt += `- Each body line must be under 15 words. If longer, split or compress.\n`;
+  prompt += `- Body must follow the PAIPS emotional arc: agitate → intrigue → positive future → solution. If the body reads as five neutral facts with no escalation, restructure.\n`;
+  prompt += `- Total spoken content (hook + body + CTA) must be 50-75 words. If over, cut the weakest line.\n`;
+  prompt += `- CTA must include BOTH a save/share prompt AND a keyword-automation trigger. If only one is present, add the missing element.\n`;
+  prompt += `- CTA keyword must be ONE word, all caps. The deliverable must be specifically named.\n`;
+  prompt += `- Every body line must sound natural spoken aloud. Flag written-register phrases.\n`;
+  prompt += `- VISUAL DIRECTION must have one line per body beat plus a pacing note and audio note. If missing, add them.\n`;
+  prompt += `- CTA keyword and deliverable must be topically matched to the reel content. If the keyword references a service or product not discussed in the reel body, replace it with a keyword derived from the reel's actual topic and a deliverable that extends the reel's educational content.\n`;
+
+  prompt += `\n11. STRUCTURAL MARKERS — PRESERVE EXACTLY:\n`;
+  prompt += `- Do NOT remove, rename, or reformat section markers like [COVER], [SLIDE 1], [CTA], [CAPTION], [HASHTAGS], [TWEET 1], [POST 1], [HOOK], [BODY], [BROLL], [VISUAL DIRECTION], [FRAME 1], [TITLE], [BODY], [LEONARDO_PROMPT].\n`;
   prompt += `- These markers are parsed by downstream code. Changing "[SLIDE 1]" to "**Slide 1**" or "Slide 1:" will break the output.\n`;
   prompt += `- Only edit the content between markers, never the markers themselves.\n`;
 

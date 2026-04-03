@@ -75,7 +75,8 @@ CTA RULES:
 - Generic CTAs are banned: "Follow for More", "Like and Share", "Check the Link", "Click Here", "Learn More", "Submit", "Engage", "More Info".
 - Prefer the comment-keyword pattern ("Comment KEYWORD below") over follow/link CTAs. This drives algorithmic engagement and enables DM automation.
 - The Heading is the value statement. The Button is the physical action. They are not the same sentence.
-- The Subtitle frames category, not action. "Free Download" not "Download Now".`;
+- The Subtitle frames category, not action. "Free Download" not "Download Now".
+- The keyword and deliverable MUST match the specific content of THIS carousel, not the project's default offer or commercial service. If the carousel is about bracing mechanics, the keyword is BRACING and the deliverable is a bracing protocol. If it is about progressive overload, the keyword is OVERLOAD and the deliverable is a programming guide. Do NOT default to a generic booking CTA or reuse the same keyword across different content topics.`;
 
     case "instagram-post":
       return `OUTPUT FORMAT — INSTAGRAM POST:
@@ -291,33 +292,80 @@ Return exactly this structure:
     case "instagram-reel":
       return `OUTPUT FORMAT — INSTAGRAM REEL SCRIPT:
 
-A Reel script is written for spoken delivery to camera or as on-screen text. Write for speech — natural rhythm, contractions where appropriate, short clauses. This is not copy, it is a script.
+This is a SPOKEN SCRIPT for filming, not written copy. Every line must sound natural read aloud or delivered to camera. If a sentence would not come out of someone's mouth in conversation, rewrite it.
+
+DURATION TARGET: 15-30 seconds total spoken time. This is the engagement sweet spot — long enough for substance, short enough for high completion rates. Do NOT write 45-60 seconds of content.
+
+Word count guide: spoken English averages 2.5 words per second. A 20-second script is roughly 50 words of spoken content (excluding the hook). Stay within 40-65 words for the body section.
+
+NARRATIVE FRAMEWORK — use the PAIPS structure:
+- Problem (hook): Target a specific pain point. Not a neutral fact. Use a "mistake", "contrarian", or "curiosity gap" formula. The viewer must feel called out or intrigued within 1.5 seconds.
+- Agitate (line 1-2): Amplify the consequence. What are they losing, stalling on, or risking by not knowing this?
+- Intrigue (line 3): Introduce the surprising mechanism or counter-intuitive fact. This is the mid-video pattern interrupt that stops them assuming they know the answer.
+- Positive future (line 4): One line showing what changes when they fix this. Brief. Aspirational but grounded.
+- Solution (line 5): The actionable takeaway. What to do differently, starting now.
+
+[HOOK]
+(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
+- Mistake/Negative: "This one [X] mistake is costing you [Y]"
+- Contrarian: "Everything you have been told about [X] is wrong"
+- Curiosity gap: "This one number explains why your [X] stalled"
+- Direct callout: "If you are [specific person] doing [specific thing], stop"
+Do NOT open with a neutral fact. The first word must provoke or challenge.)
+
+[BODY]
+(15-25 seconds. Exactly 5 lines following the PAIPS structure after the hook. Each line is ONE spoken beat — a single clause or short sentence delivered, paused, then cut to the next visual.)
+
+Line 1: (AGITATE — amplify the problem. What is this costing them?)
+Line 2: (AGITATE/INTRIGUE bridge — start revealing why this happens)
+Line 3: (INTRIGUE — the surprising mechanism, counter-intuitive fact, or reframe)
+Line 4: (POSITIVE FUTURE — what changes when they fix this. One line, grounded.)
+Line 5: (SOLUTION — the specific action. What to do differently.)
+
+BODY RULES:
+- No line over 15 words. Most should be 8-12.
+- Use contractions for natural spoken rhythm unless the voice profile explicitly bans them.
+- No written-register constructions: "furthermore", "in terms of", "this means that", "it is worth noting".
+- Read every line aloud. If you stumble, shorten it.
+
+[CTA]
+(2-3 seconds. LAYERED CTA — combine a save/share prompt with a keyword-automation trigger. Two short sentences max.)
+
+Format: "[Save/share action] + [Comment KEYWORD for specific deliverable]"
+Example: "Save this for your next session. Comment PROGRAMME and I will DM you the full guide."
+
+CTA RULES:
+- The save/share prompt targets the two highest-weighted algorithmic signals (saves and DM sends).
+- The keyword trigger drives comment volume (strong algorithmic signal) and captures leads into DM automation.
+- The keyword must be ONE word, all caps, relevant to the content.
+- Name the specific deliverable. "I will DM you the guide" fails. "I will DM you the 12-week female strength protocol" passes.
+- Do NOT use "link in bio". This actively harms algorithmic distribution.
+- The keyword and deliverable MUST match the specific content of THIS reel, not the project's default offer or commercial service. If the reel is about female rep schemes, the keyword is PROGRAMME or TRIPLES and the deliverable is a rep scheme guide. If the reel is about bracing mechanics, the keyword is BRACING and the deliverable is a bracing protocol. Do NOT default to a generic booking CTA or reuse the same keyword across different content topics.
+
+[VISUAL DIRECTION]
+(One line per body beat PLUS audio and transition notes. These are production instructions the creator uses when filming and editing.)
+
+Line 1: (camera angle, framing, text overlay content)
+Line 2: (camera change or punch-in for emphasis, text overlay swap)
+Line 3: (cut to B-roll or demonstration footage, describe what is in frame)
+Line 4: (back to talking head or new angle)
+Line 5: (direct to camera, closing energy)
+Pacing: (note that visual changes should happen every 2-3 seconds — specify jump cuts, punch-ins, or speed ramps between beats)
+Audio: ("Add trending audio track at 1% volume via Instagram audio library for algorithmic categorisation. Keep voiceover at 100%.")
+
+[CAPTION]
+(One line. Max 80 characters. A teaser that makes someone watch — NOT a summary. NOT the hook repeated.)
+
+[HASHTAGS]
+(3-5 niche hashtags. Specific to the content. Not broad tags like #fitness or #gym. Check spelling.)
 
 SCRIPT RULES:
-- Hook (0-3 seconds): One sentence max. Must stop the scroll instantly. Direct address or a bold claim works best. Do not waste words.
-- Body (3-45 seconds): 3-5 spoken points. Each on a new line. Write as natural speech — avoid overly formal constructions. Short sentences land better than long ones when spoken.
-- CTA (final 5 seconds): One clear, verbal call to action. Specific is better than vague ("comment your answer below" beats "let me know what you think").
-- Caption: One line, max 100 characters. A short hook or summary — the video does the explaining. This is NOT a condensed version of the script. It is a teaser that makes someone watch.
-- B-roll notes: Optional. One brief note per body point suggesting visuals. Practical suggestions only.
-- Hashtags: 3-5 niche hashtags only. Specific to the content, not broad generic tags.
-
-Return exactly this structure:
-[HOOK]
-(One sentence, spoken to camera, max 15 words)
-[BODY]
-(Point 1 — one line, spoken naturally)
-(Point 2 — one line, spoken naturally)
-(Point 3 — one line, spoken naturally)
-(Point 4 — optional additional point)
-(Point 5 — optional additional point)
-[CTA]
-(One specific verbal call to action)
-[BROLL]
-(Optional brief visual suggestions per body point, e.g. "Point 1: close-up of hands typing")
-[CAPTION]
-(One line, max 100 characters — a teaser, not a summary)
-[HASHTAGS]
-(3-5 niche hashtags — check spelling of every word)`;
+- Total spoken word count (hook + body + CTA) should be 50-75 words. Count before outputting.
+- The hook must work standalone — if someone only hears the first sentence and scrolls, it should still land.
+- Every body line maps to one visual cut. The creator films or edits one shot per line.
+- VISUAL DIRECTION is mandatory. The creator needs to know what to film.
+- The PAIPS structure is not optional. Label compliance is not required but the emotional arc must be present: pain → amplify → surprise → aspiration → action.
+- Do NOT include a word count in the output. The count is for your internal verification only.`;
 
     case "instagram-story":
       return `OUTPUT FORMAT — INSTAGRAM STORY:

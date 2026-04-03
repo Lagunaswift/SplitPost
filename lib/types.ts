@@ -173,6 +173,7 @@ export interface CarouselCta {
   subtitle: string;
   heading: string;
   button: string;
+  keyword: string;  // single caps keyword for DM automation, empty string if not a comment trigger
 }
 
 export interface CarouselParsed {
@@ -192,7 +193,8 @@ export interface VisualSlide {
   buttonText?: string;
   accentWord?: string;
   slideNumber?: number;
-  slideRole?: "stakes" | "insight" | "summary";
+  keyword?: string;  // passed through from CTA for rendering
+  slideRole?: "stakes" | "rehook" | "insight" | "pivot" | "summary";
   variant?: "light" | "brand";
 }
 

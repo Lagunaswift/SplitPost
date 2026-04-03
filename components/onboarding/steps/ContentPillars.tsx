@@ -190,7 +190,7 @@ export function ContentPillars({
                 value={customHint}
                 onChange={(e) => setCustomHint(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addCustom()}
-                placeholder="Brief description of what this pillar covers"
+                placeholder="List 6-8 topic angles, e.g. sleep quality, stress load, deload timing, nutrition"
                 disabled={isAtMax}
                 className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-xs text-[var(--navy-faint)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-40"
               />
@@ -318,9 +318,12 @@ export function ContentPillars({
                     type="text"
                     value={pillar.hint}
                     onChange={(e) => updatePillar(pillar.id, "hint", e.target.value)}
-                    placeholder="Brief description of this pillar"
+                    placeholder="List 6-8 topic angles, e.g. sleep quality, stress load, deload timing, nutrition, age-related changes"
                     className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
                   />
+                  {pillar.hint && (pillar.hint.split(",").length - 1) < 4 && (
+                    <p className="text-[10px] text-amber-500 mt-1">Broader hints produce more varied output — try listing 6-8 topic angles</p>
+                  )}
                 </div>
                 <div>
                   <label className="text-[13px] font-medium text-[var(--navy-faint)] mb-1 block">

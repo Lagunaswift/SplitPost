@@ -4,7 +4,7 @@ import { User, PLAN_LIMITS } from "./types";
 
 export async function checkUsageLimit(
   userId: string
-): Promise<{ allowed: boolean; used: number; limit: number }> {
+): Promise<{ allowed: boolean; used: number; limit: number; resetsAt?: string }> {
   const db = getAdminDb();
   const userRef = db.collection("users").doc(userId);
 
@@ -27,10 +27,12 @@ export async function checkUsageLimit(
       return { allowed: true, used: 0, limit };
     }
 
+    const resetDate = new Date(periodStart.getTime() + 30 * 24 * 60 * 60 * 1000);
     return {
       allowed: data.generationsUsed < limit,
       used: data.generationsUsed,
       limit,
+      resetsAt: resetDate.toISOString(),
     };
   });
 }

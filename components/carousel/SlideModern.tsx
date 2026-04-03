@@ -25,22 +25,28 @@ function renderAccentHeading(
   baseColor: string,
   accentColor: string,
   fontSize: number,
+  lineHeight: number = 1.2,
+  align: "left" | "center" = "center",
 ): ReactNode {
   if (!accentWord || !text.includes(accentWord)) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", fontSize, fontWeight: 700, color: baseColor, lineHeight: 1.2 }}>
+      <div style={{ display: "flex", flexDirection: "column", fontSize, fontWeight: 700, color: baseColor, lineHeight }}>
         {text}
       </div>
     );
   }
-  const idx = text.lastIndexOf(accentWord);
-  const before = text.slice(0, idx);
-  const after = text.slice(idx + accentWord.length);
+  // Split into words and render each with explicit pixel spacing to prevent
+  // Satori from collapsing whitespace at span boundaries.
+  // Satori doesn't support gap with em units, so use marginRight in px.
+  const words = text.split(/\s+/);
+  const wordGap = Math.round(fontSize * 0.3);
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", fontSize, fontWeight: 700, lineHeight: 1.2 }}>
-      <span style={{ color: baseColor }}>{before}</span>
-      <span style={{ color: accentColor }}>{accentWord}</span>
-      <span style={{ color: baseColor }}>{after}</span>
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: align === "center" ? "center" : "flex-start", fontSize, fontWeight: 700, lineHeight }}>
+      {words.map((word, i) => (
+        <span key={i} style={{ color: word === accentWord ? accentColor : baseColor, marginRight: i < words.length - 1 ? wordGap : 0 }}>
+          {word}
+        </span>
+      ))}
     </div>
   );
 }
@@ -66,7 +72,7 @@ export function CoverSlide({
         width: "100%",
         height: "100%",
         backgroundColor: branding.primaryColor,
-        padding: "60px 60px",
+        padding: "100px 100px",
         fontFamily: branding.headingFont || "Inter",
         position: "relative",
       }}
@@ -75,8 +81,8 @@ export function CoverSlide({
       {branding.avatarUrl ? (
         <img
           src={branding.avatarUrl}
-          width={80}
-          height={80}
+          width={128}
+          height={128}
           style={{ borderRadius: "50%", marginBottom: 32, objectFit: "cover", border: avatarBorder }}
         />
       ) : (
@@ -84,8 +90,8 @@ export function CoverSlide({
           style={{
             display: "flex",
             flexDirection: "column",
-            width: 80,
-            height: 80,
+            width: 128,
+            height: 128,
             borderRadius: "50%",
             backgroundColor: hexToRgba("#ffffff", 0.2),
             marginBottom: 32,
@@ -123,6 +129,7 @@ export function CoverSlide({
             ? branding.accentColor
             : hexToRgba("#ffffff", 0.7),
           64,
+          1.15,
         )}
       </div>
 
@@ -147,7 +154,7 @@ export function CoverSlide({
       <div
         style={{
           position: "absolute",
-          bottom: 50,
+          bottom: 80,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -203,7 +210,7 @@ export function ContentSlide({
         width: "100%",
         height: "100%",
         backgroundColor: bgColor,
-        padding: "60px 60px",
+        padding: "100px 100px",
         fontFamily: branding.headingFont || "Inter",
         position: "relative",
       }}
@@ -215,8 +222,8 @@ export function ContentSlide({
           alignItems: "center",
           justifyContent: "center",
           position: "absolute",
-          top: 60,
-          left: 60,
+          top: 70,
+          left: 100,
           width: 56,
           height: 56,
           borderRadius: "50%",
@@ -228,52 +235,47 @@ export function ContentSlide({
         </div>
       </div>
 
-      {/* Body — large readable text, left-aligned, vertically centred */}
+      {/* Heading */}
+      {slide.heading && (
+        <div style={{ display: "flex", flexDirection: "column", marginBottom: 24, maxWidth: 830 }}>
+          {renderAccentHeading(
+            slide.heading,
+            slide.accentWord,
+            textColor,
+            accentColor,
+            48,
+            1.2,
+            "left",
+          )}
+        </div>
+      )}
+
+      {/* Body */}
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          fontSize: 46,
-          fontWeight: 700,
-          color: textColor,
-          lineHeight: 1.3,
-          maxWidth: 900,
+          fontSize: 36,
+          fontWeight: 400,
+          color: bodyColor,
+          lineHeight: 1.5,
+          maxWidth: 830,
         }}
       >
         {slide.body}
       </div>
 
-      {/* Footer */}
+      {/* Footer — name/handle only, no avatar on content slides */}
       <div
         style={{
           position: "absolute",
-          bottom: 50,
-          left: 60,
+          bottom: 80,
+          left: 100,
           display: "flex",
           alignItems: "center",
-          gap: 12,
+          gap: 8,
         }}
       >
-        {branding.avatarUrl ? (
-          <img
-            src={branding.avatarUrl}
-            width={36}
-            height={36}
-            style={{ borderRadius: "50%", objectFit: "cover", border: "2px solid rgba(255,255,255,0.2)" }}
-          />
-        ) : (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              width: 36,
-              height: 36,
-              borderRadius: "50%",
-              backgroundColor: needsDarkText ? hexToRgba(branding.darkText, 0.1) : hexToRgba("#ffffff", 0.2),
-              border: needsDarkText ? `2px solid ${hexToRgba(branding.darkText, 0.15)}` : "2px solid rgba(255,255,255,0.2)",
-            }}
-          />
-        )}
         <div style={{ display: "flex", flexDirection: "column", fontSize: 18, fontWeight: 700, color: needsDarkText ? branding.darkText : "#FFFFFF" }}>
           {branding.authorName}
         </div>
@@ -304,7 +306,7 @@ export function CtaSlide({
         width: "100%",
         height: "100%",
         backgroundColor: branding.primaryColor,
-        padding: "60px 60px",
+        padding: "100px 100px",
         fontFamily: branding.headingFont || "Inter",
         position: "relative",
       }}
@@ -313,8 +315,8 @@ export function CtaSlide({
       {branding.avatarUrl ? (
         <img
           src={branding.avatarUrl}
-          width={80}
-          height={80}
+          width={128}
+          height={128}
           style={{ borderRadius: "50%", marginBottom: 32, objectFit: "cover", border: avatarBorder }}
         />
       ) : (
@@ -322,8 +324,8 @@ export function CtaSlide({
           style={{
             display: "flex",
             flexDirection: "column",
-            width: 80,
-            height: 80,
+            width: 128,
+            height: 128,
             borderRadius: "50%",
             backgroundColor: hexToRgba("#ffffff", 0.2),
             marginBottom: 32,
@@ -368,23 +370,36 @@ export function CtaSlide({
         {slide.heading}
       </div>
 
-      {/* CTA Button */}
+      {/* CTA Button + Keyword */}
       {slide.buttonText && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: branding.accentColor || branding.primaryColor,
-            color: "#FFFFFF",
-            fontSize: 26,
-            fontWeight: 700,
-            padding: "20px 52px",
-            borderRadius: 50,
-            border: "2px solid rgba(255,255,255,0.3)",
-          }}
-        >
-          {slide.buttonText}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#FFFFFF",
+              color: branding.primaryColor,
+              fontSize: 28,
+              fontWeight: 700,
+              padding: "22px 56px",
+              borderRadius: 50,
+            }}
+          >
+            {slide.buttonText}
+          </div>
+          {slide.keyword && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                fontSize: 18,
+                color: hexToRgba("#ffffff", 0.5),
+              }}
+            >
+              DM sent instantly
+            </div>
+          )}
         </div>
       )}
 
@@ -392,7 +407,7 @@ export function CtaSlide({
       <div
         style={{
           position: "absolute",
-          bottom: 50,
+          bottom: 80,
           display: "flex",
           alignItems: "center",
           gap: 8,

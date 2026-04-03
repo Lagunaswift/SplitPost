@@ -3,6 +3,43 @@
 import { CarouselBranding } from "@/lib/types";
 import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
 
+// ── WCAG Contrast ───────────────────────────────────────────────────────
+
+function luminance(hex: string): number {
+  const rgb = hex.replace("#", "").match(/.{2}/g)!.map((c) => {
+    const v = parseInt(c, 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function contrastRatio(hex1: string, hex2: string): number {
+  const l1 = luminance(hex1);
+  const l2 = luminance(hex2);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function ContrastBadge({ fg, bg, label, tooltip }: { fg: string; bg: string; label: string; tooltip: string }) {
+  const ratio = contrastRatio(fg, bg);
+  const pass = ratio >= 4.5;
+  return (
+    <div className="flex items-center gap-1.5 mt-1 group relative cursor-help">
+      <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+        pass ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+      }`}>
+        {ratio.toFixed(1)}:1
+      </span>
+      <span className="text-[10px] text-[var(--navy-hint)]">{label}</span>
+      <div className="absolute bottom-full left-0 mb-1.5 hidden group-hover:block w-56 px-2.5 py-1.5 rounded-lg bg-[var(--navy)] text-[10px] text-white leading-relaxed shadow-lg z-10">
+        {tooltip}
+        {!pass && " Aim for 4.5:1 or higher."}
+      </div>
+    </div>
+  );
+}
+
 const FONT_OPTIONS = [
   "Inter",
   "Plus Jakarta Sans",
@@ -26,6 +63,12 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
 
   return (
     <div className="space-y-5">
+      {/* Contrast ratios */}
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <ContrastBadge fg="#FFFFFF" bg={branding.primaryColor} label="White on brand bg" tooltip="Checks if white text is readable on your primary colour. This affects cover, CTA, and dark content slides." />
+        <ContrastBadge fg={branding.darkText} bg={branding.secondaryColor} label="Text on alternate bg" tooltip="Checks if your dark text is readable on the alternate slide background. This affects the light content slides." />
+      </div>
+
       {/* Colors */}
       <div className="grid grid-cols-3 gap-4">
         <div>
@@ -137,13 +180,16 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         />
         {branding.avatarUrl && (
           <div className="mt-2 flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={branding.avatarUrl}
               alt="Avatar preview"
               className="w-12 h-12 rounded-full object-cover border border-[var(--border)]"
-              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              onLoad={(e) => { (e.target as HTMLImageElement).dataset.loaded = "true"; (e.target as HTMLImageElement).nextElementSibling?.classList.add("hidden"); }}
+              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; (e.target as HTMLImageElement).nextElementSibling?.classList.remove("hidden"); }}
+              referrerPolicy="no-referrer"
             />
-            <span className="text-xs text-[var(--navy-hint)]">Preview</span>
+            <span className="text-xs text-red-400 hidden">Image failed to load — check the URL is a direct image link</span>
           </div>
         )}
       </div>

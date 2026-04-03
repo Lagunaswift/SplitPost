@@ -1,5 +1,6 @@
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
+import { PDFDocument } from "pdf-lib";
 import { CarouselBranding, CarouselParsed, VisualSlide } from "./types";
 import { CoverSlide, ContentSlide, CtaSlide } from "@/components/carousel/SlideModern";
 import { readFile } from "fs/promises";
@@ -41,6 +42,29 @@ async function loadFonts(fontName: string) {
   return result;
 }
 
+// ── Avatar resolution ────────────────────────────────────────────────────
+
+const avatarCache = new Map<string, string>();
+
+async function resolveAvatarUrl(url: string): Promise<string> {
+  if (!url || url.startsWith("data:")) return url;
+  const cached = avatarCache.get(url);
+  if (cached) return cached;
+  try {
+    const res = await fetch(url, { redirect: "follow" });
+    if (!res.ok) return "";
+    const contentType = res.headers.get("content-type") || "";
+    // Reject non-image responses (e.g. HTML pages from gallery URLs)
+    if (!contentType.startsWith("image/")) return "";
+    const buffer = Buffer.from(await res.arrayBuffer());
+    const dataUri = `data:${contentType};base64,${buffer.toString("base64")}`;
+    avatarCache.set(url, dataUri);
+    return dataUri;
+  } catch {
+    return ""; // skip avatar if fetch fails — renders placeholder circle instead
+  }
+}
+
 // ── Accent word detection ────────────────────────────────────────────────
 
 export function getAccentWord(heading: string): string {
@@ -79,11 +103,15 @@ export function mapToVisualSlides(
   }
 
   // Content slides
-  const roleMap: Record<number, "stakes" | "insight" | "summary"> = {
+  const roleMap: Record<number, "stakes" | "rehook" | "insight" | "pivot" | "summary"> = {
     0: "stakes",
-    1: "insight",
+    1: "rehook",
     2: "insight",
-    3: "summary",
+    3: "insight",
+    4: "insight",
+    5: "pivot",
+    6: "insight",
+    7: "summary",
   };
 
   parsed.slides.forEach((slide, i) => {
@@ -94,7 +122,7 @@ export function mapToVisualSlides(
       slideNumber: i + 1,
       slideRole: roleMap[i] || "insight",
       variant: i % 2 === 0 ? "light" : "brand",
-      accentWord: getAccentWord(slide.body),
+      accentWord: getAccentWord(slide.heading || slide.body),
     });
   });
 
@@ -108,6 +136,7 @@ export function mapToVisualSlides(
     body: "",
     subtitle: ctaSubtitle,
     buttonText: ctaButton,
+    keyword: parsed.cta?.keyword || "",
     accentWord: getAccentWord(ctaHeading),
   });
 
@@ -170,13 +199,50 @@ export async function renderCarousel(
   parsed: CarouselParsed,
   branding: CarouselBranding,
 ): Promise<Buffer[]> {
-  const visualSlides = mapToVisualSlides(parsed, branding);
+  // Resolve avatar to data URI so Satori doesn't need to fetch remote URLs
+  const resolvedBranding = branding.avatarUrl
+    ? { ...branding, avatarUrl: await resolveAvatarUrl(branding.avatarUrl) }
+    : branding;
+
+  const visualSlides = mapToVisualSlides(parsed, resolvedBranding);
   const pngs: Buffer[] = [];
 
   for (const slide of visualSlides) {
-    const svg = await renderSlideToSvg(slide, branding);
+    const svg = await renderSlideToSvg(slide, resolvedBranding);
     pngs.push(renderSvgToPng(svg));
   }
 
   return pngs;
+}
+
+// ── Full pipeline: parsed → PDF buffer ──────────────────────────────────
+
+export async function renderCarouselToPdf(
+  parsed: CarouselParsed,
+  branding: CarouselBranding,
+): Promise<Buffer> {
+  const resolvedBranding = branding.avatarUrl
+    ? { ...branding, avatarUrl: await resolveAvatarUrl(branding.avatarUrl) }
+    : branding;
+
+  const visualSlides = mapToVisualSlides(parsed, resolvedBranding);
+  const { width, height } = getSlideDimensions(resolvedBranding);
+  const pdfDoc = await PDFDocument.create();
+
+  for (const slide of visualSlides) {
+    const svg = await renderSlideToSvg(slide, resolvedBranding);
+    const pngBuffer = renderSvgToPng(svg);
+    const pngImage = await pdfDoc.embedPng(pngBuffer);
+
+    const page = pdfDoc.addPage([width, height]);
+    page.drawImage(pngImage, {
+      x: 0,
+      y: 0,
+      width,
+      height,
+    });
+  }
+
+  const pdfBytes = await pdfDoc.save();
+  return Buffer.from(pdfBytes);
 }

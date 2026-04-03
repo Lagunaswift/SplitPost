@@ -94,13 +94,19 @@ export async function getWorkspaces(userId: string): Promise<Workspace[]> {
 export async function getProjects(userId: string): Promise<Project[]> {
   const q = query(collection(db(),"projects"), where("userId", "==", userId), orderBy("createdAt", "desc"));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => d.data() as Project).filter((p) => !p.trashedAt);
+  return snap.docs.map((d) => {
+    const data = d.data() as Project;
+    return { ...data, platforms: data.platforms ?? [], pillars: data.pillars ?? [] };
+  }).filter((p) => !p.trashedAt);
 }
 
 export async function getTrashedProjects(userId: string): Promise<Project[]> {
   const q = query(collection(db(),"projects"), where("userId", "==", userId), orderBy("createdAt", "desc"));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => d.data() as Project).filter((p) => !!p.trashedAt);
+  return snap.docs.map((d) => {
+    const data = d.data() as Project;
+    return { ...data, platforms: data.platforms ?? [], pillars: data.pillars ?? [] };
+  }).filter((p) => !!p.trashedAt);
 }
 
 export async function trashProject(projectId: string): Promise<void> {
@@ -127,7 +133,9 @@ export async function purgeExpiredTrashedProjects(userId: string): Promise<numbe
 
 export async function getProject(projectId: string): Promise<Project | null> {
   const snap = await getDoc(doc(db(),"projects", projectId));
-  return snap.exists() ? (snap.data() as Project) : null;
+  if (!snap.exists()) return null;
+  const data = snap.data() as Project;
+  return { ...data, platforms: data.platforms ?? [], pillars: data.pillars ?? [] };
 }
 
 export async function validateProjectLimits(userId: string): Promise<string | null> {
@@ -195,7 +203,7 @@ export async function getRecentGenerations(userId: string, maxResults: number = 
       projectId: data.projectId,
       pillarId: data.pillarId,
       pillarLabel: data.pillarLabel,
-      platforms: data.platforms,
+      platforms: data.platforms ?? [],
       createdAt: data.createdAt,
       starred: data.starred,
     };

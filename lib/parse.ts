@@ -5,7 +5,7 @@ import { Slide, CarouselParsed, CarouselCover, CarouselCta, VoiceViolation } fro
 // Strip everything before the first recognised structural marker.
 
 // Markers that parsers expect at the start of structured output.
-const STRUCTURAL_MARKERS = /\[(?:COVER|SLIDE\s*\d+|CTA|CAPTION|HASHTAGS|TWEET\s*\d+|POST\s*\d+|HOOK|BODY|BROLL|B-ROLL|FRAME\s*\d+|TITLE)\]/i;
+const STRUCTURAL_MARKERS = /\[(?:COVER|SLIDE\s*\d+|CTA|CAPTION|HASHTAGS|TWEET\s*\d+|POST\s*\d+|HOOK|BODY|BROLL|B-ROLL|VISUAL DIRECTION|FRAME\s*\d+|TITLE)\]/i;
 
 // Lines that read like validator commentary — used to strip inline reasoning from plain-text outputs.
 // These match complete lines, not partial content. Each is tested per-line with the `i` flag.
@@ -139,8 +139,9 @@ export function parseCarouselSlides(content: string): CarouselParsed {
     const subtitle = block.match(/^(?:\*\*)?(?:Subtitle|Sub)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
     const heading = block.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
     const button = block.match(/^(?:\*\*)?(?:Button|CTA Button)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    const keyword = block.match(/^(?:\*\*)?Keyword(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
     if (subtitle || heading || button) {
-      cta = { subtitle, heading, button };
+      cta = { subtitle, heading, button, keyword };
     }
     content = content.slice(0, ctaMatch.index).trim();
   }
@@ -163,16 +164,22 @@ export function parseCarouselSlides(content: string): CarouselParsed {
   }
 
   // Extract slides — handle [SLIDE N], **SLIDE N**, Slide N:
-  const slideRegex = /(?:\[SLIDE\s*(\d+)\]|\*\*SLIDE\s*(\d+)\*\*|^SLIDE\s*(\d+):)\s*\n([\s\S]*?)(?=(?:\[SLIDE|\*\*SLIDE|^SLIDE\s*\d+:)|\[CTA\]|\*\*CTA\*\*|CTA:|\[CAPTION\]|\*\*CAPTION\*\*|CAPTION:|\[HASHTAGS\]|\*\*HASHTAGS\*\*|HASHTAGS:|$)/gim;
+  const slideRegex = /(?:\[SLIDE\s*(\d+)\]|\*\*SLIDE\s*(\d+)\*\*|^SLIDE\s*(\d+):)\s*\n([\s\S]*?)(?=(?:\[SLIDE|\*\*SLIDE|^SLIDE\s*\d+:)|\[CTA\]|\*\*CTA\*\*|CTA:|\[CAPTION\]|\*\*CAPTION\*\*|CAPTION:|\[HASHTAGS\]|\*\*HASHTAGS\*\*|HASHTAGS:|(?![\s\S]))/gim;
   let match;
   while ((match = slideRegex.exec(content)) !== null) {
-    const slideNum = match[1] || match[2] || match[3];
-    const body = match[4].trim();
+    const bodyText = match[4].trim();
     // Remove parenthetical instructions like "(Hook slide — ...)"
-    const cleaned = body.replace(/^\([^)]*\)\s*/, "").trim() || body;
+    const cleaned = bodyText.replace(/^\([^)]*\)\s*/, "").trim() || bodyText;
+
+    // Parse Heading: and Body: prefixes from new-format slides
+    const slideHeading = cleaned.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    const slideBody = cleaned.match(/^(?:\*\*)?Body(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+
+    // Backwards compat: if no Heading:/Body: prefixes found (old-format generation),
+    // fall back to using the full block as body with empty heading
     slides.push({
-      heading: `Slide ${slideNum}`,
-      body: cleaned,
+      heading: slideHeading || "",
+      body: slideBody || cleaned,
     });
   }
 
@@ -245,11 +252,12 @@ export function parseReelScript(
 
   const sectionMap: Record<string, { type: import("./types").ReelSection["type"]; label: string }> = {
     HOOK: { type: "hook", label: "Hook (0–3s)" },
-    BODY: { type: "body", label: "Body (3–45s)" },
+    BODY: { type: "body", label: "Body (15–25s)" },
     CTA: { type: "cta", label: "CTA" },
     BROLL: { type: "broll", label: "B-Roll Notes" },
     "B-ROLL": { type: "broll", label: "B-Roll Notes" },
     "B-ROLL NOTES": { type: "broll", label: "B-Roll Notes" },
+    "VISUAL DIRECTION": { type: "broll", label: "Visual Direction" },
     CAPTION: { type: "caption", label: "Caption" },
     HASHTAGS: { type: "hashtags", label: "Hashtags" },
   };
@@ -257,7 +265,7 @@ export function parseReelScript(
   // Primary: match [HOOK], [BODY], etc. — also **HOOK**, **BODY**, HOOK:, BODY:
   const sectionKeys = Object.keys(sectionMap).join("|");
   const blockRegex = new RegExp(
-    `(?:\\[(${sectionKeys})\\]|\\*\\*(${sectionKeys})\\*\\*|^(${sectionKeys}):)\\s*\\n([\\s\\S]*?)(?=(?:\\[(?:${sectionKeys})\\]|\\*\\*(?:${sectionKeys})\\*\\*|^(?:${sectionKeys}):)|$)`,
+    `(?:\\[(${sectionKeys})\\]|\\*\\*(${sectionKeys})\\*\\*|^(${sectionKeys}):)\\s*\\n([\\s\\S]*?)(?=(?:\\[(?:${sectionKeys})\\]|\\*\\*(?:${sectionKeys})\\*\\*|^(?:${sectionKeys}):)|(?![\\s\\S]))`,
     "gim"
   );
   let match;

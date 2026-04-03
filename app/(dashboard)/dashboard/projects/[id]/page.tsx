@@ -816,6 +816,7 @@ function CarouselMiniPreview({
   type,
   branding,
   cover,
+  slideHeading,
   slideBody,
   slideIndex,
   cta,
@@ -823,6 +824,7 @@ function CarouselMiniPreview({
   type: "cover" | "content" | "cta";
   branding: { primaryColor: string; secondaryColor: string; lightBg: string; darkText: string; authorName: string; authorHandle: string; slideRatio?: string };
   cover?: { subtitle: string; heading: string; description: string };
+  slideHeading?: string;
   slideBody?: string;
   slideIndex?: number;
   cta?: { subtitle: string; heading: string; buttonText: string };
@@ -864,7 +866,7 @@ function CarouselMiniPreview({
         </div>
       )}
 
-      {type === "content" && slideBody !== undefined && (
+      {type === "content" && (slideBody !== undefined || slideHeading !== undefined) && (
         <div className="flex flex-col justify-center h-full">
           {slideIndex !== undefined && (
             <div
@@ -879,7 +881,12 @@ function CarouselMiniPreview({
               {slideIndex + 1}
             </div>
           )}
-          <div style={{ fontSize: 7, fontWeight: 700, color: textColor, lineHeight: 1.3 }}>
+          {slideHeading && (
+            <div style={{ fontSize: 7, fontWeight: 700, color: textColor, lineHeight: 1.3, marginBottom: 2 }}>
+              {slideHeading}
+            </div>
+          )}
+          <div style={{ fontSize: 6, fontWeight: slideHeading ? 400 : 700, color: slideHeading ? mutedColor : textColor, lineHeight: 1.3 }}>
             {slideBody || "Slide text"}
           </div>
           <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
@@ -918,8 +925,57 @@ function CarouselMiniPreview({
 
 interface EditableCarousel {
   cover: { subtitle: string; heading: string; description: string };
-  slides: { body: string }[];
-  cta: { heading: string; subtitle: string; buttonText: string };
+  slides: { heading: string; body: string }[];
+  cta: { heading: string; subtitle: string; buttonText: string; keyword: string };
+}
+
+function generateAltTexts(carousel: EditableCarousel): string[] {
+  const alts: string[] = [];
+  // Cover
+  const coverParts = [carousel.cover.subtitle, carousel.cover.heading, carousel.cover.description].filter(Boolean);
+  alts.push(coverParts.length > 0 ? `Carousel cover slide: ${coverParts.join(" — ")}` : "Carousel cover slide");
+  // Content slides
+  carousel.slides.forEach((slide, i) => {
+    const parts = [slide.heading, slide.body].filter(Boolean);
+    alts.push(parts.length > 0 ? `Slide ${i + 1}: ${parts.join(". ")}` : `Slide ${i + 1}`);
+  });
+  // CTA
+  const ctaParts = [carousel.cta.heading, carousel.cta.buttonText].filter(Boolean);
+  alts.push(ctaParts.length > 0 ? `Call to action: ${ctaParts.join(" — ")}` : "Call to action slide");
+  return alts;
+}
+
+function AltTextBlock({ editableCarousel }: { editableCarousel: EditableCarousel }) {
+  const [copied, setCopied] = useState(false);
+  const alts = generateAltTexts(editableCarousel);
+  const fullText = alts.map((a, i) => `Image ${i + 1}: ${a}`).join("\n");
+
+  return (
+    <div className="mt-4 rounded-xl bg-[var(--white-deep)] p-3">
+      <div className="flex items-center justify-between mb-2">
+        <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">
+          Alt Text (Accessibility)
+        </p>
+        <button
+          onClick={() => { navigator.clipboard.writeText(fullText); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+          className={`rounded-3xl border px-2.5 py-0.5 text-[10px] font-medium transition-colors ${
+            copied
+              ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+              : "border-[var(--border)] text-[var(--navy-faint)] hover:text-[var(--navy)]"
+          }`}
+        >
+          {copied ? "Copied" : "Copy All"}
+        </button>
+      </div>
+      <div className="space-y-1">
+        {alts.map((alt, i) => (
+          <p key={i} className="text-[11px] text-[var(--navy-faint)] leading-relaxed">
+            <span className="font-medium text-[var(--navy-hint)]">{i + 1}.</span> {alt}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function ResultCard({ result, project, getIdToken }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null> }) {
@@ -937,11 +993,12 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
         heading: result.cover?.heading ?? "",
         description: result.cover?.description ?? "",
       },
-      slides: result.slides.map((s) => ({ body: s.body })),
+      slides: result.slides.map((s) => ({ heading: s.heading ?? "", body: s.body })),
       cta: {
         heading: result.cta?.heading ?? "",
         subtitle: result.cta?.subtitle ?? "",
         buttonText: result.cta?.button ?? "",
+        keyword: result.cta?.keyword ?? "",
       },
     };
   });
@@ -986,9 +1043,9 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
           cover: editableCarousel.cover.heading
             ? { subtitle: editableCarousel.cover.subtitle, heading: editableCarousel.cover.heading, description: editableCarousel.cover.description }
             : null,
-          slides: editableCarousel.slides.map((s, i) => ({ heading: `Slide ${i + 1}`, body: s.body })),
+          slides: editableCarousel.slides.map((s) => ({ heading: s.heading, body: s.body })),
           cta: editableCarousel.cta.heading
-            ? { subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, button: editableCarousel.cta.buttonText }
+            ? { subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, button: editableCarousel.cta.buttonText, keyword: editableCarousel.cta.keyword }
             : null,
         }),
       });
@@ -1000,6 +1057,46 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
       setCarouselImages(data.images);
     } catch (err) {
       setRenderError(err instanceof Error ? err.message : "Render failed");
+    } finally {
+      setRenderingCarousel(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!project.carouselBranding || !editableCarousel) return;
+    setRenderingCarousel(true);
+    setRenderError(null);
+    try {
+      const token = await getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const res = await fetch("/api/carousel/render", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          cover: editableCarousel.cover.heading
+            ? { subtitle: editableCarousel.cover.subtitle, heading: editableCarousel.cover.heading, description: editableCarousel.cover.description }
+            : null,
+          slides: editableCarousel.slides.map((s) => ({ heading: s.heading, body: s.body })),
+          cta: editableCarousel.cta.heading
+            ? { subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, button: editableCarousel.cta.buttonText, keyword: editableCarousel.cta.keyword }
+            : null,
+          format: "pdf",
+        }),
+      });
+      if (!res.ok) throw new Error("PDF render failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "carousel.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setRenderError(err instanceof Error ? err.message : "PDF render failed");
     } finally {
       setRenderingCarousel(false);
     }
@@ -1115,23 +1212,37 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
           {editableCarousel.slides.map((slide, i) => (
             <div key={i} className="flex gap-3 items-start">
             {project.carouselBranding && (
-              <CarouselMiniPreview type="content" branding={project.carouselBranding} slideBody={slide.body} slideIndex={i} />
+              <CarouselMiniPreview type="content" branding={project.carouselBranding} slideHeading={slide.heading} slideBody={slide.body} slideIndex={i} />
             )}
-            <div className="flex-1 rounded-xl bg-[var(--white-deep)] p-3">
+            <div className="flex-1 rounded-xl bg-[var(--white-deep)] p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-[var(--navy-hint)]">Slide {i + 1}</label>
-                <WordBadge text={slide.body} max={25} />
+                <div className="flex items-center gap-2">
+                  <WordBadge text={slide.heading} max={5} />
+                  <WordBadge text={slide.body} max={25} />
+                </div>
               </div>
+              <input
+                value={slide.heading}
+                onChange={(e) => setEditableCarousel((prev) => {
+                  if (!prev) return prev;
+                  const slides = [...prev.slides];
+                  slides[i] = { ...slides[i], heading: e.target.value };
+                  return { ...prev, slides };
+                })}
+                placeholder="Slide heading (2-5 words)"
+                className="w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-sm font-semibold text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+              />
               <textarea
                 value={slide.body}
                 onChange={(e) => setEditableCarousel((prev) => {
                   if (!prev) return prev;
                   const slides = [...prev.slides];
-                  slides[i] = { body: e.target.value };
+                  slides[i] = { ...slides[i], body: e.target.value };
                   return { ...prev, slides };
                 })}
                 rows={2}
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
               />
             </div>
             </div>
@@ -1177,6 +1288,15 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
                 className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--navy)] focus:border-amber-500 focus:outline-none"
               />
             </div>
+            <div>
+              <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Keyword</label>
+              <input
+                value={editableCarousel.cta.keyword}
+                onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, keyword: e.target.value } } : prev)}
+                placeholder="STRENGTH"
+                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-xs text-[var(--navy)] font-mono uppercase focus:border-[var(--rose)] focus:outline-none"
+              />
+            </div>
           </div>
           </div>
 
@@ -1190,13 +1310,20 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
 
           {/* Render / Re-render button */}
           {canRenderCarousel && (
-            <div className="mt-3">
+            <div className="mt-3 flex items-center gap-3">
               <button
                 onClick={handleRenderCarousel}
                 disabled={renderingCarousel}
                 className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
               >
                 {renderingCarousel ? "Rendering..." : carouselImages ? "Re-render Images" : "Generate Carousel Images"}
+              </button>
+              <button
+                onClick={handleDownloadPdf}
+                disabled={renderingCarousel}
+                className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-50 transition-colors"
+              >
+                Download PDF (LinkedIn)
               </button>
               {renderError && (
                 <p className="mt-2 text-xs text-[var(--rose-deep)]">{renderError}</p>
@@ -1208,6 +1335,9 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
           {carouselImages && (
             <CarouselPreview images={carouselImages} />
           )}
+
+          {/* Accessibility alt text */}
+          <AltTextBlock editableCarousel={editableCarousel} />
         </div>
       )}
 
@@ -1235,46 +1365,68 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
       )}
 
       {/* ── INSTAGRAM REEL SCRIPT ── */}
-      {result.reelSections && result.reelSections.length > 0 && (
-        <div className="mt-3 space-y-2">
-          {result.reelSections.map((section, i) => (
-            <div key={i} className={`rounded-xl p-3 ${
-              section.type === "hook"
-                ? "bg-[var(--rose-light)] ring-1 ring-[var(--rose)]"
-                : section.type === "cta"
-                ? "bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800"
-                : section.type === "broll"
-                ? "bg-[var(--white-deep)] border border-dashed border-[var(--border)]"
-                : "bg-[var(--white-deep)]"
-            }`}>
-              <p className={`text-xs font-semibold mb-1 ${
-                section.type === "hook"
-                  ? "text-[var(--rose-deep)]"
-                  : section.type === "cta"
-                  ? "text-amber-600 dark:text-amber-400"
-                  : section.type === "broll"
-                  ? "text-[var(--navy-hint)] italic"
-                  : "text-[var(--navy-hint)]"
-              }`}>
-                {section.label}
-              </p>
-              <p className={`text-sm whitespace-pre-wrap ${
-                section.type === "broll"
-                  ? "text-[var(--navy-hint)] italic text-xs"
-                  : "text-[var(--navy)]"
-              }`}>
-                {section.content}
-              </p>
-            </div>
-          ))}
-          {result.caption && (
-            <div className="rounded-xl bg-[var(--white-deep)] p-3">
-              <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">Caption</p>
-              <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
-            </div>
-          )}
-        </div>
-      )}
+      {result.reelSections && result.reelSections.length > 0 && (() => {
+        const hookSection = result.reelSections.find((s) => s.type === "hook");
+        const bodySection = result.reelSections.find((s) => s.type === "body");
+        const brollSection = result.reelSections.find((s) => s.type === "broll");
+        const ctaSection = result.reelSections.find((s) => s.type === "cta");
+        const bodyLines = bodySection?.content.split("\n").filter((l) => l.trim()) ?? [];
+        const brollLines = brollSection?.content.split("\n").filter((l) => l.trim()) ?? [];
+
+        return (
+          <div className="mt-3 space-y-2">
+            {/* Hook */}
+            {hookSection && (
+              <div className="rounded-xl p-3 bg-[var(--rose-light)] ring-1 ring-[var(--rose)]">
+                <p className="text-xs font-semibold mb-1 text-[var(--rose-deep)]">{hookSection.label}</p>
+                <p className="text-sm whitespace-pre-wrap text-[var(--navy)]">{hookSection.content}</p>
+              </div>
+            )}
+
+            {/* Body + Visual Direction paired */}
+            {bodyLines.length > 0 && (
+              <div className="rounded-xl bg-[var(--white-deep)] p-3">
+                <p className="text-xs font-semibold text-[var(--navy-hint)] mb-2">
+                  {bodySection?.label ?? "Body"}
+                </p>
+                <div className="space-y-3">
+                  {bodyLines.map((line, j) => (
+                    <div key={j}>
+                      <p className="text-sm text-[var(--navy)]">{line.replace(/^Line\s*\d+:\s*/i, "")}</p>
+                      {brollLines[j] && (
+                        <p className="mt-0.5 text-xs text-[var(--navy-hint)] italic">
+                          → {brollLines[j].replace(/^Line\s*\d+:\s*/i, "")}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* CTA */}
+            {ctaSection && (
+              <div className="rounded-xl p-3 bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800">
+                <p className="text-xs font-semibold mb-1 text-amber-600 dark:text-amber-400">{ctaSection.label}</p>
+                <p className="text-sm whitespace-pre-wrap text-[var(--navy)]">{ctaSection.content}</p>
+              </div>
+            )}
+
+            {/* Caption */}
+            {result.caption && (
+              <div className="rounded-xl bg-[var(--white-deep)] p-3">
+                <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">Caption</p>
+                <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
+              </div>
+            )}
+
+            {/* Hashtags */}
+            {result.hashtags && (
+              <div className="text-xs text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ── INSTAGRAM STORY ── */}
       {result.storyFrames && result.storyFrames.length > 0 && (

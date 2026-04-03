@@ -345,20 +345,63 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
       )}
 
       {/* Reel */}
-      {result.reelSections && result.reelSections.length > 0 && (
-        <div className="mt-3 space-y-2">
-          {result.reelSections.map((section, i) => (
-            <div key={i} className={`rounded-xl p-3 ${
-              section.type === "hook" ? "bg-[var(--rose-light)] ring-1 ring-[var(--rose)]"
-                : section.type === "cta" ? "bg-amber-50 ring-1 ring-amber-200"
-                : "bg-[var(--white-deep)]"
-            }`}>
-              <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">{section.label}</p>
-              <p className="text-sm text-[var(--navy)] whitespace-pre-wrap">{section.content}</p>
-            </div>
-          ))}
-        </div>
-      )}
+      {result.reelSections && result.reelSections.length > 0 && (() => {
+        const hookSection = result.reelSections.find((s) => s.type === "hook");
+        const bodySection = result.reelSections.find((s) => s.type === "body");
+        const brollSection = result.reelSections.find((s) => s.type === "broll");
+        const ctaSection = result.reelSections.find((s) => s.type === "cta");
+        const bodyLines = bodySection?.content.split("\n").filter((l) => l.trim()) ?? [];
+        const brollLines = brollSection?.content.split("\n").filter((l) => l.trim()) ?? [];
+
+        return (
+          <div className="mt-3 space-y-2">
+            {hookSection && (
+              <div className="rounded-xl p-3 bg-[var(--rose-light)] ring-1 ring-[var(--rose)]">
+                <p className="text-xs font-semibold text-[var(--rose-deep)] mb-1">{hookSection.label}</p>
+                <p className="text-sm text-[var(--navy)] whitespace-pre-wrap">{hookSection.content}</p>
+              </div>
+            )}
+
+            {bodyLines.length > 0 && (
+              <div className="rounded-xl bg-[var(--white-deep)] p-3">
+                <p className="text-xs font-semibold text-[var(--navy-hint)] mb-2">
+                  {bodySection?.label ?? "Body"}
+                </p>
+                <div className="space-y-3">
+                  {bodyLines.map((line, j) => (
+                    <div key={j}>
+                      <p className="text-sm text-[var(--navy)]">{line.replace(/^Line\s*\d+:\s*/i, "")}</p>
+                      {brollLines[j] && (
+                        <p className="mt-0.5 text-xs text-[var(--navy-hint)] italic">
+                          → {brollLines[j].replace(/^Line\s*\d+:\s*/i, "")}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {ctaSection && (
+              <div className="rounded-xl p-3 bg-amber-50 ring-1 ring-amber-200">
+                <p className="text-xs font-semibold text-amber-600 mb-1">{ctaSection.label}</p>
+                <p className="text-sm text-[var(--navy)] whitespace-pre-wrap">{ctaSection.content}</p>
+              </div>
+            )}
+
+            {result.caption && (
+              <div className="rounded-xl bg-[var(--white-deep)] p-3">
+                <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">Caption</p>
+                <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
+              </div>
+            )}
+
+            {result.hashtags && (
+              <div className="text-xs text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Story */}
       {result.storyFrames && result.storyFrames.length > 0 && (

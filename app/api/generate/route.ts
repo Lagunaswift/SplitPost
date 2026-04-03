@@ -115,7 +115,10 @@ export async function POST(request: NextRequest) {
   // 7. Check generation quota (atomic via Firestore transaction)
   const usage = await checkUsageLimit(userId);
   if (!usage.allowed) {
-    return apiError({ error: `Generation limit reached (${usage.used}/${usage.limit}). Upgrade your plan for more.`, code: "RATE_LIMIT.QUOTA", status: 429 });
+    const resetLabel = usage.resetsAt
+      ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+      : "";
+    return apiError({ error: `Generation limit reached (${usage.used}/${usage.limit}).${resetLabel ? ` Resets ${resetLabel}.` : ""} Upgrade your plan for more.`, code: "RATE_LIMIT.QUOTA", status: 429 });
   }
 
   // 8. Load and authorise project (server-side ownership check)
@@ -368,8 +371,11 @@ export async function POST(request: NextRequest) {
     const hasAnyContent = results.some((r) => !r.error);
 
     // Generate a single Leonardo image prompt (Pro+ only)
+    // Skip for video/script-only generations where image prompts aren't useful
+    const VIDEO_ONLY_PLATFORMS = new Set(["instagram-reel", "instagram-story", "tiktok"]);
+    const allVideoOnly = allPlatformIds.every((pid) => VIDEO_ONLY_PLATFORMS.has(pid));
     let leonardoPrompt: string | undefined;
-    if (planLimits.leonardoPrompt && hasAnyContent) {
+    if (planLimits.leonardoPrompt && hasAnyContent && !allVideoOnly) {
       try {
         const leoPrompt = assembleLeonardoPrompt(project, pillar);
         const leoResponse = await anthropic.messages.create({

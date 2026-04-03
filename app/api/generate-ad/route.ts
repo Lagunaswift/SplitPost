@@ -123,8 +123,11 @@ export async function POST(request: NextRequest) {
   const usage = await checkUsageLimit(userId);
   const cost = (adPlatformIds as string[]).length;
   if (usage.used + cost > usage.limit) {
+    const resetLabel = usage.resetsAt
+      ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+      : "";
     return apiError({
-      error: `Not enough generations remaining. Need ${cost}, have ${usage.limit - usage.used}.`,
+      error: `Not enough generations remaining. Need ${cost}, have ${usage.limit - usage.used}.${resetLabel ? ` Resets ${resetLabel}.` : ""}`,
       code: "RATE_LIMIT.QUOTA",
       status: 429,
     });
