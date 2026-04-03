@@ -20,8 +20,8 @@ interface AuthState {
   loading: boolean;
   getIdToken: () => Promise<string | null>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string, agreedTermsAt?: string) => Promise<void>;
-  signInWithGoogle: (agreedTermsAt?: string) => Promise<void>;
+  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string) => Promise<void>;
+  signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -69,12 +69,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(getAuthInstance(), email, password);
   };
 
-  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string) => {
+  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string) => {
     const cred = await createUserWithEmailAndPassword(getAuthInstance(), email, password);
-    await createUser(cred.user.uid, { email, name, agreedTermsAt });
+    await createUser(cred.user.uid, { email, name, agreedTermsAt, acquisitionSource });
   };
 
-  const signInWithGoogle = async (agreedTermsAt?: string) => {
+  const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string) => {
     const provider = new GoogleAuthProvider();
     const cred = await signInWithPopup(getAuthInstance(), provider);
 
@@ -93,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: cred.user.email ?? "",
         name: cred.user.displayName ?? "",
         agreedTermsAt,
+        acquisitionSource,
       });
     } else if (agreedTermsAt) {
       await updateUser(cred.user.uid, { agreedTermsAt });

@@ -18,6 +18,7 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const googleNeedsSignup = searchParams.get("reason") === "google-needs-signup";
+  const acquisitionSource = searchParams.get("utm_source") || "direct";
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -49,7 +50,7 @@ export default function SignupPage() {
         setLoading(false);
         return;
       }
-      await signUp(email, password, name, new Date().toISOString());
+      await signUp(email, password, name, new Date().toISOString(), acquisitionSource);
       router.push("/dashboard/projects/new");
     } catch {
       setError("Could not create account. Email may already be in use.");
@@ -75,7 +76,7 @@ export default function SignupPage() {
         setError("reCAPTCHA verification failed. Please try again.");
         return;
       }
-      await signInWithGoogle(new Date().toISOString());
+      await signInWithGoogle(new Date().toISOString(), acquisitionSource);
       router.push("/dashboard/projects/new");
     } catch {
       setError("Google sign-in failed.");
