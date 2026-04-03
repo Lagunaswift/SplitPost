@@ -122,28 +122,30 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">Projects</h1>
           <p className="mt-1 text-sm text-[var(--navy-faint)]">
             {user.generationsUsed}/{limit.generations} generations used this period
           </p>
         </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => setShowTrash(!showTrash)}
-            className={`flex items-center gap-2 rounded-3xl border px-4 py-2 text-sm transition-colors ${
-              showTrash
-                ? "border-[var(--rose)] bg-[var(--rose-light)] text-[var(--rose-deep)]"
-                : "border-[var(--border)] text-[var(--navy-hint)] hover:bg-[var(--white-deep)]"
-            }`}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-            </svg>
-            Trash{trashedProjects.length > 0 ? ` (${trashedProjects.length})` : ""}
-          </button>
+        <div className="flex flex-wrap gap-2 sm:gap-3">
+          {trashedProjects.length > 0 && (
+            <button
+              onClick={() => setShowTrash(!showTrash)}
+              className={`flex items-center gap-2 rounded-3xl border px-4 py-2 text-sm transition-colors ${
+                showTrash
+                  ? "border-[var(--rose)] bg-[var(--rose-light)] text-[var(--rose-deep)]"
+                  : "border-[var(--border)] text-[var(--navy-hint)] hover:bg-[var(--white-deep)]"
+              }`}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              Trash ({trashedProjects.length})
+            </button>
+          )}
           {user.plan === "free" && (
             <button
               onClick={() => handleUpgrade("pro")}
@@ -254,18 +256,18 @@ export default function DashboardPage() {
           {projects.map((project) => (
             <div
               key={project.id}
-              className="group relative rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] transition hover:shadow-md hover:-translate-y-0.5"
+              className="group relative rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] overflow-hidden transition hover:shadow-md hover:-translate-y-0.5"
             >
               <Link
                 href={`/dashboard/projects/${project.id}`}
-                className="block p-6"
+                className="block p-5 sm:p-6"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 pr-8">
                   <div
-                    className="h-4 w-4 rounded-full"
+                    className="h-4 w-4 shrink-0 rounded-full"
                     style={{ backgroundColor: project.color || "var(--rose)" }}
                   />
-                  <h2 className="text-lg font-medium text-[var(--navy)] group-hover:text-[var(--rose)] transition-colors">
+                  <h2 className="text-lg font-medium text-[var(--navy)] group-hover:text-[var(--rose)] transition-colors truncate">
                     {project.name}
                   </h2>
                 </div>
