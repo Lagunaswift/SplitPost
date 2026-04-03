@@ -36,7 +36,7 @@ export const rateLimiters = {
 
   demo: new Ratelimit({
     redis: lazyRedis(),
-    limiter: Ratelimit.slidingWindow(3, "86400 s"),
+    limiter: Ratelimit.slidingWindow(2, "86400 s"),
     prefix: "ratelimit:demo",
     analytics: false,
   }),
