@@ -10,6 +10,7 @@ export interface User {
   createdAt: string;
   agreedTermsAt?: string; // ISO date — when user accepted Terms & Privacy
   defaultWorkspaceId?: string; // auto-created on signup
+  acquisitionSource?: string; // utm_source value at signup, defaults to "direct"
 }
 
 // ── WORKSPACES ──────────────────────────────────────────────────────────
