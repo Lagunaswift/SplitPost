@@ -15,8 +15,6 @@ import { logError } from "@/lib/logger";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
 
-export const maxDuration = 120;
-
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" } });
 
 const MAX_MASTER_CONTENT_DEFAULT = 10_000;
