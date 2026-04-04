@@ -169,10 +169,7 @@ export function CoverSlide({
             {branding.authorHandle}
           </div>
         </div>
-        {/* Swipe indicator */}
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 18, color: hexToRgba("#ffffff", 0.5) }}>
-          Swipe →
-        </div>
+
       </div>
     </div>
   );
