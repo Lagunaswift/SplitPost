@@ -3,8 +3,33 @@
 import { useAuth } from "@/lib/auth-context";
 import { useEffect, useState, useCallback } from "react";
 import { getProjects, getTrashedProjects, getRecentGenerations, createProject, type GenerationMeta } from "@/lib/db";
-import { Project, PLAN_LIMITS, PLATFORMS } from "@/lib/types";
+import { Project, PLAN_LIMITS, PLATFORMS, User } from "@/lib/types";
 import { ApiError, parseApiResponse } from "@/lib/api-error-client";
+import { isTrialActive, isTrialExpired, getEffectivePlanLimits } from "@/lib/plan-resolver";
+
+function getEffectiveUsage(user: User): { used: number; limit: number; bonusGens: number } {
+  const baseLimits = PLAN_LIMITS[user.plan];
+  let bonusGens = 0;
+
+  if (user.bonusGenerations && user.bonusGenerations > 0) {
+    const bonusExpired = user.bonusExpiry && new Date(user.bonusExpiry) < new Date();
+    if (!bonusExpired) bonusGens = user.bonusGenerations;
+  }
+
+  if (isTrialActive(user)) {
+    return {
+      used: user.trial!.generationsUsed,
+      limit: user.trial!.generationsCap,
+      bonusGens: 0,
+    };
+  }
+
+  return {
+    used: user.generationsUsed,
+    limit: baseLimits.generations + bonusGens,
+    bonusGens,
+  };
+}
 import Link from "next/link";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -77,8 +102,9 @@ export default function DashboardPage() {
 
   if (!user) return null;
 
-  const limit = PLAN_LIMITS[user.plan];
-  const canCreateProject = projects.length < limit.projects;
+  const { limits: effectiveLimits } = getEffectivePlanLimits(user);
+  const canCreateProject = projects.length < effectiveLimits.projects;
+  const { used: effectiveUsed, limit: effectiveLimit, bonusGens } = getEffectiveUsage(user);
 
   const handleDuplicate = async (project: Project) => {
     if (!user) return;
@@ -97,6 +123,28 @@ export default function DashboardPage() {
       if (!error) await loadProjects();
     } finally {
       setDuplicating(null);
+    }
+  };
+
+  const handleTrialActivate = async () => {
+    const token = await getIdToken();
+    if (!token) return;
+
+    setActionError(null);
+    try {
+      const res = await fetch("/api/trial/activate", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const [, err] = await parseApiResponse<{ ok: boolean; expiresAt: string }>(res);
+      if (err) {
+        setActionError(err);
+      } else {
+        // Reload page to pick up trial state
+        window.location.reload();
+      }
+    } catch {
+      setActionError({ error: "Failed to activate trial.", code: "TRIAL.FAILED" });
     }
   };
 
@@ -126,7 +174,9 @@ export default function DashboardPage() {
         <div>
           <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">Projects</h1>
           <p className="mt-1 text-sm text-[var(--navy-faint)]">
-            {user.generationsUsed}/{limit.generations} generations used this period
+            {effectiveUsed}/{effectiveLimit} generations used this period
+            {isTrialActive(user) && <span className="ml-1 text-[var(--sage-deep)]">(Pro trial)</span>}
+            {bonusGens > 0 && <span className="ml-1 text-[var(--sage-deep)]">(+{bonusGens} bonus)</span>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3">
@@ -146,7 +196,25 @@ export default function DashboardPage() {
               Trash ({trashedProjects.length})
             </button>
           )}
-          {user.plan === "free" && (
+          {user.plan === "free" && !isTrialActive(user) && (
+            <>
+              {!user.trial && (
+                <button
+                  onClick={handleTrialActivate}
+                  className="rounded-3xl border border-[var(--sage)] bg-[var(--sage-light)] px-5 py-2 text-sm font-medium text-[var(--sage-deep)] hover:shadow-md transition-shadow"
+                >
+                  Try Pro Free
+                </button>
+              )}
+              <button
+                onClick={() => handleUpgrade("pro")}
+                className="rounded-3xl bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--white)] hover:opacity-90 transition-opacity"
+              >
+                Upgrade to Pro
+              </button>
+            </>
+          )}
+          {isTrialActive(user) && (
             <button
               onClick={() => handleUpgrade("pro")}
               className="rounded-3xl bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--white)] hover:opacity-90 transition-opacity"
@@ -163,7 +231,7 @@ export default function DashboardPage() {
             </Link>
           ) : (
             <span className="rounded-3xl bg-[var(--white-dark)] px-5 py-2 text-sm text-[var(--navy-hint)]">
-              Project limit reached ({limit.projects})
+              Project limit reached ({effectiveLimits.projects})
             </span>
           )}
         </div>
@@ -329,27 +397,75 @@ export default function DashboardPage() {
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           {/* Usage Widget */}
           <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
-            <h3 className="text-sm font-medium text-[var(--navy)]">Usage This Period</h3>
+            <h3 className="text-sm font-medium text-[var(--navy)]">
+              {isTrialActive(user) ? "Pro Trial Usage" : "Usage This Period"}
+            </h3>
             <div className="mt-3">
               <div className="flex items-end gap-2">
-                <span className="text-3xl font-[family-name:var(--font-display)] text-[var(--navy)]">{user.generationsUsed}</span>
-                <span className="text-sm text-[var(--navy-hint)] mb-1">/ {limit.generations === Infinity ? "unlimited" : limit.generations}</span>
+                <span className="text-3xl font-[family-name:var(--font-display)] text-[var(--navy)]">{effectiveUsed}</span>
+                <span className="text-sm text-[var(--navy-hint)] mb-1">
+                  / {effectiveLimit === Infinity ? "unlimited" : effectiveLimit}
+                  {bonusGens > 0 && <span className="text-[var(--sage-deep)]"> (+{bonusGens} bonus)</span>}
+                </span>
               </div>
-              {limit.generations !== Infinity && (
+              {effectiveLimit !== Infinity && (
                 <div className="mt-2 h-2 rounded-full bg-[var(--white-deep)] overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{
-                      width: `${Math.min(100, (user.generationsUsed / limit.generations) * 100)}%`,
-                      backgroundColor: user.generationsUsed / limit.generations >= 0.9 ? "var(--rose-deep)" : user.generationsUsed / limit.generations >= 0.7 ? "var(--rose)" : "var(--sage)",
+                      width: `${Math.min(100, (effectiveUsed / effectiveLimit) * 100)}%`,
+                      backgroundColor: effectiveUsed / effectiveLimit >= 0.9 ? "var(--rose-deep)" : effectiveUsed / effectiveLimit >= 0.7 ? "var(--rose)" : "var(--sage)",
                     }}
                   />
                 </div>
               )}
-              {user.plan === "free" && user.generationsUsed >= limit.generations * 0.7 && (
+
+              {/* Trial status */}
+              {isTrialActive(user) && user.trial && (
+                <div className="mt-3 rounded-xl bg-[var(--sage-light)] px-3 py-2">
+                  <p className="text-xs font-medium text-[var(--sage-deep)]">
+                    Pro trial: {user.trial.generationsUsed} of {user.trial.generationsCap} generations used
+                  </p>
+                  <p className="text-xs text-[var(--sage-deep)] mt-0.5">
+                    Trial ends {new Date(user.trial.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                  </p>
+                </div>
+              )}
+
+              {/* Trial expired message */}
+              {isTrialExpired(user) && user.trial && (
+                <div className="mt-3 rounded-xl bg-[var(--rose-light)] px-3 py-2">
+                  <p className="text-xs font-medium text-[var(--rose-deep)]">
+                    Your Pro trial ended. You used {user.trial.generationsUsed} of {user.trial.generationsCap} generations.
+                  </p>
+                  <p className="text-xs text-[var(--rose-deep)] mt-0.5">
+                    Upgrade to keep all platforms and carousel rendering.
+                  </p>
+                </div>
+              )}
+
+              {/* Bonus expiry notice */}
+              {bonusGens > 0 && user.bonusExpiry && (
+                <p className="mt-2 text-xs text-[var(--sage-deep)]">
+                  +{bonusGens} bonus generations (expires {new Date(user.bonusExpiry).toLocaleDateString("en-GB", { day: "numeric", month: "short" })})
+                </p>
+              )}
+
+              {/* Trial CTA for free users near limit */}
+              {user.plan === "free" && !user.trial && user.generationsUsed >= effectiveLimits.generations * 0.7 && (
+                <button
+                  onClick={handleTrialActivate}
+                  className="mt-3 w-full rounded-3xl border border-[var(--sage)] bg-[var(--sage-light)] px-4 py-2 text-xs font-medium text-[var(--sage-deep)] hover:shadow-md transition-shadow"
+                >
+                  Try Pro free for 7 days — 5 generations, all platforms. No card needed.
+                </button>
+              )}
+
+              {/* Upgrade CTA */}
+              {user.plan === "free" && user.generationsUsed >= effectiveLimits.generations * 0.7 && (
                 <button
                   onClick={() => handleUpgrade("pro")}
-                  className="mt-3 w-full rounded-3xl bg-[var(--navy)] px-4 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity"
+                  className="mt-2 w-full rounded-3xl bg-[var(--navy)] px-4 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity"
                 >
                   Upgrade for {PLAN_LIMITS.pro.generations} generations/month
                 </button>

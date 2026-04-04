@@ -62,6 +62,13 @@ export const rateLimiters = {
     analytics: false,
   }),
 
+  signup: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(5, "3600 s"),
+    prefix: "ratelimit:signup",
+    analytics: false,
+  }),
+
   dataExport: new Ratelimit({
     redis: lazyRedis(),
     limiter: Ratelimit.slidingWindow(1, "3600 s"),

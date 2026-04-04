@@ -11,6 +11,27 @@ export interface User {
   agreedTermsAt?: string; // ISO date — when user accepted Terms & Privacy
   defaultWorkspaceId?: string; // auto-created on signup
   acquisitionSource?: string; // utm_source value at signup, defaults to "direct"
+
+  // ── Promotional fields ──
+  trial?: {
+    plan: "pro";
+    startedAt: string;          // ISO 8601
+    expiresAt: string;          // ISO 8601 (startedAt + 7 days)
+    generationsUsed: number;
+    generationsCap: number;     // 5 for the standard trial
+    converted: boolean;         // Did they upgrade during or after trial
+  };
+  bonusGenerations?: number;       // Extra gens on top of plan limit
+  bonusExpiry?: string;            // ISO 8601 — bonus zeroes after this date
+  bonusReason?: string;            // "holiday_2026", "power_user", "launch_promo", "referral"
+  referralCode?: string;           // Auto-generated on account creation
+  referredBy?: string;             // userId of referrer (set once, at signup)
+  referralCount?: number;          // How many users this person has referred
+  consecutiveCapHits?: number;     // Incremented at billing period reset if they hit cap
+  emailPrefs?: {
+    promotions: boolean;           // Default true. Set false on unsubscribe.
+  };
+  limitReachedEmailSent?: string;  // Period ID when limit email was last sent
 }
 
 // ── WORKSPACES ──────────────────────────────────────────────────────────

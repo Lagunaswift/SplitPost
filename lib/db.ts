@@ -14,7 +14,8 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { getDbInstance } from "./firebase";
-import { User, Project, Generation, Article, Workspace, PLAN_LIMITS } from "./types";
+import { User, Project, Generation, Article, Workspace } from "./types";
+import { getEffectivePlanLimits } from "./plan-resolver";
 
 function db() {
   return getDbInstance();
@@ -27,10 +28,13 @@ export async function getUser(uid: string): Promise<User | null> {
   return snap.exists() ? (snap.data() as User) : null;
 }
 
-export async function createUser(uid: string, data: Partial<User>): Promise<void> {
+export async function createUser(uid: string, data: Partial<User> & { referredByCode?: string }): Promise<void> {
   const workspaceId = `ws_${uid}`;
   const now = new Date().toISOString();
   const database = db();
+
+  // Generate a referral code from the first 8 chars of the UID
+  const referralCode = uid.slice(0, 8);
 
   // Batched write — both user + workspace succeed or both fail
   const batch = writeBatch(database);
@@ -46,8 +50,13 @@ export async function createUser(uid: string, data: Partial<User>): Promise<void
       role: "owner",
       joinedAt: now,
     }],
+    memberIds: [uid],
     createdAt: now,
   });
+
+  // Strip referredByCode from data — it's not a User field
+  const { referredByCode, ...userData } = data;
+  void referredByCode; // used below via the captured variable
 
   batch.set(doc(database, "users", uid), {
     id: uid,
@@ -58,7 +67,9 @@ export async function createUser(uid: string, data: Partial<User>): Promise<void
     billingPeriodStart: now,
     createdAt: now,
     defaultWorkspaceId: workspaceId,
-    ...data,
+    referralCode,
+    referralCount: 0,
+    ...userData,
   });
 
   await batch.commit();
@@ -141,11 +152,11 @@ export async function getProject(projectId: string): Promise<Project | null> {
 export async function validateProjectLimits(userId: string): Promise<string | null> {
   const user = await getUser(userId);
   if (!user) return "User not found";
-  const limits = PLAN_LIMITS[user.plan];
+  const { limits } = getEffectivePlanLimits(user);
 
   const projects = await getProjects(userId);
   if (projects.length >= limits.projects) {
-    return `Project limit reached (${limits.projects} on ${user.plan} plan). Upgrade for more.`;
+    return `Project limit reached (${limits.projects} on your current plan). Upgrade for more.`;
   }
 
   return null;

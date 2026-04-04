@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser, getProject } from "@/lib/db-admin";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
-import { PLAN_LIMITS } from "@/lib/types";
+import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { AD_PLATFORMS, getAdPlatformInstructions } from "@/lib/ad-platforms";
 import type { AdAwarenessPhase } from "@/lib/ad-platforms";
 import { assembleAdSystemPrompt, assembleAdValidationPrompt } from "@/lib/ad-prompt-assembly";
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
   const user = await getUser(userId);
   if (!user) return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
 
-  const planLimits = PLAN_LIMITS[user.plan];
+  const { limits: planLimits } = getEffectivePlanLimits(user);
   if (!planLimits.adCopyGeneration) {
     return apiError({ error: "Ad copy generation requires Pro or Agency plan.", code: "PLAN.FEATURE_LOCKED", status: 403 });
   }

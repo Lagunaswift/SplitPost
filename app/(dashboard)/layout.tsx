@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { getDisplayPlan, isTrialActive } from "@/lib/plan-resolver";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth();
@@ -38,8 +39,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-4">
             <ThemeToggle />
             <span className="text-sm text-[var(--navy-faint)]">{user.email}</span>
-            <span className="rounded-full bg-[var(--rose-light)] px-2.5 py-0.5 text-xs font-medium text-[var(--rose-deep)] capitalize">
-              {user.plan}
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+              isTrialActive(user)
+                ? "bg-[var(--sage-light)] text-[var(--sage-deep)]"
+                : "bg-[var(--rose-light)] text-[var(--rose-deep)]"
+            }`}>
+              {getDisplayPlan(user)}{isTrialActive(user) ? " trial" : ""}
             </span>
             <Link
               href="/dashboard/settings"

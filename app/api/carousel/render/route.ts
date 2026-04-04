@@ -3,7 +3,8 @@ import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getProject, getUser } from "@/lib/db-admin";
 import { isValidId } from "@/lib/validate";
 import { renderCarousel, renderCarouselToPdf } from "@/lib/carousel-renderer";
-import { CarouselParsed, Slide, CarouselCover, CarouselCta, PLAN_LIMITS } from "@/lib/types";
+import { CarouselParsed, Slide, CarouselCover, CarouselCta } from "@/lib/types";
+import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 
 export async function POST(request: NextRequest) {
   const userId = await verifyAuthToken(request);
@@ -12,7 +13,7 @@ export async function POST(request: NextRequest) {
   const user = await getUser(userId);
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  const planLimits = PLAN_LIMITS[user.plan];
+  const { limits: planLimits } = getEffectivePlanLimits(user);
   if (!planLimits.carousel) {
     return NextResponse.json(
       { error: "Carousel image generation is available on Pro and above." },

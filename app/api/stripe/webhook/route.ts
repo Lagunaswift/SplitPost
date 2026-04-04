@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { grantBonusGenerations } from "@/lib/admin-actions";
 import Stripe from "stripe";
 import { User } from "@/lib/types";
 
@@ -89,6 +90,33 @@ export async function POST(request: NextRequest) {
         stripeCustomerId: session.customer as string,
         stripeSubscriptionId: session.subscription as string,
       });
+
+      // Launch month double generations promo
+      const isLaunchMonth = new Date() < new Date("2026-05-15");
+      if (isLaunchMonth) {
+        const bonusCount = plan === "agency" ? 40 : 15;
+        try {
+          await grantBonusGenerations(userId, bonusCount, "launch_promo", 30);
+          console.log("[stripe/webhook] Launch promo: granted", bonusCount, "bonus gens to", userId);
+        } catch (err) {
+          console.error("[stripe/webhook] Failed to grant launch promo bonus:", err);
+        }
+      }
+
+      // Mark trial as converted if user had one
+      try {
+        const userSnap = await getAdminDb().collection("users").doc(userId).get();
+        const userData = userSnap.data() as User | undefined;
+        if (userData?.trial && !userData.trial.converted) {
+          await getAdminDb().collection("users").doc(userId).update({
+            "trial.converted": true,
+          });
+          console.log("[stripe/webhook] Marked trial as converted for", userId);
+        }
+      } catch (err) {
+        console.error("[stripe/webhook] Failed to mark trial as converted:", err);
+      }
+
       console.log("[stripe/webhook] User updated successfully");
       break;
     }

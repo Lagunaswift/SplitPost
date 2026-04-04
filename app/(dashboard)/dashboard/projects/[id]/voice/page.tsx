@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { getProject, updateProject } from "@/lib/db";
 import { Project, Voice, Pillar, SentencePattern, VoiceSources, CarouselBranding, PLAN_LIMITS } from "@/lib/types";
+import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { getDefaultCarouselBranding } from "@/lib/carousel-branding";
 import { BrandingPanel } from "@/components/carousel/BrandingPanel";
 
@@ -154,7 +155,7 @@ export default function VoiceEditorPage() {
     setNewPattern({ description: "", badExample: "", goodExample: "" });
   };
 
-  const pillarLimit = user ? PLAN_LIMITS[user.plan].pillars : 3;
+  const pillarLimit = user ? getEffectivePlanLimits(user).limits.pillars : 3;
   const atPillarLimit = pillars.length >= pillarLimit;
 
   const addPillarPreset = (preset: typeof PILLAR_PRESETS[number]) => {

@@ -5,7 +5,8 @@ import { getPlatformInstructions } from "@/lib/platforms";
 import { parseCarouselSlides, parseThread, parseReelScript, parseStoryFrames, stripValidationPreamble, parseViolations } from "@/lib/parse";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
 import { getProject, getUser } from "@/lib/db-admin";
-import { PlatformResult, PLATFORMS, PLAN_LIMITS, PLATFORM_GROUPS, Generation } from "@/lib/types";
+import { PlatformResult, PLATFORMS, PLATFORM_GROUPS, Generation } from "@/lib/types";
+import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidId, isValidPlatformIds, isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
@@ -13,6 +14,8 @@ import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
+
+export const maxDuration = 120;
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" } });
 
@@ -95,7 +98,7 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
   }
 
-  const planLimits = PLAN_LIMITS[user.plan];
+  const { limits: planLimits } = getEffectivePlanLimits(user);
 
   // Validate emotional intent against plan tier
   if (emotionalIntent) {

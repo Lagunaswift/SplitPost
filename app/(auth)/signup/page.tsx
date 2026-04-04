@@ -19,6 +19,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const googleNeedsSignup = searchParams.get("reason") === "google-needs-signup";
   const acquisitionSource = searchParams.get("utm_source") || "direct";
+  const referralCode = searchParams.get("ref") || "";
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -51,6 +52,22 @@ export default function SignupPage() {
         return;
       }
       await signUp(email, password, name, new Date().toISOString(), acquisitionSource);
+
+      // Process referral if present (fire-and-forget — don't block signup)
+      if (referralCode) {
+        try {
+          const auth = (await import("firebase/auth")).getAuth();
+          const token = await auth.currentUser?.getIdToken();
+          if (token) {
+            fetch("/api/referral/process", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ referralCode }),
+            }).catch(() => {});
+          }
+        } catch {}
+      }
+
       router.push("/dashboard/projects/new");
     } catch {
       setError("Could not create account. Email may already be in use.");
@@ -77,6 +94,22 @@ export default function SignupPage() {
         return;
       }
       await signInWithGoogle(new Date().toISOString(), acquisitionSource);
+
+      // Process referral if present
+      if (referralCode) {
+        try {
+          const auth = (await import("firebase/auth")).getAuth();
+          const token = await auth.currentUser?.getIdToken();
+          if (token) {
+            fetch("/api/referral/process", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ referralCode }),
+            }).catch(() => {});
+          }
+        } catch {}
+      }
+
       router.push("/dashboard/projects/new");
     } catch {
       setError("Google sign-in failed.");

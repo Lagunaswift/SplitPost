@@ -2,19 +2,23 @@
 
 import { useAuth } from "@/lib/auth-context";
 import { PLAN_LIMITS } from "@/lib/types";
+import { getDisplayPlan, isTrialActive, getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { ManageSubscriptionButton } from "@/components/settings/ManageSubscriptionButton";
 import { DataExportButton } from "@/components/settings/DataExportButton";
 import { DeleteAccountButton } from "@/components/settings/DeleteAccountButton";
 import { UpgradeButton } from "@/components/settings/UpgradeButton";
 import { SubscriptionInfo } from "@/components/settings/SubscriptionInfo";
+import { useState } from "react";
 
 export default function SettingsPage() {
   const { user } = useAuth();
+  const [copied, setCopied] = useState(false);
 
   if (!user) return null;
 
-  const plan = PLAN_LIMITS[user.plan];
-  const isPaid = user.plan !== "free";
+  const displayPlan = getDisplayPlan(user);
+  const { limits: planLimits } = getEffectivePlanLimits(user);
+  const isPaid = user.plan !== "free" || isTrialActive(user);
 
   return (
     <div className="max-w-2xl">
@@ -38,12 +42,12 @@ export default function SettingsPage() {
           </div>
           <div className="flex justify-between">
             <span className="text-[var(--navy-faint)]">Plan</span>
-            <span className="text-[var(--navy)] capitalize">{user.plan}</span>
+            <span className="text-[var(--navy)] capitalize">{displayPlan}{isTrialActive(user) ? " (trial)" : ""}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-[var(--navy-faint)]">Generations this period</span>
             <span className="text-[var(--navy)]">
-              {user.generationsUsed} / {plan.generations === Infinity ? "unlimited" : plan.generations}
+              {isTrialActive(user) ? user.trial!.generationsUsed : user.generationsUsed} / {planLimits.generations === Infinity ? "unlimited" : planLimits.generations}
             </span>
           </div>
         </div>
@@ -68,6 +72,38 @@ export default function SettingsPage() {
           </div>
         )}
       </section>
+
+      {/* Referral */}
+      {user.referralCode && (
+        <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
+          <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
+            Refer a friend
+          </h2>
+          <p className="text-sm text-[var(--navy-faint)] mb-3">
+            Share your referral link. You get +3 bonus generations, they get a free Pro trial.
+          </p>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--white-deep)] px-3 py-2 text-sm text-[var(--navy)] select-all">
+              splitpost.io/signup?ref={user.referralCode}
+            </code>
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(`https://splitpost.io/signup?ref=${user.referralCode}`);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              }}
+              className="rounded-3xl border border-[var(--border)] px-4 py-2 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
+            >
+              {copied ? "Copied!" : "Copy"}
+            </button>
+          </div>
+          {(user.referralCount ?? 0) > 0 && (
+            <p className="mt-3 text-xs text-[var(--navy-hint)]">
+              You have referred {user.referralCount} user{user.referralCount !== 1 ? "s" : ""}.
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Data */}
       <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">

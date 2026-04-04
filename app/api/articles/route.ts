@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser } from "@/lib/db-admin";
-import { PLAN_LIMITS, Article } from "@/lib/types";
+import { Article } from "@/lib/types";
+import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { apiError } from "@/lib/api-error";
 
@@ -12,7 +13,7 @@ export async function POST(request: NextRequest) {
   const user = await getUser(userId);
   if (!user) return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
 
-  const planLimits = PLAN_LIMITS[user.plan];
+  const { limits: planLimits } = getEffectivePlanLimits(user);
   if (!planLimits.articleLibrary) {
     return apiError({ error: "Article library requires a Pro plan.", code: "PLAN.PILLAR_LOCKED", status: 403 });
   }

@@ -34,10 +34,15 @@ function MailIcon({ className }: { className?: string }) {
   );
 }
 
+const navLink = "font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
+const legalLink = "font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
+const socialLink = "text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-[var(--border)]">
       <div className="max-w-[1400px] mx-auto px-12 max-md:px-6 py-12">
+        {/* Top row: logo + nav */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex items-center gap-2.5">
             <LogoSvg width={80} height={28} />
@@ -51,39 +56,41 @@ export function SiteFooter() {
             </div>
           </div>
           <div className="flex gap-6 flex-wrap">
-            <a href="/#how-it-works" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">How it works</a>
-            <a href="/#features" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Features</a>
-            <a href="/#pricing" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Pricing</a>
-            <Link href="/blog" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Blog</Link>
-            <Link href="/about" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">About</Link>
-            <Link href="/changelog" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Changelog</Link>
-            <Link href="/dashboard" className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Dashboard</Link>
+            <a href="/#how-it-works" className={navLink}>How it works</a>
+            <a href="/#features" className={navLink}>Features</a>
+            <a href="/#pricing" className={navLink}>Pricing</a>
+            <Link href="/blog" className={navLink}>Blog</Link>
+            <Link href="/about" className={navLink}>About</Link>
+            <Link href="/changelog" className={navLink}>Changelog</Link>
+            <Link href="/dashboard" className={navLink}>Dashboard</Link>
           </div>
         </div>
+
+        {/* Bottom row: legal, social, copyright */}
         <div className="mt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-[var(--border)] pt-6">
-          <div className="flex items-center gap-6 flex-wrap">
-            <div className="flex gap-6">
-              <Link href="/terms" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Terms</Link>
-              <Link href="/privacy" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Privacy</Link>
-              <Link href="/acceptable-use" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Acceptable Use</Link>
-              <Link href="/report" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Report Content</Link>
-              <Link href="/security" className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">Security</Link>
-            </div>
-            <div className="flex items-center gap-4">
-              <a href="https://x.com/SplitPostIO" target="_blank" rel="noopener noreferrer" className="text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors" aria-label="Follow us on X">
-                <XIcon className="w-3.5 h-3.5" />
-              </a>
-              <a href="https://reddit.com/r/SplitPost" target="_blank" rel="noopener noreferrer" className="text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors" aria-label="Join r/SplitPost on Reddit">
-                <RedditIcon className="w-3.5 h-3.5" />
-              </a>
-              <a href="https://instagram.com/Splitpost.io" target="_blank" rel="noopener noreferrer" className="text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors" aria-label="Follow us on Instagram">
-                <InstagramIcon className="w-3.5 h-3.5" />
-              </a>
-              <a href="mailto:hello@splitpost.io" className="text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors" aria-label="Email us">
-                <MailIcon className="w-3.5 h-3.5" />
-              </a>
-            </div>
+          <div className="flex gap-6 flex-wrap">
+            <Link href="/terms" className={legalLink}>Terms</Link>
+            <Link href="/privacy" className={legalLink}>Privacy</Link>
+            <Link href="/acceptable-use" className={legalLink}>Acceptable Use</Link>
+            <Link href="/report" className={legalLink}>Report Content</Link>
+            <Link href="/security" className={legalLink}>Security</Link>
           </div>
+
+          <div className="flex items-center gap-5">
+            <a href="https://x.com/SplitPostIO" target="_blank" rel="noopener noreferrer" className={socialLink} aria-label="Follow us on X">
+              <XIcon className="w-3.5 h-3.5" />
+            </a>
+            <a href="https://reddit.com/r/SplitPost" target="_blank" rel="noopener noreferrer" className={socialLink} aria-label="Join r/SplitPost on Reddit">
+              <RedditIcon className="w-3.5 h-3.5" />
+            </a>
+            <a href="https://instagram.com/Splitpost.io" target="_blank" rel="noopener noreferrer" className={socialLink} aria-label="Follow us on Instagram">
+              <InstagramIcon className="w-3.5 h-3.5" />
+            </a>
+            <a href="mailto:hello@splitpost.io" className={socialLink} aria-label="Email us">
+              <MailIcon className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
           <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)]">
             &copy; {new Date().getFullYear()} SplitPost&trade;
           </p>

@@ -4,6 +4,7 @@ import { useEffect, useState, use } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getProject, getGenerations, deleteGeneration, toggleGenerationStar } from "@/lib/db";
 import { Project, Generation, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
+import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
@@ -52,7 +53,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
     return <p className="py-20 text-center text-[var(--navy-faint)]">Project not found.</p>;
   }
 
-  const planLimits = user ? PLAN_LIMITS[user.plan] : PLAN_LIMITS.free;
+  const planLimits = user ? getEffectivePlanLimits(user).limits : PLAN_LIMITS.free;
 
   // Free users: locked upgrade prompt
   if (planLimits.historyDays === 0) {

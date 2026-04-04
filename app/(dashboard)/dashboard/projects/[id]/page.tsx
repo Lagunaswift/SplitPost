@@ -13,6 +13,7 @@ import {
   PLAN_LIMITS,
   PLATFORM_GROUPS,
 } from "@/lib/types";
+import { getEffectivePlanLimits, isTrialActive } from "@/lib/plan-resolver";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
@@ -47,6 +48,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [variantChoices, setVariantChoices] = useState<Record<string, string>>({});
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const platformSelectorRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const [masterContent, setMasterContent] = useState("");
   const [generating, setGenerating] = useState(false);
   const [results, setResults] = useState<PlatformResult[]>([]);
@@ -126,7 +128,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     return selectedPlatforms.filter((pid) => allIds.includes(pid));
   };
 
-  const variantCap = user ? PLAN_LIMITS[user.plan].maxVariantsPerGeneration : 2;
+  const effectiveLimits = user ? getEffectivePlanLimits(user).limits : PLAN_LIMITS.free;
+  const variantCap = effectiveLimits.maxVariantsPerGeneration ?? 2;
   const isAtVariantCap = selectedPlatforms.length >= variantCap;
 
   const togglePlatformGroup = (groupKey: string) => {
@@ -161,10 +164,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   };
 
   function buildEmotionalIntent(): Generation["emotionalIntent"] | undefined {
-    if (user?.plan === "pro" && simpleIntent) {
+    const dp = user ? (isTrialActive(user) ? user.trial!.plan : user.plan) : "free";
+    if (dp === "pro" && simpleIntent) {
       return { mode: "simple", simpleIntent };
     }
-    if (user?.plan === "agency" && triggerSelection) {
+    if (dp === "agency" && triggerSelection) {
       return {
         mode: "full",
         categoryId: triggerSelection.categoryId,
@@ -208,6 +212,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
       setAdResults(data.results);
       setUsage((prev) => ({ ...prev, used: prev.used + selectedAdPlatforms.length }));
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     } catch (err) {
       if (err instanceof TypeError && err.message.includes("fetch")) {
         setError("Network error. Check your connection and try again.");
@@ -255,6 +262,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         setError(`${data.failedPlatforms} platform(s) failed to generate. Successful results are shown below.`);
       }
       setUsage((prev) => ({ ...prev, used: prev.used + 1 }));
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     } catch (err) {
       if (err instanceof TypeError && err.message.includes("fetch")) {
         setError("Network error. Check your connection and try again.");
@@ -368,10 +378,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       <p className="mt-1 text-sm text-[var(--navy-faint)]">{project.description}</p>
 
       {/* Generation Form */}
-      <div className="mt-8 grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1 space-y-4">
+      <div className="mt-8 grid gap-6 lg:grid-cols-3 lg:items-start">
+        <div className="lg:col-span-1 lg:sticky lg:top-8 space-y-4">
           {/* Mode toggle — only show for Pro+ */}
-          {user && PLAN_LIMITS[user.plan].adCopyGeneration && (
+          {user && effectiveLimits.adCopyGeneration && (
             <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
               <button
                 onClick={() => setGenerationMode("organic")}
@@ -401,7 +411,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             <div>
               <label className="block text-sm font-medium text-[var(--navy)]">Content Pillar</label>
               {(() => {
-                const pillarLimit = user ? PLAN_LIMITS[user.plan].pillars : 3;
+                const pillarLimit = user ? effectiveLimits.pillars : 3;
                 const unlocked = project.pillars.slice(0, pillarLimit);
                 const locked = project.pillars.slice(pillarLimit);
                 return (
@@ -432,7 +442,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             <label className="block text-sm font-medium text-[var(--navy)]">Platforms</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {(() => {
-                const platformLimit = user ? PLAN_LIMITS[user.plan].platforms : 3;
+                const platformLimit = user ? effectiveLimits.platforms : 3;
                 const unlocked = project.platforms.slice(0, platformLimit);
                 const locked = project.platforms.slice(platformLimit);
 
@@ -544,7 +554,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             </div>
             {isAtVariantCap && (
               <p className="mt-1.5 text-[10px] text-[var(--navy-hint)]">
-                Up to {variantCap} platforms per generation on {user?.plan ?? "free"} plan
+                Up to {variantCap} platforms per generation on {user ? (isTrialActive(user) ? "pro trial" : user.plan) : "free"} plan
               </p>
             )}
             </div>
@@ -554,7 +564,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             <div>
               <div className="flex items-center justify-between">
                 <label className="block text-sm font-medium text-[var(--navy)]">Your Master Content</label>
-              {user && PLAN_LIMITS[user.plan].articleLibrary && (
+              {user && effectiveLimits.articleLibrary && (
                 <ArticleLibrary
                   projectId={project.id}
                   getIdToken={getIdToken}
@@ -570,7 +580,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               className={inputClass}
             />
             {(() => {
-              const charLimit = user ? PLAN_LIMITS[user.plan].masterContentChars : 5000;
+              const charLimit = user ? effectiveLimits.masterContentChars : 5000;
               const len = masterContent.length;
               const pct = len / charLimit;
               const color = pct >= 1 ? "text-[var(--rose-deep)] font-semibold" : pct >= 0.9 ? "text-amber-600" : "text-[var(--navy-hint)]";
@@ -585,13 +595,13 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           )}
 
           {/* Emotional intent — tier-gated (shown in both modes) */}
-          {user?.plan === "pro" && PLAN_LIMITS[user.plan].emotionalIntent === "simple" && (
+          {effectiveLimits.emotionalIntent === "simple" && (
             <IntentSelector
               value={simpleIntent}
               onChange={setSimpleIntent}
             />
           )}
-          {user?.plan === "agency" && PLAN_LIMITS[user.plan].emotionalIntent === "full" && (
+          {effectiveLimits.emotionalIntent === "full" && (
             <TriggerSelector
               value={triggerSelection}
               onChange={setTriggerSelection}
@@ -604,7 +614,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               <AdPlatformSelector
                 selected={selectedAdPlatforms}
                 onChange={setSelectedAdPlatforms}
-                allowedPlatforms={user ? PLAN_LIMITS[user.plan].adPlatforms : []}
+                allowedPlatforms={user ? effectiveLimits.adPlatforms : []}
                 maxVariants={variantCap}
               />
 
@@ -678,7 +688,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 generating ||
                 !masterContent.trim() ||
                 !selectedPlatforms.length ||
-                masterContent.length > (user ? PLAN_LIMITS[user.plan].masterContentChars : 5000)
+                masterContent.length > (user ? effectiveLimits.masterContentChars : 5000)
               }
               className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-sm font-medium text-white hover:shadow-md disabled:opacity-50 transition-shadow"
             >
@@ -703,7 +713,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         </div>
 
         {/* Results */}
-        <div className="lg:col-span-2">
+        <div ref={resultsRef} className="lg:col-span-2">
           {generating && (
             <div className="flex items-center justify-center py-20">
               <LoadingLogo messages={GENERATION_MESSAGES} size={72} intervalMs={3500} />
@@ -739,7 +749,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 >
                   Export .md
                 </button>
-                {user && PLAN_LIMITS[user.plan].articleLibrary && masterContent.trim() && (
+                {user && effectiveLimits.articleLibrary && masterContent.trim() && (
                   <SaveToLibraryButton
                     projectId={project.id}
                     content={masterContent}
@@ -750,7 +760,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
               {leonardoPrompt ? (
                 <LeonardoPrompt prompt={leonardoPrompt} />
-              ) : user?.plan === "free" ? (
+              ) : user?.plan === "free" && !isTrialActive(user!) ? (
                 <LeonardoPrompt prompt="" locked />
               ) : null}
 

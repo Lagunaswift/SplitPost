@@ -11,7 +11,7 @@ import {
   User as FirebaseUser,
 } from "firebase/auth";
 import { getAuthInstance } from "./firebase";
-import { getUser, createUser, updateUser } from "./db";
+import { getUser, updateUser } from "./db";
 import { User } from "./types";
 
 interface AuthState {
@@ -41,16 +41,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         let dbUser = await getUser(fbUser.uid);
 
         if (!dbUser) {
-          // User exists in Firebase Auth but not in Firestore — create DB record.
-          // This covers email/password sign-up (already created in signUp())
-          // as a fallback, and shouldn't normally run for Google sign-in
-          // since signInWithGoogle handles DB creation before onAuthStateChanged fires.
+          // User exists in Firebase Auth but not in Firestore — create via Admin SDK.
+          // Recovery path for orphaned auth accounts.
           try {
-            await createUser(fbUser.uid, {
-              email: fbUser.email ?? "",
-              name: fbUser.displayName ?? "",
+            const token = await fbUser.getIdToken();
+            const res = await fetch("/api/auth/create-user", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                name: fbUser.displayName ?? "",
+              }),
             });
-            dbUser = await getUser(fbUser.uid);
+            if (res.ok) {
+              dbUser = await getUser(fbUser.uid);
+            }
           } catch (err) {
             console.error("[auth] Fallback user creation failed:", err);
           }
@@ -71,7 +78,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string) => {
     const cred = await createUserWithEmailAndPassword(getAuthInstance(), email, password);
-    await createUser(cred.user.uid, { email, name, agreedTermsAt, acquisitionSource });
+    const token = await cred.user.getIdToken();
+    const res = await fetch("/api/auth/create-user", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ name, agreedTermsAt, acquisitionSource }),
+    });
+    if (!res.ok) {
+      await cred.user.delete();
+      throw new Error("Account creation failed");
+    }
   };
 
   const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string) => {
@@ -88,13 +107,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     if (!dbUser) {
-      // New user from signup page — create with consent
-      await createUser(cred.user.uid, {
-        email: cred.user.email ?? "",
-        name: cred.user.displayName ?? "",
-        agreedTermsAt,
-        acquisitionSource,
+      // New user from signup page — create via Admin SDK route
+      const token = await cred.user.getIdToken();
+      const res = await fetch("/api/auth/create-user", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: cred.user.displayName ?? "",
+          agreedTermsAt,
+          acquisitionSource: acquisitionSource || new URLSearchParams(window.location.search).get("utm_source") || "direct",
+        }),
       });
+      if (!res.ok) {
+        await fbSignOut(getAuthInstance());
+        throw new Error("Account creation failed");
+      }
     } else if (agreedTermsAt) {
       await updateUser(cred.user.uid, { agreedTermsAt });
     }

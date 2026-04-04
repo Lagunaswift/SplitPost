@@ -4,6 +4,7 @@ import { useEffect, useState, use } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getProject } from "@/lib/db";
 import { Project, Article, PLAN_LIMITS } from "@/lib/types";
+import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import Link from "next/link";
 
 export default function ArticlesPage(props: { params: Promise<{ id: string }> }) {
@@ -87,7 +88,7 @@ export default function ArticlesPage(props: { params: Promise<{ id: string }> })
     return <p className="py-20 text-center text-[var(--navy-faint)]">Project not found.</p>;
   }
 
-  const planLimits = user ? PLAN_LIMITS[user.plan] : PLAN_LIMITS.free;
+  const planLimits = user ? getEffectivePlanLimits(user).limits : PLAN_LIMITS.free;
 
   // Free users: locked
   if (!planLimits.articleLibrary) {

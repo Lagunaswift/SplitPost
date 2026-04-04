@@ -2,88 +2,135 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: verify request is authenticated
+    // ── Helpers ──
+
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Helper: verify the requester owns the resource
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // USERS — read own, no direct client writes to billing/plan fields
+    // ── USERS ──
+
     match /users/{userId} {
       allow read: if isOwner(userId);
 
-      // Allow create (signup), but not setting privileged fields
       allow create: if isOwner(userId)
-        && !('plan' in request.resource.data)
+        && request.resource.data.keys().hasOnly([
+          'id', 'email', 'name', 'plan', 'generationsUsed',
+          'billingPeriodStart', 'createdAt', 'agreedTermsAt',
+          'defaultWorkspaceId', 'referralCode', 'referralCount',
+          'acquisitionSource'
+        ])
+        && (!('plan' in request.resource.data) || request.resource.data.plan == 'free')
+        && (!('generationsUsed' in request.resource.data) || request.resource.data.generationsUsed == 0)
+        && (!('referralCount' in request.resource.data) || request.resource.data.referralCount == 0)
         && !('stripeCustomerId' in request.resource.data)
-        && !('stripeSubscriptionId' in request.resource.data)
-        && !('generationsUsed' in request.resource.data);
+        && !('stripeSubscriptionId' in request.resource.data);
 
-      // Allow update only for non-privileged fields
       allow update: if isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['plan', 'stripeCustomerId', 'stripeSubscriptionId', 'generationsUsed']);
+            .hasAny(['plan', 'stripeCustomerId', 'stripeSubscriptionId',
+                     'generationsUsed', 'billingPeriodStart',
+                     'referralCount']);
     }
 
-    // PROJECTS — full CRUD for owner only
-    match /projects/{projectId} {
-      allow read, update, delete: if isAuthenticated()
-        && resource.data.userId == request.auth.uid;
+    // ── WORKSPACES ──
 
-      allow create: if isAuthenticated()
-        && request.resource.data.userId == request.auth.uid;
-    }
-
-    // GENERATIONS — full CRUD for owner only
-    match /generations/{generationId} {
-      allow read, update, delete: if isAuthenticated()
-        && resource.data.userId == request.auth.uid;
-
-      allow create: if isAuthenticated()
-        && request.resource.data.userId == request.auth.uid;
-    }
-
-    // WORKSPACES — owner can CRUD, members can read
     match /workspaces/{workspaceId} {
       allow read: if isAuthenticated()
         && (resource.data.ownerId == request.auth.uid
-            || resource.data.members.hasAny([request.auth.uid]));
+            || (resource.data.keys().hasAny(['memberIds'])
+                && resource.data.memberIds.hasAny([request.auth.uid])));
 
       allow create: if isAuthenticated()
-        && request.resource.data.ownerId == request.auth.uid;
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'ownerId', 'members', 'memberIds', 'createdAt'
+        ]);
 
       allow update, delete: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid;
     }
 
-    // ARTICLES — full CRUD for owner only
-    match /articles/{articleId} {
-      allow read, update, delete: if isAuthenticated()
+    // ── PROJECTS ──
+
+    match /projects/{projectId} {
+      allow read, delete: if isAuthenticated()
         && resource.data.userId == request.auth.uid;
 
       allow create: if isAuthenticated()
-        && request.resource.data.userId == request.auth.uid;
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'id', 'userId', 'workspaceId', 'name', 'description',
+          'websiteUrl', 'color', 'createdAt', 'trashedAt',
+          'voice', 'voiceSources', 'pillars', 'platforms',
+          'carouselBranding', 'leonardoStyle', 'sourceProjectId'
+        ]);
+
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['id', 'userId']);
     }
 
-    // BUG REPORTS — users can create their own, no read/update/delete from client
+    // ── GENERATIONS ──
+
+    match /generations/{generationId} {
+      allow read, delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['starred']);
+
+      allow create: if false;
+    }
+
+    // ── ARTICLES ──
+
+    match /articles/{articleId} {
+      allow read, delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'id', 'userId', 'projectId', 'title', 'content',
+          'url', 'fetchedAt', 'createdAt', 'usedCount', 'lastUsedAt'
+        ]);
+
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['id', 'userId', 'projectId']);
+    }
+
+    // ── BUG REPORTS ──
+
     match /bug_reports/{reportId} {
       allow create: if isAuthenticated()
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.keys().hasAll(['errorCode', 'errorMessage', 'route', 'userMessage', 'metadata', 'status', 'createdAt'])
-        && request.resource.data.status == 'new';
+        && request.resource.data.keys().hasAll([
+          'errorCode', 'errorMessage', 'route',
+          'userMessage', 'metadata', 'status', 'createdAt'
+        ])
+        && request.resource.data.status == 'new'
+        && request.resource.data.keys().size() <= 10;
       allow read, update, delete: if false;
     }
 
-    // DEMO LIMITS — no client access at all (Admin SDK only)
+    // ── DEMO LIMITS ──
+
     match /demo_limits/{document} {
       allow read, write: if false;
     }
 
-    // Deny everything else by default
+    // ── DEFAULT DENY ──
+
     match /{document=**} {
       allow read, write: if false;
     }
