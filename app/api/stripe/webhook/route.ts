@@ -3,7 +3,7 @@ import { getStripe } from "@/lib/stripe";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { grantBonusGenerations } from "@/lib/admin-actions";
 import Stripe from "stripe";
-import { User } from "@/lib/types";
+import { User, PLAN_LIMITS } from "@/lib/types";
 
 function planFromPriceId(priceId: string | null | undefined): User["plan"] | null {
   if (!priceId) return null;
@@ -100,6 +100,21 @@ export async function POST(request: NextRequest) {
           console.log("[stripe/webhook] Launch promo: granted", bonusCount, "bonus gens to", userId);
         } catch (err) {
           console.error("[stripe/webhook] Failed to grant launch promo bonus:", err);
+        }
+      }
+
+      // Product Hunt promo — double generations for first month
+      // Runs after generic launch promo; PH users get PH-specific attribution (last write wins)
+      const promoCode = session.metadata?.promoCode;
+      if (promoCode === "PRODUCTHUNT") {
+        const bonusCount = plan === "agency"
+          ? PLAN_LIMITS.agency.generations
+          : PLAN_LIMITS.pro.generations;
+        try {
+          await grantBonusGenerations(userId, bonusCount, "producthunt_upgrade", 30);
+          console.log(`[stripe/webhook] PRODUCTHUNT upgrade bonus: +${bonusCount} gens for ${userId}`);
+        } catch (err) {
+          console.error("[stripe/webhook] Failed to grant PH upgrade bonus:", err);
         }
       }
 

@@ -13,7 +13,15 @@ export async function checkUsageLimit(
     if (!snap.exists()) return { allowed: false, used: 0, limit: 0 };
 
     const data = snap.data() as User;
-    const limit = PLAN_LIMITS[data.plan].generations;
+    let limit = PLAN_LIMITS[data.plan].generations;
+
+    // Add active bonus generations to limit
+    if (data.bonusGenerations && data.bonusGenerations > 0) {
+      const bonusExpired = data.bonusExpiry && new Date(data.bonusExpiry) < new Date();
+      if (!bonusExpired) {
+        limit += data.bonusGenerations;
+      }
+    }
 
     const periodStart = new Date(data.billingPeriodStart);
     const now = new Date();

@@ -40,7 +40,12 @@ export async function POST(request: NextRequest) {
         ? process.env.STRIPE_AGENCY_PRICE_ID!
         : process.env.STRIPE_PRO_PRICE_ID!;
 
-    const url = await createCheckoutSession(userId, user.email, priceId);
+    const url = await createCheckoutSession(
+      userId,
+      user.email,
+      priceId,
+      user.promoCode ? { promoCode: user.promoCode } : undefined
+    );
     return NextResponse.json({ url });
   } catch (error) {
     logError("stripe/checkout", "STRIPE.CHECKOUT_FAILED", error, { userId });

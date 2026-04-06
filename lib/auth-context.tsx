@@ -20,8 +20,8 @@ interface AuthState {
   loading: boolean;
   getIdToken: () => Promise<string | null>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string) => Promise<void>;
-  signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string) => Promise<void>;
+  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => Promise<void>;
+  signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -76,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(getAuthInstance(), email, password);
   };
 
-  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string) => {
+  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => {
     const cred = await createUserWithEmailAndPassword(getAuthInstance(), email, password);
     const token = await cred.user.getIdToken();
     const res = await fetch("/api/auth/create-user", {
@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ name, agreedTermsAt, acquisitionSource }),
+      body: JSON.stringify({ name, agreedTermsAt, acquisitionSource, ...(promoCode ? { promoCode } : {}) }),
     });
     if (!res.ok) {
       await cred.user.delete();
@@ -93,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string) => {
+  const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => {
     const provider = new GoogleAuthProvider();
     const cred = await signInWithPopup(getAuthInstance(), provider);
 
@@ -119,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           name: cred.user.displayName ?? "",
           agreedTermsAt,
           acquisitionSource: acquisitionSource || new URLSearchParams(window.location.search).get("utm_source") || "direct",
+          ...(promoCode ? { promoCode } : {}),
         }),
       });
       if (!res.ok) {

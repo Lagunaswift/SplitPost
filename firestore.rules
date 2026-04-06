@@ -34,7 +34,8 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(['plan', 'stripeCustomerId', 'stripeSubscriptionId',
                      'generationsUsed', 'billingPeriodStart',
-                     'referralCount']);
+                     'referralCount', 'bonusGenerations', 'bonusExpiry',
+                     'bonusReason']);
     }
 
     // ── WORKSPACES ──

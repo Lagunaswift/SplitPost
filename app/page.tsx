@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { LandingDemo } from "@/components/LandingDemo";
@@ -39,6 +39,19 @@ export default function HomePage() {
   const { user, loading } = useAuth();
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
+
+  // Capture UTM source and promo code into cookies so they survive navigation to /signup
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const source = params.get("utm_source");
+    const promo = params.get("promo");
+    if (source) {
+      document.cookie = `acq_source=${source};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+    }
+    if (promo) {
+      document.cookie = `promo_code=${promo.toUpperCase()};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-[var(--white)] text-[var(--navy)]">

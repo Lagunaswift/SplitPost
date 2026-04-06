@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
-  const { name, agreedTermsAt, acquisitionSource } = body;
+  const { name, agreedTermsAt, acquisitionSource, promoCode } = body;
 
   // 5. Validate
   if (typeof name !== "string" || name.length > 200) {
@@ -84,6 +84,7 @@ export async function POST(request: NextRequest) {
     ...(acquisitionSource && typeof acquisitionSource === "string"
       ? { acquisitionSource }
       : { acquisitionSource: "direct" }),
+    ...(promoCode && typeof promoCode === "string" ? { promoCode } : {}),
   });
 
   try {
@@ -93,7 +94,22 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Could not create account.", code: "AUTH.CREATE_FAILED", status: 500 });
   }
 
-  // 9. Send welcome email (fire and forget)
+  // 9. Grant bonus generations for promo codes (fire and forget)
+  if (typeof promoCode === "string" && promoCode.toUpperCase() === "PRODUCTHUNT") {
+    try {
+      const expiry = new Date();
+      expiry.setDate(expiry.getDate() + 30);
+      await db.collection("users").doc(userId).update({
+        bonusGenerations: 5,
+        bonusExpiry: expiry.toISOString(),
+        bonusReason: "producthunt",
+      });
+    } catch (err) {
+      logError("auth/create-user", "PROMO.BONUS_FAILED", err, { userId, promoCode });
+    }
+  }
+
+  // 10. Send welcome email (fire and forget)
   try {
     const { sendEmail } = await import("@/lib/email");
     const { WelcomeEmail } = await import("@/emails/Welcome");

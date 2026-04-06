@@ -11,6 +11,7 @@ export interface User {
   agreedTermsAt?: string; // ISO date — when user accepted Terms & Privacy
   defaultWorkspaceId?: string; // auto-created on signup
   acquisitionSource?: string; // utm_source value at signup, defaults to "direct"
+  promoCode?: string;         // e.g. "PRODUCTHUNT" — stored at signup, read by Stripe webhook
 
   // ── Promotional fields ──
   trial?: {

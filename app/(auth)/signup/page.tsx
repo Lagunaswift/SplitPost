@@ -7,6 +7,11 @@ import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
 import { getRecaptchaToken } from "@/lib/recaptcha-client";
 
+function getCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 export default function SignupPage() {
   const { user, loading: authLoading, signUp, signInWithGoogle } = useAuth();
   const router = useRouter();
@@ -18,14 +23,33 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const googleNeedsSignup = searchParams.get("reason") === "google-needs-signup";
-  const acquisitionSource = searchParams.get("utm_source") || "direct";
   const referralCode = searchParams.get("ref") || "";
+  const [acquisitionSource, setAcquisitionSource] = useState("direct");
+  const [promoCode, setPromoCode] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && user) {
       router.replace("/dashboard");
     }
   }, [authLoading, user, router]);
+
+  // Capture UTM source and promo code from URL params or cookies
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    const source = params.get("utm_source") || getCookie("acq_source");
+    if (source) {
+      setAcquisitionSource(source);
+      document.cookie = `acq_source=${source};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+    }
+
+    const promo = params.get("promo") || getCookie("promo_code");
+    if (promo) {
+      const code = promo.toUpperCase().trim();
+      setPromoCode(code);
+      document.cookie = `promo_code=${code};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +75,7 @@ export default function SignupPage() {
         setLoading(false);
         return;
       }
-      await signUp(email, password, name, new Date().toISOString(), acquisitionSource);
+      await signUp(email, password, name, new Date().toISOString(), acquisitionSource, promoCode);
 
       // Process referral if present (fire-and-forget — don't block signup)
       if (referralCode) {
@@ -93,7 +117,7 @@ export default function SignupPage() {
         setError("reCAPTCHA verification failed. Please try again.");
         return;
       }
-      await signInWithGoogle(new Date().toISOString(), acquisitionSource);
+      await signInWithGoogle(new Date().toISOString(), acquisitionSource, promoCode);
 
       // Process referral if present
       if (referralCode) {

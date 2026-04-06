@@ -13,7 +13,12 @@ export function getStripe(): Stripe {
   return _stripe;
 }
 
-export async function createCheckoutSession(userId: string, userEmail: string, priceId: string): Promise<string> {
+export async function createCheckoutSession(
+  userId: string,
+  userEmail: string,
+  priceId: string,
+  extraMetadata?: Record<string, string>
+): Promise<string> {
   const stripe = getStripe();
   const session = await stripe.checkout.sessions.create({
     customer_email: userEmail,
@@ -27,7 +32,7 @@ export async function createCheckoutSession(userId: string, userEmail: string, p
     ],
     success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?upgraded=true`,
     cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard`,
-    metadata: { userId },
+    metadata: { userId, ...extraMetadata },
   });
 
   return session.url!;
