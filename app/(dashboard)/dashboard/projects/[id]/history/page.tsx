@@ -103,7 +103,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
             Pillar: {selectedGen.pillarLabel || selectedGen.pillarId}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {selectedGen.platforms.map((pid) => {
+            {(selectedGen.platforms ?? []).map((pid) => {
               const def = PLATFORMS.find((p) => p.id === pid);
               return (
                 <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-xs text-[var(--navy-faint)]">
@@ -216,17 +216,17 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
                   {new Date(gen.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                 </p>
                 <span className="text-xs text-[var(--navy-hint)]">
-                  {gen.platforms.length} platform{gen.platforms.length !== 1 ? "s" : ""}
+                  {(gen.platforms ?? []).length} platform{(gen.platforms ?? []).length !== 1 ? "s" : ""}
                 </span>
               </div>
               <p className="mt-1 text-sm font-medium text-[var(--navy)]">
                 Pillar: {gen.pillarLabel || gen.pillarId}
               </p>
               <p className="mt-1 text-sm text-[var(--navy-soft)] line-clamp-1">
-                {gen.masterContent.slice(0, 80)}{gen.masterContent.length > 80 ? "..." : ""}
+                {(gen.masterContent ?? "").slice(0, 80)}{(gen.masterContent ?? "").length > 80 ? "..." : ""}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {gen.platforms.map((pid) => {
+                {(gen.platforms ?? []).map((pid) => {
                   const def = PLATFORMS.find((p) => p.id === pid);
                   return (
                     <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-[10px] text-[var(--navy-hint)]">

@@ -194,7 +194,19 @@ export async function getGenerations(userId: string, projectId: string, maxResul
     firestoreLimit(maxResults)
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => d.data() as Generation);
+  return snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      ...data,
+      masterContent: data.masterContent ?? "",
+      pillarId: data.pillarId ?? "",
+      pillarLabel: data.pillarLabel ?? "",
+      platforms: data.platforms ?? [],
+      results: data.results ?? [],
+      hooks: data.hooks ?? [],
+      starred: data.starred ?? false,
+    } as Generation;
+  });
 }
 
 /** Lightweight cross-project generation feed. Returns metadata only — strips results/masterContent to reduce memory. */
