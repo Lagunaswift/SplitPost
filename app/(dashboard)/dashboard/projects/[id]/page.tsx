@@ -289,7 +289,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       }
 
       setAdResults(data.results);
-      setUsage((prev) => ({ ...prev, used: prev.used + selectedAdPlatforms.length }));
+      const hasSuccessfulAds = data.results?.some((r: { variants: unknown[] }) => r.variants?.length > 0);
+      if (hasSuccessfulAds) {
+        setUsage((prev) => ({ ...prev, used: prev.used + selectedAdPlatforms.length }));
+      }
       requestAnimationFrame(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
@@ -384,7 +387,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       if (data.partialFailure) {
         setError(`${data.failedPlatforms} platform(s) failed to generate. Successful results are shown below.`);
       }
-      setUsage((prev) => ({ ...prev, used: prev.used + 1 }));
+      // Only increment the displayed counter if the server actually counted it
+      // (at least one platform succeeded — all-error responses don't consume a generation)
+      const hasSuccessful = data.results?.some((r: PlatformResult) => !r.error);
+      if (hasSuccessful) {
+        setUsage((prev) => ({ ...prev, used: prev.used + 1 }));
+      }
       requestAnimationFrame(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });

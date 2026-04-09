@@ -270,8 +270,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 10. Increment usage
-  await incrementUsage(userId, cost);
+  // 10. Increment usage — only if at least one platform produced variants
+  const hasAnyContent = results.some((r) => r.variants.length > 0);
+  if (hasAnyContent) {
+    await incrementUsage(userId, cost);
+  }
 
   // 11. Save generation (ad type) to Firestore
   try {
