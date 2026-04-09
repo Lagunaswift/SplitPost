@@ -34,7 +34,7 @@ function getEffectiveUsage(user: User): { used: number; limit: number; bonusGens
   };
 }
 import Link from "next/link";
-import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { DashboardPageSkeleton } from "@/components/ui/skeleton";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { v4 as uuid } from "uuid";
 
@@ -313,9 +313,7 @@ export default function DashboardPage() {
       )}
 
       {loading ? (
-        <div className="mt-12 flex justify-center">
-          <LoadingLogo messages={["Loading your projects..."]} size={56} />
-        </div>
+        <DashboardPageSkeleton />
       ) : projects.length === 0 ? (
         <EmptyState
           title="No projects yet. Create your first one to get started."

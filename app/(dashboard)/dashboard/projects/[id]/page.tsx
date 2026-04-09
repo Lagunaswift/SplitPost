@@ -467,6 +467,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         </div>
         <div className="flex items-center gap-3">
           <Link
+            href="/dashboard"
+            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+          >
+            Projects
+          </Link>
+          <Link
             href={`/dashboard/projects/${project.id}/history`}
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >

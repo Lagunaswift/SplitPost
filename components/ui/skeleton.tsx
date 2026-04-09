@@ -449,3 +449,89 @@ export function VoicePageSkeleton() {
     </div>
   );
 }
+
+/* ── Dashboard page ───────────────────────────────────────────────────── */
+
+function ProjectCardSkeleton() {
+  return (
+    <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] overflow-hidden">
+      <div className="p-5 sm:p-6">
+        {/* Color dot + project name */}
+        <div className="flex items-center gap-3 pr-8">
+          <Skeleton width={16} height={16} variant="circular" />
+          <Skeleton width="60%" height={16} />
+        </div>
+        {/* Description */}
+        <Skeleton width="90%" height={14} className="mt-2" />
+        <Skeleton width="65%" height={14} className="mt-1" />
+        {/* Platform pills */}
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          <Skeleton width={65} height={22} variant="rectangular" className="rounded-full" />
+          <Skeleton width={55} height={22} variant="rectangular" className="rounded-full" />
+          <Skeleton width={50} height={22} variant="rectangular" className="rounded-full" />
+        </div>
+        {/* Pillar count */}
+        <Skeleton width={70} height={12} className="mt-3" />
+      </div>
+    </div>
+  );
+}
+
+export function DashboardPageSkeleton() {
+  return (
+    <div>
+      {/* Project grid */}
+      <div className="mt-section grid gap-snug sm:grid-cols-2 lg:grid-cols-3">
+        <ProjectCardSkeleton />
+        <ProjectCardSkeleton />
+        <ProjectCardSkeleton />
+      </div>
+
+      {/* Usage + Activity grid */}
+      <div className="mt-section grid gap-default lg:grid-cols-3">
+        {/* Usage widget */}
+        <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
+          <Skeleton width={130} height={14} />
+          <div className="mt-3 flex items-end gap-2">
+            <Skeleton width={50} height={32} />
+            <Skeleton width={80} height={14} className="mb-1" />
+          </div>
+          <Skeleton height={8} variant="rectangular" className="mt-2 rounded-full" />
+          <div className="mt-4 pt-4 border-t border-[var(--border-light)]">
+            <Skeleton width={120} height={12} className="mb-2" />
+            <div className="space-y-1.5">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center justify-between">
+                  <Skeleton width={70} height={12} />
+                  <Skeleton width={20} height={12} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Activity feed */}
+        <div className="lg:col-span-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
+          <Skeleton width={120} height={14} />
+          <div className="mt-3 space-y-2">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex items-center justify-between rounded-xl px-3 py-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Skeleton width={12} height={12} variant="circular" />
+                  <div>
+                    <Skeleton width={180 + i * 10} height={14} />
+                    <div className="flex gap-1.5 mt-0.5">
+                      <Skeleton width={55} height={10} />
+                      <Skeleton width={45} height={10} />
+                    </div>
+                  </div>
+                </div>
+                <Skeleton width={50} height={12} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
