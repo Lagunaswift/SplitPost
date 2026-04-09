@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
 
 export function DeleteAccountButton() {
   const { getIdToken, signOut } = useAuth();
@@ -47,7 +48,7 @@ export function DeleteAccountButton() {
     return (
       <button
         onClick={() => setShowConfirm(true)}
-        className="text-sm text-[#DC2626] hover:underline"
+        className="text-body-sm text-error hover:underline"
       >
         Delete my account
       </button>
@@ -55,16 +56,16 @@ export function DeleteAccountButton() {
   }
 
   return (
-    <div className="rounded-xl border border-[#DC2626]/20 bg-[#FEF2F2] p-4">
-      <h3 className="text-sm font-semibold text-[#DC2626] mb-2">
+    <div className="rounded-xl border border-error/20 bg-error-subtle p-4">
+      <h3 className="text-h6 text-error mb-2">
         Delete your account permanently
       </h3>
-      <p className="text-xs text-[#7F1D1D] leading-relaxed mb-3">
+      <p className="text-caption text-error-strong leading-relaxed mb-3">
         This will permanently delete your account, all projects, voice profiles,
         generation history, and saved articles. If you have an active
         subscription, it will be cancelled immediately. This cannot be undone.
       </p>
-      <p className="text-xs text-[#7F1D1D] mb-2">
+      <p className="text-caption text-error-strong mb-2">
         Type <strong>delete my account</strong> to confirm:
       </p>
       <input
@@ -72,29 +73,31 @@ export function DeleteAccountButton() {
         value={typedConfirm}
         onChange={(e) => setTypedConfirm(e.target.value)}
         placeholder="delete my account"
-        className="w-full rounded-lg border border-[#DC2626]/20 px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-1 focus:ring-[#DC2626]/40"
+        className="w-full rounded-lg border border-error/20 px-3 py-2 text-body-sm mb-3 focus:outline-none focus:ring-1 focus:ring-error/40"
         autoComplete="off"
       />
       <div className="flex gap-2">
-        <button
+        <Button
+          variant="destructive"
           onClick={handleDelete}
-          disabled={typedConfirm !== "delete my account" || loading}
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-[#DC2626] text-white disabled:opacity-40 hover:bg-[#B91C1C] transition-colors"
+          disabled={typedConfirm !== "delete my account"}
+          loading={loading}
+          loadingText="Deleting..."
         >
-          {loading ? "Deleting..." : "Permanently delete"}
-        </button>
-        <button
+          Permanently delete
+        </Button>
+        <Button
+          variant="outline"
           onClick={() => {
             setShowConfirm(false);
             setTypedConfirm("");
             setError("");
           }}
-          className="px-4 py-2 rounded-lg text-sm font-medium border border-[var(--border)] text-[var(--navy)] hover:bg-[var(--white-deep)] transition-colors"
         >
           Cancel
-        </button>
+        </Button>
       </div>
-      {error && <p className="mt-2 text-xs text-[#DC2626]">{error}</p>}
+      {error && <p className="mt-2 text-caption text-error">{error}</p>}
     </div>
   );
 }

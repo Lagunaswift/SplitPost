@@ -70,14 +70,14 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
 
         <header className="mb-12">
           <div className="flex items-center gap-4 mb-4">
-            <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--navy-hint)]">
+            <span className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-hint)]">
               {new Date(post.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
             </span>
-            <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--navy-hint)]">
+            <span className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-hint)]">
               {post.readingTime}
             </span>
           </div>
-          <h1 className="font-[family-name:var(--font-display)] text-4xl md:text-5xl tracking-tight leading-tight">
+          <h1 className="font-display text-4xl md:text-5xl tracking-tight leading-tight">
             {post.title}
           </h1>
           {post.tags.length > 0 && (
@@ -85,7 +85,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
               {post.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="text-[10px] font-[family-name:var(--font-mono)] bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5"
+                  className="text-overline font-mono bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5"
                 >
                   {tag}
                 </span>
@@ -94,15 +94,15 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
           )}
         </header>
 
-        <article className="prose prose-lg max-w-none prose-headings:font-[family-name:var(--font-display)] prose-headings:tracking-tight prose-headings:text-[var(--navy)] prose-p:font-[family-name:var(--font-body)] prose-p:text-[var(--navy-soft)] prose-p:leading-relaxed prose-a:text-[var(--rose)] prose-a:no-underline hover:prose-a:underline prose-strong:text-[var(--navy)] prose-code:font-[family-name:var(--font-mono)] prose-code:text-[var(--navy)] prose-code:bg-[var(--white-deep)] prose-code:rounded prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-blockquote:border-[var(--rose)] prose-blockquote:text-[var(--navy-faint)] prose-li:font-[family-name:var(--font-body)] prose-li:text-[var(--navy-soft)]">
+        <article className="prose prose-lg max-w-none prose-headings:font-display prose-headings:tracking-tight prose-headings:text-[var(--navy)] prose-p:font-body prose-p:text-[var(--navy-soft)] prose-p:leading-relaxed prose-a:text-[var(--rose)] prose-a:no-underline hover:prose-a:underline prose-strong:text-[var(--navy)] prose-code:font-mono prose-code:text-[var(--navy)] prose-code:bg-[var(--white-deep)] prose-code:rounded prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-blockquote:border-[var(--rose)] prose-blockquote:text-[var(--navy-faint)] prose-li:font-body prose-li:text-[var(--navy-soft)]">
           <MDXRemote source={post.content} components={mdxComponents} />
         </article>
 
         <div className="mt-16 rounded-2xl border border-[var(--border)] bg-[var(--white-deep)] p-8">
-          <p className="font-[family-name:var(--font-display)] text-xl tracking-tight">
+          <p className="font-display text-xl tracking-tight">
             SplitPost does this automatically.
           </p>
-          <p className="mt-3 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+          <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
             Define your voice rules once. Paste your content. Get platform-native output that sounds like you — validated before you see it.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -124,7 +124,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
         <div className="mt-8">
           <Link
             href="/blog"
-            className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+            className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
           >
             &larr; All posts
           </Link>

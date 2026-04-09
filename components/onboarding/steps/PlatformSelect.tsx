@@ -32,10 +32,10 @@ export function PlatformSelect({ platforms, onPlatformsChange, plan = "free" }: 
   return (
     <div>
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Where do you post?
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Select the platforms you want to generate content for. The first one you pick becomes your primary platform.
         </p>
         <div className="flex gap-2 flex-wrap">
@@ -47,7 +47,7 @@ export function PlatformSelect({ platforms, onPlatformsChange, plan = "free" }: 
                 key={group.key}
                 type="button"
                 onClick={() => !disabled && toggle(group.key)}
-                className={`px-3.5 py-1.5 rounded-full text-[13px] cursor-pointer transition-all duration-150 select-none border-[1.5px] ${
+                className={`px-3.5 py-1.5 rounded-full text-body-sm cursor-pointer transition-all duration-150 select-none border-[1.5px] ${
                   active
                     ? "bg-[var(--sage-light)] text-[var(--sage-dark)] border-[var(--sage)]"
                     : disabled
@@ -65,7 +65,7 @@ export function PlatformSelect({ platforms, onPlatformsChange, plan = "free" }: 
       {/* Counter */}
       <div className="mb-5">
         <span
-          className={`text-[13px] font-medium ${
+          className={`text-body-sm font-medium ${
             platforms.length >= 1
               ? "text-[var(--sage-dark)]"
               : "text-[var(--navy-faint)]"
@@ -74,7 +74,7 @@ export function PlatformSelect({ platforms, onPlatformsChange, plan = "free" }: 
           {platforms.length} platform{platforms.length !== 1 ? "s" : ""} selected
         </span>
         {atLimit && plan === "free" && (
-          <p className="text-[12px] text-[var(--rose-deep)] mt-1 leading-relaxed">
+          <p className="text-caption text-[var(--rose-deep)] mt-1 leading-relaxed">
             Free plan supports up to {limit} platforms. Upgrade for more.
           </p>
         )}
@@ -83,7 +83,7 @@ export function PlatformSelect({ platforms, onPlatformsChange, plan = "free" }: 
       {/* Selected platforms with primary indicator */}
       {platforms.length > 1 && (
         <div className="space-y-2">
-          <p className="text-[13px] text-[var(--navy-faint)] mb-1">
+          <p className="text-body-sm text-[var(--navy-faint)] mb-1">
             Tap to set your primary platform (voice will be optimised for it):
           </p>
           {platforms.map((p) => {
@@ -93,7 +93,7 @@ export function PlatformSelect({ platforms, onPlatformsChange, plan = "free" }: 
                 key={p.platformId}
                 type="button"
                 onClick={() => setPrimary(p.platformId)}
-                className={`flex items-center gap-2 w-full px-4 py-3 rounded-xl border-[1.5px] text-left text-sm transition-all ${
+                className={`flex items-center gap-2 w-full px-4 py-3 rounded-xl border-[1.5px] text-left text-body-sm transition-all ${
                   p.isPrimary
                     ? "border-[var(--sage)] bg-[var(--sage-light)]"
                     : "border-[var(--border)] bg-[var(--card-bg)] hover:border-[var(--navy-hint)]"
@@ -103,7 +103,7 @@ export function PlatformSelect({ platforms, onPlatformsChange, plan = "free" }: 
                   {group?.label ?? p.platformId}
                 </span>
                 {p.isPrimary && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--sage)] text-white font-medium">
+                  <span className="text-overline px-2 py-0.5 rounded-full bg-[var(--sage)] text-white font-medium">
                     primary
                   </span>
                 )}

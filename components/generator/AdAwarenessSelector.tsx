@@ -10,7 +10,7 @@ interface AdAwarenessSelectorProps {
 export function AdAwarenessSelector({ value, onChange }: AdAwarenessSelectorProps) {
   return (
     <div className="mt-4">
-      <label className="block text-sm font-medium text-[var(--navy)] mb-2">Audience Temperature</label>
+      <label className="block text-body-sm font-medium text-[var(--navy)] mb-2">Audience Temperature</label>
       <div className="flex gap-2">
         {AD_AWARENESS_PHASES.map((phase) => {
           const isSelected = value === phase.id;
@@ -25,9 +25,9 @@ export function AdAwarenessSelector({ value, onChange }: AdAwarenessSelectorProp
                   : "border-[var(--border)] bg-[var(--card-bg)] hover:border-[var(--navy-faint)]"
               }`}
             >
-              <span className="text-xs font-semibold text-[var(--navy)]">{phase.label}</span>
-              <p className="text-[10px] text-[var(--navy-hint)] mt-0.5">{phase.description}</p>
-              <p className="text-[9px] text-[var(--navy-hint)] mt-1 italic">{phase.funnelStage}</p>
+              <span className="text-caption font-semibold text-[var(--navy)]">{phase.label}</span>
+              <p className="text-overline text-[var(--navy-hint)] mt-0.5">{phase.description}</p>
+              <p className="text-overline text-[var(--navy-hint)] mt-1 italic">{phase.funnelStage}</p>
             </button>
           );
         })}

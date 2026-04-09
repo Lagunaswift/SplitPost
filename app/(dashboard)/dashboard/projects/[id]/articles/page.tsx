@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useEffect, useState, useRef, use } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getProject } from "@/lib/db";
 import { Project, Article, PLAN_LIMITS } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import Link from "next/link";
+import { ArticlesPageSkeleton } from "@/components/ui/skeleton";
+import readingTime from "reading-time";
+import { toast } from "sonner";
 
 export default function ArticlesPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
@@ -67,21 +70,39 @@ export default function ArticlesPage(props: { params: Promise<{ id: string }> })
     }
   };
 
-  const handleDelete = async (articleId: string) => {
+  const pendingDeleteRef = useRef<Set<string>>(new Set());
+
+  const handleDelete = (articleId: string) => {
+    const original = articles;
+    setArticles((prev) => prev.filter((a) => a.id !== articleId));
+    pendingDeleteRef.current.add(articleId);
+
+    toast("Article deleted", {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          pendingDeleteRef.current.delete(articleId);
+          setArticles(original);
+        },
+      },
+      duration: 5000,
+      onAutoClose: () => commitDelete(articleId),
+      onDismiss: () => commitDelete(articleId),
+    });
+  };
+
+  const commitDelete = async (articleId: string) => {
+    if (!pendingDeleteRef.current.has(articleId)) return;
+    pendingDeleteRef.current.delete(articleId);
     const token = await getIdToken();
     await fetch(`/api/articles/${articleId}`, {
       method: "DELETE",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    setArticles((prev) => prev.filter((a) => a.id !== articleId));
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
-      </div>
-    );
+    return <ArticlesPageSkeleton />;
   }
 
   if (!project) {
@@ -170,7 +191,8 @@ export default function ArticlesPage(props: { params: Promise<{ id: string }> })
                 <div className="flex-1 min-w-0">
                   <h3 className="text-sm font-medium text-[var(--navy)] truncate">{article.title}</h3>
                   <div className="mt-1 flex items-center gap-3 text-xs text-[var(--navy-hint)]">
-                    <span>{article.charCount.toLocaleString()} chars</span>
+                    <span>{readingTime(article.content || "").words} words</span>
+                    <span>{readingTime(article.content || "").text}</span>
                     <span>Used {article.usedCount} time{article.usedCount !== 1 ? "s" : ""}</span>
                     <span>{new Date(article.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
                   </div>
@@ -206,7 +228,7 @@ function Header({ project }: { project: Project }) {
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-3">
         <div className="h-5 w-5 rounded-full" style={{ backgroundColor: project.color }} />
-        <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">Article Library</h1>
+        <h1 className="font-display text-h3 text-[var(--navy)]">Article Library</h1>
       </div>
       <div className="flex items-center gap-3">
         <Link

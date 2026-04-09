@@ -19,10 +19,10 @@ export function PasteContent({
   return (
     <div>
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Paste your content
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Paste 3-5 posts, articles, or writing samples that represent your
           voice. The more you provide, the better the analysis.
         </p>
@@ -32,12 +32,12 @@ export function PasteContent({
           placeholder="Paste your writing samples here..."
           rows={12}
           disabled={isExtracting}
-          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[200px] disabled:opacity-50"
+          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[200px] disabled:opacity-50"
         />
       </div>
 
       {/* Info box */}
-      <div className="p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 text-[13px] text-[var(--sage-dark)] leading-relaxed mb-7">
+      <div className="p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 text-body-sm text-[var(--sage-dark)] leading-relaxed mb-7">
         <strong className="font-medium">What happens next:</strong> We&apos;ll
         analyse your writing to detect tone, formality, vocabulary patterns,
         sentence structure, and any phrases you naturally avoid. You&apos;ll be
@@ -48,7 +48,7 @@ export function PasteContent({
         type="button"
         onClick={onAnalyse}
         disabled={isExtracting || extractedContent.trim().length < 100}
-        className="w-full py-3.5 rounded-xl bg-[var(--rose)] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="w-full py-3.5 rounded-xl bg-[var(--rose)] text-white text-h6 hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
         {isExtracting ? (
           <>

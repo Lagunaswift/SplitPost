@@ -143,10 +143,10 @@ export function ContentPillars({
 
       {/* ── Preset chips ── */}
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Choose content pillars
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Recurring topics and angles you post about. Click a preset to add it, or type your own below. Maximum {MAX_PILLARS}.
         </p>
         <div className="flex gap-2 flex-wrap">
@@ -158,7 +158,7 @@ export function ContentPillars({
                 type="button"
                 onClick={() => addPreset(preset)}
                 disabled={!isActive && isAtMax}
-                className={`px-3.5 py-1.5 rounded-full text-[13px] cursor-pointer transition-all duration-150 select-none border-[1.5px] disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`px-3.5 py-1.5 rounded-full text-body-sm cursor-pointer transition-all duration-150 select-none border-[1.5px] disabled:opacity-40 disabled:cursor-not-allowed ${
                   isActive
                     ? "bg-[var(--sage-light)] text-[var(--sage-dark)] border-[var(--sage)]"
                     : "bg-[var(--card-bg)] text-[var(--navy-faint)] border-[var(--border)] hover:border-[var(--navy-hint)]"
@@ -182,7 +182,7 @@ export function ContentPillars({
               onKeyDown={(e) => e.key === "Enter" && addCustom()}
               placeholder="Add a custom pillar (e.g. Brew guides)"
               disabled={isAtMax}
-              className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-40"
+              className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-40"
             />
             {customInput.trim() && (
               <input
@@ -192,7 +192,7 @@ export function ContentPillars({
                 onKeyDown={(e) => e.key === "Enter" && addCustom()}
                 placeholder="List 6-8 topic angles, e.g. sleep quality, stress load, deload timing, nutrition"
                 disabled={isAtMax}
-                className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-xs text-[var(--navy-faint)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-40"
+                className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-caption text-[var(--navy-faint)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-40"
               />
             )}
           </div>
@@ -200,7 +200,7 @@ export function ContentPillars({
             type="button"
             onClick={addCustom}
             disabled={!customInput.trim() || isAtMax}
-            className="px-4 py-3 rounded-xl bg-[var(--navy)] text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed self-start"
+            className="px-4 py-3 rounded-xl bg-[var(--navy)] text-white text-body-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed self-start"
           >
             Add
           </button>
@@ -208,7 +208,7 @@ export function ContentPillars({
 
         {/* At-limit flash message */}
         {atLimit && (
-          <p className="mt-2 text-[13px] text-[var(--rose-deep)]">
+          <p className="mt-2 text-body-sm text-[var(--rose-deep)]">
             {MAX_PILLARS} is the recommended maximum for a consistent content strategy. Remove a pillar before adding another.
           </p>
         )}
@@ -217,7 +217,7 @@ export function ContentPillars({
       {/* ── Counter ── */}
       <div className="mb-5">
         <span
-          className={`text-[13px] font-medium ${
+          className={`text-body-sm font-medium ${
             activePillars.length >= 3 && activePillars.length <= MAX_PILLARS
               ? "text-[var(--sage-dark)]"
               : activePillars.length > MAX_PILLARS
@@ -238,7 +238,7 @@ export function ContentPillars({
               className="rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] overflow-hidden"
             >
               <div className="flex items-center justify-between px-4 py-3">
-                <span className="text-sm font-medium text-[var(--navy)]">{pillar.label}</span>
+                <span className="text-h6 text-[var(--navy)]">{pillar.label}</span>
                 <LoadingLogo
                   messages={getPillarMessages(pillar.label)}
                   size={32}
@@ -263,15 +263,15 @@ export function ContentPillars({
             <div className="flex items-center justify-between px-4 py-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-[var(--navy)]">
+                  <span className="text-h6 text-[var(--navy)]">
                     {pillar.label}
                   </span>
                   {presetLabels.includes(pillar.label) ? (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] font-medium">
+                    <span className="text-overline px-2 py-0.5 rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] font-medium">
                       preset
                     </span>
                   ) : (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] font-medium">
+                    <span className="text-overline px-2 py-0.5 rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] font-medium">
                       custom
                     </span>
                   )}
@@ -279,28 +279,28 @@ export function ContentPillars({
                   {pillar.structure && (
                     <span
                       title="Structure template ready"
-                      className="text-[10px] text-[var(--sage-dark)] opacity-60"
+                      className="text-overline text-[var(--sage-dark)] opacity-60"
                     >
                       ✓ structured
                     </span>
                   )}
                 </div>
                 {pillar.hint && (
-                  <p className="text-xs text-[var(--navy-faint)] mt-0.5 truncate">{pillar.hint}</p>
+                  <p className="text-caption text-[var(--navy-faint)] mt-0.5 truncate">{pillar.hint}</p>
                 )}
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => toggleExpand(pillar.id)}
-                  className="text-[13px] text-[var(--navy-faint)] hover:text-[var(--navy)]"
+                  className="text-body-sm text-[var(--navy-faint)] hover:text-[var(--navy)]"
                 >
                   {expandedIds.has(pillar.id) ? "Collapse" : "Edit"}
                 </button>
                 <button
                   type="button"
                   onClick={() => removePillar(pillar.id)}
-                  className="text-[13px] text-[var(--rose)] hover:text-[var(--rose-deep)]"
+                  className="text-body-sm text-[var(--rose)] hover:text-[var(--rose-deep)]"
                 >
                   Remove
                 </button>
@@ -311,7 +311,7 @@ export function ContentPillars({
             {expandedIds.has(pillar.id) && (
               <div className="px-4 pb-4 pt-1 border-t border-[var(--border-light)] space-y-3">
                 <div>
-                  <label className="text-[13px] font-medium text-[var(--navy-faint)] mb-1 block">
+                  <label className="text-body-sm font-medium text-[var(--navy-faint)] mb-1 block">
                     Hint
                   </label>
                   <input
@@ -319,16 +319,16 @@ export function ContentPillars({
                     value={pillar.hint}
                     onChange={(e) => updatePillar(pillar.id, "hint", e.target.value)}
                     placeholder="List 6-8 topic angles, e.g. sleep quality, stress load, deload timing, nutrition, age-related changes"
-                    className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+                    className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
                   />
                   {pillar.hint && (pillar.hint.split(",").length - 1) < 4 && (
-                    <p className="text-[10px] text-amber-500 mt-1">Broader hints produce more varied output — try listing 6-8 topic angles</p>
+                    <p className="text-overline text-amber-500 mt-1">Broader hints produce more varied output — try listing 6-8 topic angles</p>
                   )}
                 </div>
                 <div>
-                  <label className="text-[13px] font-medium text-[var(--navy-faint)] mb-1 block">
+                  <label className="text-body-sm font-medium text-[var(--navy-faint)] mb-1 block">
                     Structure guidelines
-                    <span className="ml-2 text-[11px] font-normal text-[var(--navy-hint)]">
+                    <span className="ml-2 text-overline font-normal text-[var(--navy-hint)]">
                       Auto-generated — edit to refine
                     </span>
                   </label>
@@ -337,7 +337,7 @@ export function ContentPillars({
                     onChange={(e) => updatePillar(pillar.id, "structure", e.target.value)}
                     placeholder="How should posts in this pillar be structured?"
                     rows={4}
-                    className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
+                    className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
                   />
                 </div>
               </div>

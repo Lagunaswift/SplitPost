@@ -10,12 +10,12 @@ export default function ReportPage() {
       <div className="max-w-[720px] mx-auto px-6 py-20">
         <Link
           href="/"
-          className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[2px] text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+          className="font-mono text-overline uppercase tracking-[2px] text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
         >
           &larr; Back to home
         </Link>
 
-        <h1 className="font-[family-name:var(--font-display)] text-3xl mt-8 mb-2">
+        <h1 className="font-display text-3xl mt-8 mb-2">
           Report Intellectual Property Infringement
         </h1>
         <p className="text-sm text-[var(--navy-faint)] mb-10">

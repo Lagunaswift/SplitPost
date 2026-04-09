@@ -8,7 +8,7 @@ interface ToggleChipProps {
 }
 
 export function ToggleChip({ label, active, variant, onClick }: ToggleChipProps) {
-  const base = "px-3.5 py-1.5 rounded-full text-[13px] cursor-pointer transition-all duration-150 select-none border-[1.5px]";
+  const base = "px-3.5 py-1.5 rounded-full text-body-sm cursor-pointer transition-all duration-150 select-none border-[1.5px]";
   const styles = active
     ? variant === "ban"
       ? "bg-[var(--rose-light)] text-[var(--rose-deep)] border-[var(--rose)]"

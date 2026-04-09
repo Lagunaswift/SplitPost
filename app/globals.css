@@ -4,6 +4,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Legacy aliases — kept for existing component references */
   --white: #FAF7F5;
   --white-deep: #F2ECE8;
   --white-dark: #E8E0D8;
@@ -24,9 +25,132 @@
 
   --background: #FAF7F5;
   --foreground: #1E2A3A;
+
+  /* ── Nine-step colour scales ──────────────────
+     HSL channels, use with hsl(var(--token)).
+     ──────────────────────────────────────────── */
+
+  /* Dusty rose — primary accent */
+  --rose-50:  350 55% 97%;
+  --rose-100: 350 50% 92%;
+  --rose-200: 350 45% 85%;
+  --rose-300: 350 40% 76%;
+  --rose-400: 350 36% 68%;
+  --rose-500: 350 33% 62%;  /* #C47A8A anchor */
+  --rose-600: 350 35% 52%;
+  --rose-700: 350 38% 42%;
+  --rose-800: 350 40% 32%;
+  --rose-900: 350 42% 22%;
+
+  /* Sage green — secondary accent */
+  --sage-50:  130 28% 96%;
+  --sage-100: 130 24% 90%;
+  --sage-200: 130 20% 80%;
+  --sage-300: 130 18% 70%;
+  --sage-400: 130 16% 60%;
+  --sage-500: 130 14% 49%;  /* #6B8F71 anchor */
+  --sage-600: 130 16% 40%;
+  --sage-700: 130 18% 31%;
+  --sage-800: 130 20% 22%;
+  --sage-900: 130 22% 14%;
+
+  /* Navy — dark surfaces */
+  --navy-950: 213 35% 8%;
+  --navy-900: 213 32% 12%;
+  --navy-850: 213 30% 15%;
+  --navy-800: 213 32% 17%;  /* #1E2A3A anchor */
+  --navy-700: 213 28% 22%;
+  --navy-600: 213 24% 30%;
+  --navy-500: 213 20% 42%;
+  --navy-400: 213 16% 55%;
+  --navy-300: 213 14% 70%;
+  --navy-200: 213 12% 82%;
+  --navy-100: 213 10% 92%;
+
+  /* Cream — light surfaces */
+  --cream-50:  18 50% 99%;
+  --cream-100: 18 40% 98%;  /* #FAF7F5 anchor */
+  --cream-200: 18 30% 95%;
+  --cream-300: 18 22% 90%;
+  --cream-400: 18 16% 82%;
+  --cream-500: 18 12% 65%;
+  --cream-600: 18 10% 48%;
+  --cream-700: 18 12% 34%;
+  --cream-800: 18 15% 22%;
+  --cream-900: 18 20% 12%;
+
+  /* ── Status colours ───────────────────────── */
+  --success-subtle:  142 50% 94%;
+  --success-default: 142 55% 42%;
+  --success-strong:  142 60% 55%;
+
+  --warning-subtle:  38 80% 94%;
+  --warning-default: 38 85% 50%;
+  --warning-strong:  38 90% 60%;
+
+  --error-subtle:  0 60% 95%;
+  --error-default: 0 70% 52%;
+  --error-strong:  0 75% 62%;
+
+  --info-subtle:  210 60% 95%;
+  --info-default: 210 70% 52%;
+  --info-strong:  210 75% 62%;
+
+  /* ── Voice violation tokens ───────────────── *
+   * Two real states: passed (clean) and rewritten
+   * (Sonnet caught and fixed). Original/fixed
+   * describe the diff within a rewritten violation.
+   * ──────────────────────────────────────────── */
+  --violation-passed-bg:     130 28% 94%;
+  --violation-passed-border: 130 30% 55%;
+  --violation-passed-text:   130 40% 18%;
+
+  --violation-original-bg:   350 50% 95%;
+  --violation-original-text: 350 40% 32%;
+
+  --violation-fixed-bg:      130 28% 94%;
+  --violation-fixed-text:    130 40% 18%;
+
+  /* ── Semantic layer ───────────────────────── */
+
+  /* Brand (rose) */
+  --brand-default: var(--rose-500);
+  --brand-hover: var(--rose-600);
+  --brand-active: var(--rose-700);
+  --brand-subtle: var(--rose-100);
+  --brand-muted: var(--rose-50);
+  --brand-foreground: var(--cream-50);
+
+  /* Accent (sage) */
+  --accent-default: var(--sage-500);
+  --accent-hover: var(--sage-600);
+  --accent-subtle: var(--sage-100);
+  --accent-foreground: var(--cream-50);
+
+  /* Surfaces */
+  --surface-page: var(--cream-100);
+  --surface-card: var(--cream-50);
+  --surface-elevated: 0 0% 100%;
+  --surface-overlay: var(--cream-200);
+  --surface-hover: var(--cream-200);
+  --surface-sunken: var(--cream-200);
+
+  /* Text */
+  --text-primary: var(--navy-900);
+  --text-secondary: var(--navy-700);
+  --text-muted: var(--navy-500);
+  --text-disabled: var(--navy-400);
+  --text-inverse: var(--cream-50);
+
+  /* Borders (semantic) */
+  --border-default: var(--cream-300);
+  --border-hover: var(--cream-400);
+  --border-focus: var(--rose-500);
+  --border-strong: var(--navy-300);
 }
 
 .dark {
+  /* Legacy aliases — dark mode overrides */
   --white: #0F1219;
   --white-deep: #161B24;
   --white-dark: #1E2530;
@@ -47,9 +171,61 @@
 
   --background: #0F1219;
   --foreground: #E8ECF0;
+
+  /* ── Status colours (dark) ────────────────── */
+  --success-subtle:  142 50% 18%;
+  --success-default: 142 55% 42%;
+  --success-strong:  142 60% 55%;
+
+  --warning-subtle:  38 80% 18%;
+  --warning-default: 38 85% 50%;
+  --warning-strong:  38 90% 60%;
+
+  --error-subtle:  0 60% 18%;
+  --error-default: 0 70% 52%;
+  --error-strong:  0 75% 62%;
+
+  --info-subtle:  210 60% 18%;
+  --info-default: 210 70% 52%;
+  --info-strong:  210 75% 62%;
+
+  /* ── Voice violation tokens (dark) ────────── */
+  --violation-passed-bg:     130 28% 16%;
+  --violation-passed-border: 130 30% 45%;
+  --violation-passed-text:   130 40% 75%;
+
+  --violation-original-bg:   350 50% 18%;
+  --violation-original-text: 350 40% 78%;
+
+  --violation-fixed-bg:      130 28% 16%;
+  --violation-fixed-text:    130 40% 75%;
+
+  /* ── Semantic layer (dark) ────────────────── */
+
+  /* Surfaces rebind to navy */
+  --surface-page: var(--navy-900);
+  --surface-card: var(--navy-800);
+  --surface-elevated: var(--navy-850);
+  --surface-overlay: var(--navy-950);
+  --surface-hover: var(--navy-700);
+  --surface-sunken: var(--navy-850);
+
+  /* Text rebinds to cream */
+  --text-primary: var(--cream-100);
+  --text-secondary: var(--cream-300);
+  --text-muted: var(--cream-500);
+  --text-disabled: var(--cream-600);
+  --text-inverse: var(--navy-900);
+
+  /* Borders */
+  --border-default: var(--navy-700);
+  --border-hover: var(--navy-600);
+  --border-focus: var(--rose-500);
+  --border-strong: var(--navy-500);
 }
 
 @theme inline {
+  /* Legacy colour utilities — kept for existing components */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: #ffffff;
@@ -72,15 +248,239 @@
   --color-border: var(--border);
   --color-border-light: var(--border-light);
   --color-card-bg: var(--card-bg);
+
+  /* ── Scale utilities (hsl-wrapped) ────────── */
+
+  /* Rose scale */
+  --color-rose-50: hsl(var(--rose-50));
+  --color-rose-100: hsl(var(--rose-100));
+  --color-rose-200: hsl(var(--rose-200));
+  --color-rose-300: hsl(var(--rose-300));
+  --color-rose-400: hsl(var(--rose-400));
+  --color-rose-500: hsl(var(--rose-500));
+  --color-rose-600: hsl(var(--rose-600));
+  --color-rose-700: hsl(var(--rose-700));
+  --color-rose-800: hsl(var(--rose-800));
+  --color-rose-900: hsl(var(--rose-900));
+
+  /* Sage scale */
+  --color-sage-50: hsl(var(--sage-50));
+  --color-sage-100: hsl(var(--sage-100));
+  --color-sage-200: hsl(var(--sage-200));
+  --color-sage-300: hsl(var(--sage-300));
+  --color-sage-400: hsl(var(--sage-400));
+  --color-sage-500: hsl(var(--sage-500));
+  --color-sage-600: hsl(var(--sage-600));
+  --color-sage-700: hsl(var(--sage-700));
+  --color-sage-800: hsl(var(--sage-800));
+  --color-sage-900: hsl(var(--sage-900));
+
+  /* Navy scale */
+  --color-navy-100: hsl(var(--navy-100));
+  --color-navy-200: hsl(var(--navy-200));
+  --color-navy-300: hsl(var(--navy-300));
+  --color-navy-400: hsl(var(--navy-400));
+  --color-navy-500: hsl(var(--navy-500));
+  --color-navy-600: hsl(var(--navy-600));
+  --color-navy-700: hsl(var(--navy-700));
+  --color-navy-800: hsl(var(--navy-800));
+  --color-navy-850: hsl(var(--navy-850));
+  --color-navy-900: hsl(var(--navy-900));
+  --color-navy-950: hsl(var(--navy-950));
+
+  /* Cream scale */
+  --color-cream-50: hsl(var(--cream-50));
+  --color-cream-100: hsl(var(--cream-100));
+  --color-cream-200: hsl(var(--cream-200));
+  --color-cream-300: hsl(var(--cream-300));
+  --color-cream-400: hsl(var(--cream-400));
+  --color-cream-500: hsl(var(--cream-500));
+  --color-cream-600: hsl(var(--cream-600));
+  --color-cream-700: hsl(var(--cream-700));
+  --color-cream-800: hsl(var(--cream-800));
+  --color-cream-900: hsl(var(--cream-900));
+
+  /* ── Semantic colour utilities ────────────── */
+
+  /* Brand */
+  --color-brand: hsl(var(--brand-default));
+  --color-brand-hover: hsl(var(--brand-hover));
+  --color-brand-active: hsl(var(--brand-active));
+  --color-brand-subtle: hsl(var(--brand-subtle));
+  --color-brand-muted: hsl(var(--brand-muted));
+  --color-brand-foreground: hsl(var(--brand-foreground));
+
+  /* Accent */
+  --color-accent: hsl(var(--accent-default));
+  --color-accent-hover: hsl(var(--accent-hover));
+  --color-accent-subtle: hsl(var(--accent-subtle));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  /* Surfaces */
+  --color-surface-page: hsl(var(--surface-page));
+  --color-surface-card: hsl(var(--surface-card));
+  --color-surface-elevated: hsl(var(--surface-elevated));
+  --color-surface-overlay: hsl(var(--surface-overlay));
+  --color-surface-hover: hsl(var(--surface-hover));
+  --color-surface-sunken: hsl(var(--surface-sunken));
+
+  /* Text */
+  --color-text-primary: hsl(var(--text-primary));
+  --color-text-secondary: hsl(var(--text-secondary));
+  --color-text-muted: hsl(var(--text-muted));
+  --color-text-disabled: hsl(var(--text-disabled));
+  --color-text-inverse: hsl(var(--text-inverse));
+
+  /* Borders */
+  --color-border-default: hsl(var(--border-default));
+  --color-border-hover: hsl(var(--border-hover));
+  --color-border-focus: hsl(var(--border-focus));
+  --color-border-strong: hsl(var(--border-strong));
+
+  /* Status */
+  --color-success-subtle: hsl(var(--success-subtle));
+  --color-success: hsl(var(--success-default));
+  --color-success-strong: hsl(var(--success-strong));
+  --color-warning-subtle: hsl(var(--warning-subtle));
+  --color-warning: hsl(var(--warning-default));
+  --color-warning-strong: hsl(var(--warning-strong));
+  --color-error-subtle: hsl(var(--error-subtle));
+  --color-error: hsl(var(--error-default));
+  --color-error-strong: hsl(var(--error-strong));
+  --color-info-subtle: hsl(var(--info-subtle));
+  --color-info: hsl(var(--info-default));
+  --color-info-strong: hsl(var(--info-strong));
+
+  /* Voice violation */
+  --color-violation-passed-bg: hsl(var(--violation-passed-bg));
+  --color-violation-passed-border: hsl(var(--violation-passed-border));
+  --color-violation-passed-text: hsl(var(--violation-passed-text));
+  --color-violation-original-bg: hsl(var(--violation-original-bg));
+  --color-violation-original-text: hsl(var(--violation-original-text));
+  --color-violation-fixed-bg: hsl(var(--violation-fixed-bg));
+  --color-violation-fixed-text: hsl(var(--violation-fixed-text));
+
+  /* Fonts */
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-mono: var(--font-mono);
+
+  /* ── Semantic spacing roles ───────────────── */
+  --spacing-tight: 0.5rem;      /* 8px — intra-component (icon to label, chip padding) */
+  --spacing-snug: 1rem;          /* 16px — between related elements */
+  --spacing-default: 1.5rem;     /* 24px — between distinct elements in a group */
+  --spacing-loose: 2rem;         /* 32px — between groups within a section */
+  --spacing-section: 3rem;       /* 48px — between major page sections */
+  --spacing-section-lg: 4rem;    /* 64px — between major sections on framing pages */
+
+  /* ── Semantic type scale ──────────────────── */
+
+  /* Body and meta */
+  --text-overline: 11px;
+  --text-overline--line-height: 1.2;
+  --text-overline--letter-spacing: 0.14em;
+  --text-overline--font-weight: 500;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-caption--font-weight: 400;
+
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 1.55;
+  --text-body-sm--font-weight: 300;
+
+  --text-body: 16px;
+  --text-body--line-height: 1.6;
+  --text-body--font-weight: 300;
+
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 1.6;
+  --text-body-lg--font-weight: 300;
+
+  /* Mono (nav, labels, character counts, voice rule names) */
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 1.4;
+  --text-mono-sm--font-weight: 400;
+
+  --text-mono: 14px;
+  --text-mono--line-height: 1.5;
+  --text-mono--font-weight: 400;
+
+  /* Headings — h6-h4 use Outfit 600, h3-h1 use DM Serif 400 */
+  --text-h6: 14px;
+  --text-h6--line-height: 1.3;
+  --text-h6--font-weight: 600;
+
+  --text-h5: 16px;
+  --text-h5--line-height: 1.3;
+  --text-h5--font-weight: 600;
+
+  --text-h4: 19px;
+  --text-h4--line-height: 1.25;
+  --text-h4--font-weight: 600;
+
+  --text-h3: 24px;
+  --text-h3--line-height: 1.2;
+  --text-h3--font-weight: 400;
+
+  --text-h2: 32px;
+  --text-h2--line-height: 1.15;
+  --text-h2--font-weight: 400;
+
+  --text-h1: 44px;
+  --text-h1--line-height: 1.1;
+  --text-h1--font-weight: 400;
+
+  /* Display (marketing hero, big stats) */
+  --text-display-sm: 56px;
+  --text-display-sm--line-height: 1.05;
+  --text-display-sm--font-weight: 400;
+  --text-display-sm--letter-spacing: -0.01em;
+
+  --text-display: 72px;
+  --text-display--line-height: 1.0;
+  --text-display--font-weight: 400;
+  --text-display--letter-spacing: -0.015em;
+
+  /* ── Transition tokens ────────────────────── */
+  --transition-duration-instant: 0ms;
+  --transition-duration-fast: 120ms;
+  --transition-duration-base: 200ms;
+  --transition-duration-medium: 320ms;
+  --transition-duration-slow: 480ms;
+
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-body), 'Outfit', system-ui, sans-serif;
+/* ── Base typography rules ───────────────────── */
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body), 'Outfit', system-ui, sans-serif;
+    font-weight: 300;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+  }
+  h4, h5, h6 {
+    font-family: var(--font-body), sans-serif;
+    font-weight: 600;
+  }
+  code, kbd, samp, pre, .mono {
+    font-family: var(--font-mono), 'SF Mono', Consolas, monospace;
+  }
+
+  /* Brand focus ring — rose accent across all interactive elements */
+  *:focus-visible {
+    outline: 2px solid hsl(var(--rose-500));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 /* Shared input class for voice editor */
@@ -102,10 +502,31 @@ body {
   box-shadow: 0 0 0 1px var(--rose);
 }
 
-/* Shimmer animation for loading states */
+/* Shimmer animation for loading states — left to right sweep */
 @keyframes shimmer {
-  0% { background-position: 200% center; }
-  100% { background-position: -200% center; }
+  0%   { background-position: -100% 0; }
+  100% { background-position: 100% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--cream-200)) 25%,
+    hsl(var(--cream-300)) 50%,
+    hsl(var(--cream-200)) 75%
+  );
+  background-size: 300% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--navy-800)) 25%,
+    hsl(var(--navy-700)) 50%,
+    hsl(var(--navy-800)) 75%
+  );
+  background-size: 300% 100%;
 }
 
 @keyframes loadingMessageFadeIn {

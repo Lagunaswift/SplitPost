@@ -6,10 +6,15 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { getDisplayPlan, isTrialActive } from "@/lib/plan-resolver";
+import { useUsage } from "@/hooks/useUsage";
+import { CommandPalette } from "@/components/ui/CommandPalette";
+import { ReauthModal } from "@/components/ui/ReauthModal";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth();
+  const { usage } = useUsage(user?.id);
   const router = useRouter();
 
   useEffect(() => {
@@ -21,7 +26,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--white)]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
+        <LoadingLogo messages={["Loading..."]} size={56} />
       </div>
     );
   }
@@ -34,7 +39,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/dashboard" className="flex items-center gap-2 text-[var(--navy)]">
             <LogoSvg width={80} height={28} />
-            <span className="font-[family-name:var(--font-display)] text-lg tracking-tight hidden sm:inline">SplitPost</span>
+            <span className="font-display text-lg tracking-tight hidden sm:inline">SplitPost</span>
           </Link>
           <div className="flex items-center gap-4">
             <ThemeToggle />
@@ -46,6 +51,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             }`}>
               {getDisplayPlan(user)}{isTrialActive(user) ? " trial" : ""}
             </span>
+            {usage && (
+              <span className={`font-mono text-xs ${
+                usage.limit !== Infinity && usage.used >= usage.limit
+                  ? "text-[var(--rose-deep)]"
+                  : usage.limit !== Infinity && usage.used / usage.limit >= 0.8
+                    ? "text-amber-600"
+                    : "text-[var(--navy-faint)]"
+              }`}>
+                {usage.used}/{usage.limit === Infinity ? "\u221E" : usage.limit}
+              </span>
+            )}
             <Link
               href="/dashboard/settings"
               className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
@@ -62,6 +78,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </nav>
       <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">{children}</main>
+      <CommandPalette />
+      <ReauthModal />
     </div>
   );
 }

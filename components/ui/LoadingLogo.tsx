@@ -128,7 +128,7 @@ export function LoadingLogo({
       {message && (
         <p
           key={message}
-          className={`text-[13px] text-[var(--navy-faint)] italic ${
+          className={`text-body-sm text-[var(--navy-faint)] italic ${
             direction === "column" ? "text-center" : "text-left"
           }`}
           style={{ animation: "loadingMessageFadeIn 0.3s ease-out" }}

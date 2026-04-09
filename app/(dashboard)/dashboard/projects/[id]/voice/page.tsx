@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { VoicePageSkeleton } from "@/components/ui/skeleton";
 import { getProject, updateProject } from "@/lib/db";
 import { Project, Voice, Pillar, SentencePattern, VoiceSources, CarouselBranding, PLAN_LIMITS } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { getDefaultCarouselBranding } from "@/lib/carousel-branding";
 import { BrandingPanel } from "@/components/carousel/BrandingPanel";
+import { useDebounce } from "@/hooks/useDebounce";
 
 import { ProvenanceBadge } from "@/components/ui/ProvenanceBadge";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -32,9 +34,11 @@ export default function VoiceEditorPage() {
   const [voiceSources, setVoiceSources] = useState<VoiceSources>({});
   const [carouselBranding, setCarouselBranding] = useState<CarouselBranding | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saved" | "error">("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
+  const initialLoadDone = useRef(false);
 
   // Custom inputs
   const [customBan, setCustomBan] = useState("");
@@ -60,15 +64,66 @@ export default function VoiceEditorPage() {
         }
       }
       setLoading(false);
+      // Delay setting initialLoadDone to skip the first debounce cycle
+      setTimeout(() => { initialLoadDone.current = true; }, 2000);
     });
   }, [user, id]);
 
+  // Auto-save: debounce voice state changes and persist
+  const savePayload = useMemo(
+    () => JSON.stringify({ voice, pillars, voiceSources, carouselBranding, leonardoStyle }),
+    [voice, pillars, voiceSources, carouselBranding, leonardoStyle]
+  );
+  const debouncedPayload = useDebounce(savePayload, 1500);
+
+  const performSave = useCallback(async () => {
+    if (!voice || !project) return;
+    setSaving(true);
+    setSaveError(null);
+    const finalVoice = { ...voice };
+    if (customAuthorityModel) finalVoice.authorityModel = customAuthorityModel;
+    const cleanedPillars = pillars.map(({ generatingStructure: _, ...p }) => p);
+    try {
+      await updateProject(project.id, {
+        voice: finalVoice,
+        pillars: cleanedPillars,
+        voiceSources,
+        ...(carouselBranding && { carouselBranding }),
+        leonardoStyle,
+      });
+      setSaveState("saved");
+      setLastSavedAt(new Date());
+    } catch {
+      setSaveState("error");
+      setSaveError({ error: "Failed to save voice settings. Please try again.", code: "UNKNOWN" });
+    } finally {
+      setSaving(false);
+    }
+  }, [voice, pillars, voiceSources, carouselBranding, leonardoStyle, customAuthorityModel, project]);
+
+  useEffect(() => {
+    if (!initialLoadDone.current || !project || !voice) return;
+    performSave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedPayload]);
+
+  // "Saved X ago" display
+  const [savedAgoText, setSavedAgoText] = useState("");
+  useEffect(() => {
+    if (!lastSavedAt) return;
+    const update = () => {
+      const secs = Math.floor((Date.now() - lastSavedAt.getTime()) / 1000);
+      if (secs < 5) setSavedAgoText("Saved just now");
+      else if (secs < 60) setSavedAgoText(`Saved ${secs}s ago`);
+      else setSavedAgoText(`Saved ${Math.floor(secs / 60)}m ago`);
+    };
+    update();
+    const interval = setInterval(update, 10000);
+    return () => clearInterval(interval);
+  }, [lastSavedAt]);
+
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
-      </div>
-    );
+    return <VoicePageSkeleton />;
   }
 
   if (!project || !voice) {
@@ -85,32 +140,7 @@ export default function VoiceEditorPage() {
     });
   };
 
-  const handleSave = async () => {
-    if (!voice || !project) return;
-    setSaving(true);
-    setSaved(false);
-    setSaveError(null);
-    const finalVoice = { ...voice };
-    if (customAuthorityModel) {
-      finalVoice.authorityModel = customAuthorityModel;
-    }
-    const cleanedPillars = pillars.map(({ generatingStructure: _, ...p }) => p);
-    try {
-      await updateProject(project.id, {
-        voice: finalVoice,
-        pillars: cleanedPillars,
-        voiceSources,
-        ...(carouselBranding && { carouselBranding }),
-        leonardoStyle,
-      });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    } catch {
-      setSaveError({ error: "Failed to save voice settings. Please try again.", code: "UNKNOWN" });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const handleSave = () => performSave();
 
   const selectedModelKey = AUTHORITY_MODELS.find((m) => m.label === voice.authorityModel)?.key || "";
 
@@ -218,11 +248,11 @@ export default function VoiceEditorPage() {
     <div className="mx-auto max-w-2xl pb-20">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <button onClick={() => router.back()} className="text-sm text-[var(--navy-faint)] hover:text-[var(--navy)] mb-2">
+          <button onClick={() => router.back()} className="text-body-sm text-[var(--navy-faint)] hover:text-[var(--navy)] mb-2">
             &larr; Back to project
           </button>
-          <h1 className="font-[family-name:var(--font-display)] text-2xl">Voice Profile</h1>
-          <p className="text-sm text-[var(--navy-faint)] mt-1">{project.name}</p>
+          <h1 className="font-display text-h3">Voice Profile</h1>
+          <p className="text-body-sm text-[var(--navy-faint)] mt-1">{project.name}</p>
         </div>
       </div>
 
@@ -243,8 +273,8 @@ export default function VoiceEditorPage() {
             updateVoice({ authorityModel: v });
           }}
         />
-        <div className="mt-6">
-          <label className="text-sm font-medium mb-1.5 block relative">
+        <div className="mt-default">
+          <label className="text-h6 mb-1.5 block relative">
             Tone description
             {voiceSources.toneDescription && (
               <ProvenanceBadge source={voiceSources.toneDescription} onClear={() => clearProvenance("toneDescription")} />
@@ -255,11 +285,11 @@ export default function VoiceEditorPage() {
             onChange={(e) => updateVoice({ toneDescription: e.target.value })}
             rows={2}
             placeholder="Describe your brand's personality in one sentence"
-            className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y"
+            className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y"
           />
         </div>
         <div className="mt-4">
-          <label className="text-sm font-medium mb-1.5 block">Formality</label>
+          <label className="text-h6 mb-1.5 block">Formality</label>
           <SingleSelectRow
             options={["Casual", "Conversational", "Professional", "Academic"]}
             selected={voice.formality.charAt(0).toUpperCase() + voice.formality.slice(1)}
@@ -267,7 +297,7 @@ export default function VoiceEditorPage() {
           />
         </div>
         <div className="mt-4">
-          <label className="text-sm font-medium mb-1.5 block">Person</label>
+          <label className="text-h6 mb-1.5 block">Person</label>
           <SingleSelectRow
             options={["First (I/we)", "Second (you/your)", "Third", "Mixed"]}
             selected={
@@ -287,7 +317,7 @@ export default function VoiceEditorPage() {
       <Section label="Language rules">
         <div className="space-y-5">
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Contractions</label>
+            <label className="text-h6 mb-1.5 block">Contractions</label>
             <SingleSelectRow
               options={["Allow", "No contractions"]}
               selected={voice.contractions ? "Allow" : "No contractions"}
@@ -295,7 +325,7 @@ export default function VoiceEditorPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Emoji</label>
+            <label className="text-h6 mb-1.5 block">Emoji</label>
             <SingleSelectRow
               options={["Never", "Sparingly", "Frequently"]}
               selected={voice.emojiUse.charAt(0).toUpperCase() + voice.emojiUse.slice(1)}
@@ -303,7 +333,7 @@ export default function VoiceEditorPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Exclamation marks</label>
+            <label className="text-h6 mb-1.5 block">Exclamation marks</label>
             <SingleSelectRow
               options={["Never", "Rare", "Frequent"]}
               selected={voice.exclamationMarks.charAt(0).toUpperCase() + voice.exclamationMarks.slice(1)}
@@ -311,7 +341,7 @@ export default function VoiceEditorPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Hashtags</label>
+            <label className="text-h6 mb-1.5 block">Hashtags</label>
             <SingleSelectRow
               options={["None", "3-5", "10+"]}
               selected={voice.hashtagStyle === "none" ? "None" : voice.hashtagStyle === "minimal" ? "3-5" : "10+"}
@@ -322,7 +352,7 @@ export default function VoiceEditorPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Bold emphasis</label>
+            <label className="text-h6 mb-1.5 block">Bold emphasis</label>
             <SingleSelectRow
               options={["No bold", "Sparingly", "Key phrases"]}
               selected={voice.boldEmphasis ? "Sparingly" : "No bold"}
@@ -334,9 +364,9 @@ export default function VoiceEditorPage() {
 
       {/* Banned Phrases */}
       <Section label="Banned phrases">
-        <p className="text-[13px] text-[var(--navy-faint)] mb-4">Click to toggle. Add custom bans below.</p>
+        <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click to toggle. Add custom bans below.</p>
         <div className="mb-4">
-          <p className="text-sm font-medium mb-2">AI filler phrases</p>
+          <p className="text-h6 mb-2">AI filler phrases</p>
           <div className="flex flex-wrap gap-2">
             {BANNED_PHRASE_PRESETS.filter((p) => p.category === "filler").map((preset) => (
               <ToggleChip
@@ -350,7 +380,7 @@ export default function VoiceEditorPage() {
           </div>
         </div>
         <div className="mb-4">
-          <p className="text-sm font-medium mb-2">Formatting bans</p>
+          <p className="text-h6 mb-2">Formatting bans</p>
           <div className="flex flex-wrap gap-2">
             {BANNED_PHRASE_PRESETS.filter((p) => p.category === "formatting").map((preset) => (
               <ToggleChip
@@ -368,7 +398,7 @@ export default function VoiceEditorPage() {
             value={customBan}
             onChange={(e) => setCustomBan(e.target.value)}
             placeholder="Add a phrase to ban..."
-            className="flex-1 px-3.5 py-2 rounded-3xl border-[1.5px] border-dashed border-[var(--border)] text-sm text-[var(--navy)] bg-transparent placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:border-solid focus:outline-none"
+            className="flex-1 px-3.5 py-2 rounded-3xl border-[1.5px] border-dashed border-[var(--border)] text-body-sm text-[var(--navy)] bg-transparent placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:border-solid focus:outline-none"
             onKeyDown={(e) => {
               if (e.key === "Enter" && customBan.trim()) {
                 toggleBannedPhrase(customBan.trim());
@@ -378,7 +408,7 @@ export default function VoiceEditorPage() {
           />
           <button
             onClick={() => { if (customBan.trim()) { toggleBannedPhrase(customBan.trim()); setCustomBan(""); } }}
-            className="px-4 py-2 rounded-3xl text-sm font-medium bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)]"
+            className="px-4 py-2 rounded-3xl text-h6 bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)]"
           >
             Add
           </button>
@@ -388,7 +418,7 @@ export default function VoiceEditorPage() {
       {/* Vocabulary & Patterns */}
       <Section label="Vocabulary & patterns">
         <div className="mb-6">
-          <p className="text-sm font-medium mb-2 relative">
+          <p className="text-h6 mb-2 relative">
             Preferred vocabulary
             {voiceSources.vocabularyPreferred && (
               <ProvenanceBadge source={voiceSources.vocabularyPreferred} onClear={() => clearProvenance("vocabularyPreferred")} />
@@ -410,7 +440,7 @@ export default function VoiceEditorPage() {
               value={customVocab}
               onChange={(e) => setCustomVocab(e.target.value)}
               placeholder="Add a term..."
-              className="flex-1 px-3.5 py-2 rounded-3xl border-[1.5px] border-dashed border-[var(--border)] text-sm text-[var(--navy)] bg-transparent placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:border-solid focus:outline-none"
+              className="flex-1 px-3.5 py-2 rounded-3xl border-[1.5px] border-dashed border-[var(--border)] text-body-sm text-[var(--navy)] bg-transparent placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:border-solid focus:outline-none"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && customVocab.trim()) {
                   togglePreferredVocab(customVocab.trim());
@@ -420,7 +450,7 @@ export default function VoiceEditorPage() {
             />
             <button
               onClick={() => { if (customVocab.trim()) { togglePreferredVocab(customVocab.trim()); setCustomVocab(""); } }}
-              className="px-4 py-2 rounded-3xl text-sm font-medium bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)]"
+              className="px-4 py-2 rounded-3xl text-h6 bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)]"
             >
               Add
             </button>
@@ -428,7 +458,7 @@ export default function VoiceEditorPage() {
         </div>
 
         <div>
-          <p className="text-sm font-medium mb-2">Sentence patterns to avoid</p>
+          <p className="text-h6 mb-2">Sentence patterns to avoid</p>
           <div className="flex flex-wrap gap-2 mb-4">
             {PATTERN_PRESETS.map((preset) => (
               <ToggleChip
@@ -444,40 +474,40 @@ export default function VoiceEditorPage() {
             {voice.sentencePatternsBanned.map((pattern, i) => (
               <div key={i} className="p-4 rounded-xl border border-[var(--border)] bg-[var(--card-bg)]">
                 <div className="flex justify-between items-start">
-                  <p className="text-sm font-medium mb-1.5">{pattern.description}</p>
+                  <p className="text-h6 mb-1.5">{pattern.description}</p>
                   <button
                     onClick={() => updateVoice({ sentencePatternsBanned: voice.sentencePatternsBanned.filter((_, j) => j !== i) })}
-                    className="text-[11px] text-[var(--navy-hint)] hover:text-[var(--rose-deep)] px-1.5 py-0.5 rounded"
+                    className="text-overline text-[var(--navy-hint)] hover:text-[var(--rose-deep)] px-1.5 py-0.5 rounded"
                   >
                     remove
                   </button>
                 </div>
-                <p className="text-xs text-[var(--rose-deep)] leading-relaxed">BAD: &ldquo;{pattern.badExample}&rdquo;</p>
-                <p className="text-xs text-[var(--sage-dark)] leading-relaxed">GOOD: &ldquo;{pattern.goodExample}&rdquo;</p>
+                <p className="text-caption text-[var(--rose-deep)] leading-relaxed">BAD: &ldquo;{pattern.badExample}&rdquo;</p>
+                <p className="text-caption text-[var(--sage-dark)] leading-relaxed">GOOD: &ldquo;{pattern.goodExample}&rdquo;</p>
               </div>
             ))}
           </div>
           <div className="mt-3 p-4 border-[1.5px] border-dashed border-[var(--border)] rounded-xl">
-            <p className="text-xs font-medium text-[var(--navy-hint)] mb-2.5">Add custom pattern</p>
+            <p className="text-caption font-medium text-[var(--navy-hint)] mb-2.5">Add custom pattern</p>
             <input
               value={newPattern.description}
               onChange={(e) => setNewPattern({ ...newPattern, description: e.target.value })}
               placeholder="Describe the pattern..."
-              className="w-full px-3 py-2 rounded-xl border border-[var(--border-light)] text-xs text-[var(--navy)] bg-[var(--card-bg)] mb-1.5 focus:border-[var(--rose)] focus:outline-none"
+              className="w-full px-3 py-2 rounded-xl border border-[var(--border-light)] text-caption text-[var(--navy)] bg-[var(--card-bg)] mb-1.5 focus:border-[var(--rose)] focus:outline-none"
             />
             <input
               value={newPattern.badExample}
               onChange={(e) => setNewPattern({ ...newPattern, badExample: e.target.value })}
               placeholder='BAD: "..."'
-              className="w-full px-3 py-2 rounded-xl border border-[var(--border-light)] text-xs text-[var(--navy)] bg-[var(--card-bg)] mb-1.5 focus:border-[var(--rose)] focus:outline-none"
+              className="w-full px-3 py-2 rounded-xl border border-[var(--border-light)] text-caption text-[var(--navy)] bg-[var(--card-bg)] mb-1.5 focus:border-[var(--rose)] focus:outline-none"
             />
             <input
               value={newPattern.goodExample}
               onChange={(e) => setNewPattern({ ...newPattern, goodExample: e.target.value })}
               placeholder='GOOD: "..."'
-              className="w-full px-3 py-2 rounded-xl border border-[var(--border-light)] text-xs text-[var(--navy)] bg-[var(--card-bg)] mb-1.5 focus:border-[var(--rose)] focus:outline-none"
+              className="w-full px-3 py-2 rounded-xl border border-[var(--border-light)] text-caption text-[var(--navy)] bg-[var(--card-bg)] mb-1.5 focus:border-[var(--rose)] focus:outline-none"
             />
-            <button onClick={addCustomPattern} className="px-4 py-2 rounded-3xl text-sm font-medium bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)] mt-1">
+            <button onClick={addCustomPattern} className="px-4 py-2 rounded-3xl text-h6 bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)] mt-1">
               Add pattern
             </button>
           </div>
@@ -486,7 +516,7 @@ export default function VoiceEditorPage() {
 
       {/* Content Pillars */}
       <Section label="Content pillars">
-        <p className="text-[13px] text-[var(--navy-faint)] mb-4">Click presets to add. Each includes a structural template.</p>
+        <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click presets to add. Each includes a structural template.</p>
         <div className="flex flex-wrap gap-2 mb-4">
           {PILLAR_PRESETS.map((preset) => {
             const added = pillars.some((p) => p.label === preset.label);
@@ -494,7 +524,7 @@ export default function VoiceEditorPage() {
               <button
                 key={preset.label}
                 onClick={() => !added && addPillarPreset(preset)}
-                className={`px-4 py-2 rounded-3xl text-[13px] border-[1.5px] transition-all ${
+                className={`px-4 py-2 rounded-3xl text-body-sm border-[1.5px] transition-all ${
                   added
                     ? "bg-[var(--sage-light)] text-[var(--sage-dark)] border-[var(--sage)] opacity-60 cursor-default"
                     : "bg-[var(--card-bg)] text-[var(--navy-faint)] border-[var(--border)] hover:border-[var(--navy-hint)] cursor-pointer"
@@ -505,14 +535,14 @@ export default function VoiceEditorPage() {
             );
           })}
         </div>
-        <p className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--navy-hint)] mb-2"
+        <p className="font-mono text-overline text-[var(--navy-hint)] mb-2"
           style={{ color: pillars.length >= 3 && pillars.length <= pillarLimit ? "var(--sage)" : undefined }}
         >
           {pillars.length}/{pillarLimit} pillar{pillars.length !== 1 ? "s" : ""}
           {pillars.length < 3 && " (aim for 3-7)"}
         </p>
         {atPillarLimit && pillarLimit !== Infinity && pillars.length >= pillarLimit && (
-          <p className="text-[11px] text-[var(--navy-faint)] mb-2">
+          <p className="text-overline text-[var(--navy-faint)] mb-2">
             {pillarLimit} pillars is the maximum for your plan.
             {pillarLimit < 7 ? " Upgrade to add more pillars." : " Consider retiring an existing pillar before adding a new one."}
           </p>
@@ -527,8 +557,8 @@ export default function VoiceEditorPage() {
               >
                 <div className="flex items-center gap-3">
                   <span className="h-3.5 w-3.5 rounded-full border-2 border-[var(--rose)] border-t-transparent animate-spin flex-shrink-0" />
-                  <span className="text-sm font-medium">{pillar.label}</span>
-                  <span className="text-[12px] text-[var(--navy-faint)] italic">Generating structure...</span>
+                  <span className="text-h6">{pillar.label}</span>
+                  <span className="text-caption text-[var(--navy-faint)] italic">Generating structure...</span>
                 </div>
                 <div className="mt-2 h-0.5 bg-gradient-to-r from-[var(--rose-light)] via-[var(--rose)] to-[var(--rose-light)] bg-[length:200%_100%] animate-[shimmer_1.5s_ease-in-out_infinite]" />
               </div>
@@ -554,12 +584,12 @@ export default function VoiceEditorPage() {
             onKeyDown={(e) => e.key === "Enter" && addCustomPillar()}
             placeholder={atPillarLimit ? "Pillar limit reached" : "Custom pillar name..."}
             disabled={atPillarLimit}
-            className="flex-1 px-3.5 py-2.5 rounded-3xl border-[1.5px] border-dashed border-[var(--border)] text-sm text-[var(--navy)] bg-transparent placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:border-solid focus:outline-none disabled:opacity-50"
+            className="flex-1 px-3.5 py-2.5 rounded-3xl border-[1.5px] border-dashed border-[var(--border)] text-body-sm text-[var(--navy)] bg-transparent placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:border-solid focus:outline-none disabled:opacity-50"
           />
           <button
             disabled={atPillarLimit || !newPillarName.trim()}
             onClick={addCustomPillar}
-            className="px-4 py-2 rounded-3xl text-sm font-medium bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)] disabled:opacity-50"
+            className="px-4 py-2 rounded-3xl text-h6 bg-[var(--white-deep)] text-[var(--navy-faint)] border border-[var(--border)] hover:bg-[var(--white-dark)] disabled:opacity-50"
           >
             Add
           </button>
@@ -569,7 +599,7 @@ export default function VoiceEditorPage() {
       {/* Proof & CTAs */}
       <Section label="Proof & CTAs">
         <div className="mb-5">
-          <label className="text-sm font-medium mb-1.5 block relative">
+          <label className="text-h6 mb-1.5 block relative">
             Proof format
             {voiceSources.proofFormat && (
               <ProvenanceBadge source={voiceSources.proofFormat} onClear={() => clearProvenance("proofFormat")} />
@@ -580,11 +610,11 @@ export default function VoiceEditorPage() {
             onChange={(e) => updateVoice({ proofFormat: e.target.value })}
             rows={2}
             placeholder="How do you demonstrate credibility? Data, testimonials, credentials?"
-            className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y"
+            className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y"
           />
         </div>
         <div className="mb-5">
-          <label className="text-sm font-medium mb-1.5 block relative">
+          <label className="text-h6 mb-1.5 block relative">
             CTA style
             {voiceSources.ctaStyle && (
               <ProvenanceBadge source={voiceSources.ctaStyle} onClear={() => clearProvenance("ctaStyle")} />
@@ -595,24 +625,24 @@ export default function VoiceEditorPage() {
             onChange={(e) => updateVoice({ ctaStyle: e.target.value })}
             rows={2}
             placeholder="How do your posts typically end?"
-            className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y"
+            className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y"
           />
         </div>
         <div>
-          <label className="text-sm font-medium mb-1.5 block">Unique constraints</label>
+          <label className="text-h6 mb-1.5 block">Unique constraints</label>
           <textarea
             value={voice.uniqueConstraints.join("\n")}
             onChange={(e) => updateVoice({ uniqueConstraints: e.target.value.split("\n").filter(Boolean) })}
             rows={3}
             placeholder="One per line, e.g. Always refer to the product as 'the platform', never 'the app'"
-            className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y"
+            className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y"
           />
         </div>
       </Section>
 
       {/* Leonardo Visual Style */}
       <Section label="Image Prompt Style">
-        <p className="text-xs text-[var(--navy-hint)] mb-2">
+        <p className="text-caption text-[var(--navy-hint)] mb-2">
           Describe the visual style you want for Leonardo.ai image prompts. This applies to all platforms.
         </p>
         <input
@@ -620,7 +650,7 @@ export default function VoiceEditorPage() {
           value={leonardoStyle}
           onChange={(e) => setLeonardoStyle(e.target.value)}
           placeholder="e.g., Clean editorial photography, warm lighting, muted earth tones"
-          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
         />
       </Section>
 
@@ -642,11 +672,17 @@ export default function VoiceEditorPage() {
         />
       )}
       <div className="sticky bottom-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6 -mx-6 flex items-center justify-end gap-3">
-        {saved && <span className="text-sm text-[var(--sage)]">Saved</span>}
+        {saving && <span className="text-body-sm text-[var(--navy-hint)]">Saving...</span>}
+        {!saving && saveState === "saved" && savedAgoText && (
+          <span className="text-body-sm text-[var(--sage)]">{savedAgoText}</span>
+        )}
+        {!saving && saveState === "error" && (
+          <span className="text-body-sm text-[var(--rose-deep)]">Save failed</span>
+        )}
         <button
           onClick={handleSave}
           disabled={saving}
-          className="px-8 py-2.5 rounded-3xl text-sm font-medium bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
+          className="px-8 py-2.5 rounded-3xl text-h6 bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
         >
           {saving ? "Saving..." : "Save changes"}
         </button>
@@ -658,7 +694,7 @@ export default function VoiceEditorPage() {
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mb-8 pb-8 border-b border-[var(--border-light)]">
-      <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[1.5px] uppercase text-[var(--rose)] font-medium mb-4">
+      <p className="font-mono text-overline uppercase text-[var(--rose)] mb-4">
         {label}
       </p>
       {children}
@@ -673,23 +709,23 @@ function PillarCard({ pillar, onChange, onRemove }: { pillar: Pillar; onChange: 
     <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--card-bg)]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
-          <p className="text-sm font-medium mb-0.5">{pillar.label}</p>
+          <p className="text-h6 mb-0.5">{pillar.label}</p>
           <input
             value={pillar.hint}
             onChange={(e) => onChange({ ...pillar, hint: e.target.value })}
             placeholder="List 6-8 topic angles, e.g. sleep quality, stress load, deload timing, nutrition, age-related changes"
-            className="w-full border-none bg-transparent text-xs text-[var(--navy-faint)] p-0 focus:text-[var(--navy)] focus:outline-none"
+            className="w-full border-none bg-transparent text-caption text-[var(--navy-faint)] p-0 focus:text-[var(--navy)] focus:outline-none"
           />
           {pillar.hint && (pillar.hint.split(",").length - 1) < 4 && (
-            <p className="text-[10px] text-amber-500 mt-1">Broader hints produce more varied output — try listing 6-8 topic angles</p>
+            <p className="text-overline text-amber-500 mt-1">Broader hints produce more varied output — try listing 6-8 topic angles</p>
           )}
           <div className="mt-2.5 pt-2.5 border-t border-[var(--border-light)]">
             <button
               onClick={() => setStructureOpen(!structureOpen)}
-              className="text-[11px] font-medium text-[var(--rose)] flex items-center gap-1"
+              className="text-overline text-[var(--rose)] flex items-center gap-1"
             >
               Structure template
-              <span className="text-[13px] transition-transform" style={{ transform: structureOpen ? "rotate(45deg)" : "none" }}>+</span>
+              <span className="text-body-sm transition-transform" style={{ transform: structureOpen ? "rotate(45deg)" : "none" }}>+</span>
             </button>
             {structureOpen && (
               <textarea
@@ -697,12 +733,12 @@ function PillarCard({ pillar, onChange, onRemove }: { pillar: Pillar; onChange: 
                 onChange={(e) => onChange({ ...pillar, structure: e.target.value })}
                 placeholder="How should posts be structured?"
                 rows={4}
-                className="w-full mt-2 px-3 py-2.5 rounded-xl border border-[var(--border-light)] text-xs text-[var(--navy)] bg-[var(--card-bg)] resize-y min-h-[80px] focus:border-[var(--rose)] focus:outline-none leading-relaxed"
+                className="w-full mt-2 px-3 py-2.5 rounded-xl border border-[var(--border-light)] text-caption text-[var(--navy)] bg-[var(--card-bg)] resize-y min-h-[80px] focus:border-[var(--rose)] focus:outline-none leading-relaxed"
               />
             )}
           </div>
         </div>
-        <button onClick={onRemove} className="text-[11px] text-[var(--navy-hint)] hover:text-[var(--rose-deep)] px-1.5 py-0.5 rounded flex-shrink-0">
+        <button onClick={onRemove} className="text-overline text-[var(--navy-hint)] hover:text-[var(--rose-deep)] px-1.5 py-0.5 rounded flex-shrink-0">
           remove
         </button>
       </div>

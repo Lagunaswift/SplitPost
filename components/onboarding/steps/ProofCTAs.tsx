@@ -32,10 +32,10 @@ export function ProofCTAs({ voice, onVoiceChange }: ProofCTAsProps) {
   return (
     <div>
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Proof format
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           How do you demonstrate credibility in your content? Select all that
           apply.
         </p>
@@ -53,10 +53,10 @@ export function ProofCTAs({ voice, onVoiceChange }: ProofCTAsProps) {
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           CTA style
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           How do your posts typically end? Describe your preferred call-to-action
           style.
         </p>
@@ -65,15 +65,15 @@ export function ProofCTAs({ voice, onVoiceChange }: ProofCTAsProps) {
           onChange={(e) => onVoiceChange({ ctaStyle: e.target.value })}
           placeholder='e.g. "Soft question, never pushy. Usually ends with a reflective prompt rather than a direct CTA."'
           rows={3}
-          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
+          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
         />
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Unique constraints
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Any other rules specific to your brand. One per line.
         </p>
         <textarea
@@ -85,7 +85,7 @@ export function ProofCTAs({ voice, onVoiceChange }: ProofCTAsProps) {
           }
           placeholder={`e.g.\nAlways refer to the product as "the platform"\nNever use the word "synergy"\nAlways include a takeaway in the last line`}
           rows={4}
-          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
+          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
         />
       </div>
     </div>

@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
-  const { projectId, pillarId, masterContent, platformIds, emotionalIntent } = body;
+  const { projectId, pillarId, masterContent, platformIds, emotionalIntent, retryContext } = body;
 
   if (!isValidId(projectId)) {
     return apiError({ error: "Invalid projectId.", code: "INPUT.VALIDATION", status: 400 });
@@ -114,8 +114,37 @@ export async function POST(request: NextRequest) {
   }
 
   // 7. Check generation quota (atomic via Firestore transaction)
+  // Retry context: validate that this is a legitimate retry of a recent generation with failed platforms
+  let isValidRetry = false;
+  if (retryContext && typeof retryContext === "object") {
+    const { generationId: retryGenId, failedPlatformIds } = retryContext as { generationId?: string; failedPlatformIds?: string[] };
+    if (typeof retryGenId === "string" && Array.isArray(failedPlatformIds) && failedPlatformIds.length > 0) {
+      try {
+        const adminDb = getAdminDb();
+        const genDoc = await adminDb.collection("generations").doc(retryGenId).get();
+        if (genDoc.exists) {
+          const genData = genDoc.data();
+          if (
+            genData &&
+            genData.userId === userId &&
+            genData.failedPlatformIds &&
+            Array.isArray(genData.failedPlatformIds) &&
+            // Verify requested platforms are a subset of actually-failed platforms
+            (failedPlatformIds as string[]).every((pid: string) => genData.failedPlatformIds.includes(pid)) &&
+            // Verify within 10-minute retry window
+            new Date().getTime() - new Date(genData.createdAt).getTime() < 10 * 60 * 1000
+          ) {
+            isValidRetry = true;
+          }
+        }
+      } catch (err) {
+        console.error("[generate] Retry validation failed:", err);
+      }
+    }
+  }
+
   const usage = await checkUsageLimit(userId);
-  if (!usage.allowed) {
+  if (!isValidRetry && !usage.allowed) {
     const resetLabel = usage.resetsAt
       ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
       : "";
@@ -392,16 +421,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 11. Atomic usage increment — only if at least one platform succeeded
-    if (hasAnyContent) {
+    // 11. Atomic usage increment — only if at least one platform succeeded and not a free retry
+    if (hasAnyContent && !isValidRetry) {
       await incrementUsage(userId);
     }
 
     // 12. Persist generation history — only successful results
     const successfulResults = results.filter((r) => !r.error);
-    if (successfulResults.length > 0) {
+    const failedPlatformIds = results.filter((r) => r.error).map((r) => r.platform);
+    let generationId: string | undefined;
+    if (successfulResults.length > 0 || failedPlatformIds.length > 0) {
       try {
-        const generationId = crypto.randomUUID();
+        generationId = crypto.randomUUID();
         const selectedPillar = project.pillars[pillarIndex];
         const generationDoc: Record<string, unknown> = {
           id: generationId,
@@ -417,6 +448,7 @@ export async function POST(request: NextRequest) {
           hooks: successfulResults.map((r) => r.content.split(/[.\n]/)[0]?.trim() || ""),
           ...(leonardoPrompt && { leonardoPrompt }),
           ...(emotionalIntent ? { emotionalIntent: emotionalIntent as Record<string, unknown> } : {}),
+          ...(failedPlatformIds.length > 0 && { failedPlatformIds }),
         };
 
         const ttlDays = planLimits.historyDays === Infinity ? null : (planLimits.historyDays || 90);
@@ -434,9 +466,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Return all results (including error placeholders) so the UI shows partial output
-    const failedCount = results.filter((r) => r.error).length;
+    const failedCount = failedPlatformIds.length;
     return NextResponse.json({
       results,
+      ...(generationId && { generationId }),
       ...(leonardoPrompt && { leonardoPrompt }),
       ...(failedCount > 0 && { partialFailure: true, failedPlatforms: failedCount }),
     });

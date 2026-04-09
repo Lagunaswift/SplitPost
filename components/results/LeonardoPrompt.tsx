@@ -24,7 +24,7 @@ export function LeonardoPrompt({ prompt, locked }: LeonardoPromptProps) {
         onClick={() => setOpen(!open)}
         className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-[var(--white-deep)] transition-colors"
       >
-        <span className="text-xs font-medium text-[var(--navy-faint)]">
+        <span className="text-caption font-medium text-[var(--navy-faint)]">
           Image Prompt
         </span>
         <svg
@@ -42,7 +42,7 @@ export function LeonardoPrompt({ prompt, locked }: LeonardoPromptProps) {
         <div className="border-t border-[var(--border)] px-4 py-3">
           {locked ? (
             <div className="text-center py-2">
-              <p className="text-sm text-[var(--navy-hint)]">
+              <p className="text-body-sm text-[var(--navy-hint)]">
                 Image prompts available on Pro.{" "}
                 <a href="/dashboard" className="text-[var(--rose)] font-medium hover:underline">
                   Upgrade
@@ -51,12 +51,12 @@ export function LeonardoPrompt({ prompt, locked }: LeonardoPromptProps) {
             </div>
           ) : (
             <>
-              <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap leading-relaxed">
+              <p className="text-body-sm text-[var(--navy-soft)] whitespace-pre-wrap leading-relaxed">
                 {prompt}
               </p>
               <button
                 onClick={handleCopy}
-                className={`mt-2 rounded-3xl border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`mt-2 rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
                   copied
                     ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
                     : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"

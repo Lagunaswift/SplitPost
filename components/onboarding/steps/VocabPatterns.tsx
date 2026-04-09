@@ -80,10 +80,10 @@ export function VocabPatterns({
     <div>
       {/* Preferred vocabulary */}
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Preferred vocabulary
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Words and phrases you want to appear more often in your content.
         </p>
         <div className="flex gap-2 flex-wrap mb-3">
@@ -104,10 +104,10 @@ export function VocabPatterns({
                 key={word}
                 type="button"
                 onClick={() => toggleVocab(word)}
-                className="px-3.5 py-1.5 rounded-full text-[13px] bg-[var(--sage-light)] text-[var(--sage-dark)] border-[1.5px] border-[var(--sage)] cursor-pointer transition-all duration-150 select-none flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-full text-body-sm bg-[var(--sage-light)] text-[var(--sage-dark)] border-[1.5px] border-[var(--sage)] cursor-pointer transition-all duration-150 select-none flex items-center gap-1.5"
               >
                 {word}
-                <span className="text-[11px] opacity-60">&times;</span>
+                <span className="text-overline opacity-60">&times;</span>
               </button>
             ))}
           </div>
@@ -119,12 +119,12 @@ export function VocabPatterns({
             onChange={(e) => setCustomVocabInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && addCustomVocab()}
             placeholder="Add your own word or phrase"
-            className="flex-1 px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+            className="flex-1 px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
           />
           <button
             type="button"
             onClick={addCustomVocab}
-            className="px-4 py-3 rounded-xl bg-[var(--navy)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+            className="px-4 py-3 rounded-xl bg-[var(--navy)] text-white text-body-sm font-medium hover:opacity-90 transition-opacity"
           >
             Add
           </button>
@@ -133,10 +133,10 @@ export function VocabPatterns({
 
       {/* Sentence patterns to avoid */}
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Sentence patterns to avoid
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Common writing patterns that make content sound formulaic. Toggle to ban them.
         </p>
         <div className="flex gap-2 flex-wrap mb-4">
@@ -157,15 +157,15 @@ export function VocabPatterns({
             key={preset.key}
             className="mb-3 p-3.5 rounded-xl bg-[var(--white-deep)] border border-[var(--border-light)]"
           >
-            <div className="text-[13px] font-medium text-[var(--navy)] mb-2">
+            <div className="text-body-sm font-medium text-[var(--navy)] mb-2">
               {preset.label}
             </div>
             <div className="flex flex-col gap-1.5">
-              <div className="text-[13px] leading-relaxed">
+              <div className="text-body-sm leading-relaxed">
                 <span className="inline-block w-11 text-[var(--rose-deep)] font-medium">BAD:</span>
                 <span className="text-[var(--navy-faint)]">{preset.badExample}</span>
               </div>
-              <div className="text-[13px] leading-relaxed">
+              <div className="text-body-sm leading-relaxed">
                 <span className="inline-block w-11 text-[var(--sage-dark)] font-medium">GOOD:</span>
                 <span className="text-[var(--navy-faint)]">{preset.goodExample}</span>
               </div>
@@ -175,7 +175,7 @@ export function VocabPatterns({
 
         {/* Custom pattern form */}
         <div className="mt-4 p-4 rounded-xl border-[1.5px] border-dashed border-[var(--border)]">
-          <div className="text-[13px] font-medium text-[var(--navy)] mb-3">
+          <div className="text-body-sm font-medium text-[var(--navy)] mb-3">
             Add a custom pattern
           </div>
           <div className="space-y-2">
@@ -184,27 +184,27 @@ export function VocabPatterns({
               value={newPattern.description}
               onChange={(e) => setNewPattern({ ...newPattern, description: e.target.value })}
               placeholder="Pattern description"
-              className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+              className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
             />
             <input
               type="text"
               value={newPattern.badExample}
               onChange={(e) => setNewPattern({ ...newPattern, badExample: e.target.value })}
               placeholder="BAD example"
-              className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+              className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
             />
             <input
               type="text"
               value={newPattern.goodExample}
               onChange={(e) => setNewPattern({ ...newPattern, goodExample: e.target.value })}
               placeholder="GOOD example"
-              className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+              className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
             />
             <button
               type="button"
               onClick={addCustomPattern}
               disabled={!newPattern.description || !newPattern.badExample || !newPattern.goodExample}
-              className="text-[13px] font-medium text-[var(--rose)] hover:text-[var(--rose-deep)] disabled:opacity-40 disabled:cursor-not-allowed"
+              className="text-body-sm font-medium text-[var(--rose)] hover:text-[var(--rose-deep)] disabled:opacity-40 disabled:cursor-not-allowed"
             >
               + Add pattern
             </button>

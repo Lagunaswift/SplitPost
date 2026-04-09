@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
 import { getRecaptchaToken } from "@/lib/recaptcha-client";
@@ -147,7 +148,7 @@ export default function SignupPage() {
           <div className="flex justify-center">
             <LogoSvg width={44} height={42} />
           </div>
-          <p className="mt-2 text-sm text-[var(--navy-faint)] font-[family-name:var(--font-body)]">Create your account</p>
+          <p className="mt-2 text-sm text-[var(--navy-faint)] font-body">Create your account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-[var(--card-bg)] p-8 shadow-sm ring-1 ring-[var(--border)]">
@@ -191,10 +192,9 @@ export default function SignupPage() {
             </span>
           </label>
 
-          <button type="submit" disabled={loading || !agreedTerms}
-            className="w-full rounded-3xl bg-[var(--rose)] px-4 py-2.5 text-sm font-semibold text-white hover:shadow-lg transition-shadow disabled:opacity-50">
-            {loading ? "Creating account..." : "Create account"}
-          </button>
+          <Button type="submit" disabled={!agreedTerms} loading={loading} loadingText="Creating account..." className="w-full" size="lg">
+            Create account
+          </Button>
 
           <div className="relative my-4">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[var(--border)]" /></div>

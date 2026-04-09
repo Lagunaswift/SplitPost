@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, use } from "react";
+import { useEffect, useState, useRef, useMemo, use } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getProject } from "@/lib/db";
 import { checkUsageLimit } from "@/lib/usage";
@@ -20,7 +20,10 @@ import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
-import { GENERATION_MESSAGES } from "@/lib/loading-messages";
+import { GENERATION_MESSAGES, buildGenerationMessages } from "@/lib/loading-messages";
+import { GenerationCardSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ProjectPageSkeleton } from "@/components/ui/skeleton";
 import { ArticleLibrary } from "@/components/generator/ArticleLibrary";
 import { IntentSelector } from "@/components/generator/IntentSelector";
 import { TriggerSelector, type TriggerSelection } from "@/components/generator/TriggerSelector";
@@ -31,12 +34,14 @@ import { AdPlatformSelector } from "@/components/generator/AdPlatformSelector";
 import { AdAwarenessSelector } from "@/components/generator/AdAwarenessSelector";
 import { AdResultCard } from "@/components/results/AdResultCard";
 import { VoiceCheckPanel } from "@/components/results/VoiceCheckPanel";
+import { useGenerationNotification } from "@/hooks/useGenerationNotification";
 
 export default function ProjectPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
   const searchParams = useSearchParams();
   const { user, getIdToken } = useAuth();
   const router = useRouter();
+  const { requestPermission, notify, shouldRequestPermission } = useGenerationNotification();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [showTrashConfirm, setShowTrashConfirm] = useState(false);
@@ -57,6 +62,20 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [usage, setUsage] = useState({ used: 0, limit: 0 });
   const [simpleIntent, setSimpleIntent] = useState<SimpleIntent | null>(null);
   const [triggerSelection, setTriggerSelection] = useState<TriggerSelection | null>(null);
+  const [lastGenerationId, setLastGenerationId] = useState<string | null>(null);
+  const [retryingPlatform, setRetryingPlatform] = useState<string | null>(null);
+
+  // Context-aware loading messages — rebuilt when generation starts
+  const generationMessages = useMemo(() => {
+    if (!generating) return GENERATION_MESSAGES;
+    const pillar = project?.pillars.find((p) => p.id === pillarId);
+    return buildGenerationMessages({
+      pillarLabel: pillar?.label,
+      platforms: generationMode === "ads" ? selectedAdPlatforms : selectedPlatforms,
+      masterContentSnippet: masterContent.slice(0, 100),
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generating]);
 
   // Ad mode state
   const [generationMode, setGenerationMode] = useState<"organic" | "ads">("organic");
@@ -120,6 +139,65 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       }
     }
   }, [searchParams]);
+
+  // Tab title + favicon change on generation complete
+  const originalTitleRef = useRef("");
+  const originalFaviconRef = useRef("");
+  useEffect(() => {
+    originalTitleRef.current = document.title;
+    const link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+    if (link) originalFaviconRef.current = link.href;
+  }, []);
+
+  useEffect(() => {
+    if (generating) {
+      // Reset immediately when a new generation starts
+      document.title = originalTitleRef.current;
+      setFavicon(originalFaviconRef.current);
+      return;
+    }
+    if (results.length > 0 && document.hidden) {
+      document.title = "\u2713 Done \u2014 SplitPost";
+      setFavicon(DONE_FAVICON);
+    }
+  }, [generating, results.length]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (!document.hidden && originalTitleRef.current) {
+        document.title = originalTitleRef.current;
+        if (originalFaviconRef.current) setFavicon(originalFaviconRef.current);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
+
+  // Keyboard shortcuts
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      // Cmd+Enter to generate
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        if (generationMode === "organic" && !generating && masterContent.trim() && selectedPlatforms.length) {
+          handleGenerate();
+        }
+      }
+      // Escape to dismiss modals
+      if (e.key === "Escape") {
+        setShowTrashConfirm(false);
+        setShowShortcuts(false);
+      }
+      // ? to show shortcut cheat sheet (only when not typing in an input)
+      if (e.key === "?" && !["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement).tagName)) {
+        e.preventDefault();
+        setShowShortcuts((s) => !s);
+      }
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [generating, masterContent, selectedPlatforms, generationMode]);
 
   const getActiveVariantsForGroup = (groupKey: string): string[] => {
     const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
@@ -226,12 +304,55 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     }
   };
 
+  const handleRetryPlatform = async (platformId: string) => {
+    if (!user || !project || !pillarId || !masterContent.trim() || !lastGenerationId) return;
+    setRetryingPlatform(platformId);
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          pillarId,
+          masterContent,
+          platformIds: [platformId],
+          emotionalIntent: buildEmotionalIntent(),
+          retryContext: {
+            generationId: lastGenerationId,
+            failedPlatformIds: [platformId],
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Retry failed");
+        return;
+      }
+      if (data.results?.[0] && !data.results[0].error) {
+        setResults((prev) => prev.map((r) => r.platform === platformId ? data.results[0] : r));
+        setError("");
+      }
+    } catch {
+      setError("Retry failed. Please try again.");
+    } finally {
+      setRetryingPlatform(null);
+    }
+  };
+
   const handleGenerate = async () => {
     if (!user || !project || !pillarId || !masterContent.trim() || !selectedPlatforms.length) return;
     setGenerating(true);
     setError("");
     setResults([]);
     setLeonardoPrompt(undefined);
+    setLastGenerationId(null);
+
+    // Request notification permission on first generation
+    if (shouldRequestPermission) requestPermission();
 
     try {
       const token = await getIdToken();
@@ -257,7 +378,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       }
 
       setResults(data.results);
+      if (data.generationId) setLastGenerationId(data.generationId);
       if (data.leonardoPrompt) setLeonardoPrompt(data.leonardoPrompt);
+      if (project) notify(project.name);
       if (data.partialFailure) {
         setError(`${data.failedPlatforms} platform(s) failed to generate. Successful results are shown below.`);
       }
@@ -317,18 +440,14 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
-      </div>
-    );
+    return <ProjectPageSkeleton />;
   }
 
   if (!project) {
     return <p className="py-20 text-center text-[var(--navy-faint)]">Project not found.</p>;
   }
 
-  const inputClass = "mt-1 block w-full rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] px-4 py-3 text-sm text-[var(--navy)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none";
+  const inputClass = "mt-1 block w-full rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] px-4 py-3 text-body-sm text-[var(--navy)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none";
 
   return (
     <div>
@@ -336,27 +455,24 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="h-5 w-5 rounded-full" style={{ backgroundColor: project.color }} />
-          <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">{project.name}</h1>
+          <h1 className="font-display text-h3 text-[var(--navy)]">{project.name}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-[var(--navy-faint)]">
-            {usage.used}/{usage.limit} generations
-          </span>
           <Link
             href={`/dashboard/projects/${project.id}/history`}
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             History
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/articles`}
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Articles
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/voice`}
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Edit Voice
           </Link>
@@ -375,17 +491,17 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         </div>
       </div>
 
-      <p className="mt-1 text-sm text-[var(--navy-faint)]">{project.description}</p>
+      <p className="mt-1 text-body-sm text-[var(--navy-faint)]">{project.description}</p>
 
       {/* Generation Form */}
-      <div className="mt-8 grid gap-6 lg:grid-cols-3 lg:items-start">
-        <div className="lg:col-span-1 lg:sticky lg:top-8 space-y-4">
+      <div className="mt-section grid gap-default lg:grid-cols-3 lg:items-start">
+        <div className="lg:col-span-1 lg:sticky lg:top-8 space-y-snug">
           {/* Mode toggle — only show for Pro+ */}
           {user && effectiveLimits.adCopyGeneration && (
             <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
               <button
                 onClick={() => setGenerationMode("organic")}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
                   generationMode === "organic"
                     ? "bg-white text-[var(--navy)] shadow-sm"
                     : "text-[var(--navy-hint)]"
@@ -395,7 +511,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               </button>
               <button
                 onClick={() => setGenerationMode("ads")}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
                   generationMode === "ads"
                     ? "bg-white text-[var(--navy)] shadow-sm"
                     : "text-[var(--navy-hint)]"
@@ -409,7 +525,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           {/* ── ORGANIC MODE INPUTS ── */}
           {generationMode === "organic" && (
             <div>
-              <label className="block text-sm font-medium text-[var(--navy)]">Content Pillar</label>
+              <label className="block text-h6 text-[var(--navy)]">Content Pillar</label>
               {(() => {
                 const pillarLimit = user ? effectiveLimits.pillars : 3;
                 const unlocked = project.pillars.slice(0, pillarLimit);
@@ -424,9 +540,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     {locked.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {locked.map((p) => (
-                          <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-xs text-[var(--navy-hint)]">
+                          <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-hint)]">
                             {p.label}
-                            <span className="rounded bg-[var(--rose-light)] px-1 text-[10px] font-semibold text-[var(--rose-deep)]">PRO</span>
+                            <span className="rounded bg-[var(--rose-light)] px-1 text-overline text-[var(--rose-deep)]">PRO</span>
                           </span>
                         ))}
                       </div>
@@ -439,7 +555,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
           {generationMode === "organic" && (
             <div ref={platformSelectorRef}>
-            <label className="block text-sm font-medium text-[var(--navy)]">Platforms</label>
+            <label className="block text-h6 text-[var(--navy)]">Platforms</label>
             <div className="mt-2 flex flex-wrap gap-2">
               {(() => {
                 const platformLimit = user ? effectiveLimits.platforms : 3;
@@ -472,7 +588,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                             <button
                               onClick={() => togglePlatformGroup(group.key)}
                               disabled={isDisabledByCap}
-                              className={`rounded-l-full px-3.5 py-1.5 text-xs font-medium transition ${
+                              className={`rounded-l-full px-3.5 py-1.5 text-caption font-medium transition ${
                                 isActive
                                   ? "bg-[var(--rose)] text-white"
                                   : isDisabledByCap
@@ -492,7 +608,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                                   }
                                   setOpenDropdown(isDropdownOpen ? null : group.key);
                                 }}
-                                className={`rounded-r-full px-1.5 py-1.5 text-xs transition border-l ${
+                                className={`rounded-r-full px-1.5 py-1.5 text-caption transition border-l ${
                                   isActive
                                     ? "bg-[var(--rose)] text-white border-white/20"
                                     : "bg-[var(--white-deep)] text-[var(--navy-faint)] hover:bg-[var(--white-dark)] border-[var(--white-dark)]"
@@ -514,7 +630,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                                     key={variant.id}
                                     onClick={() => !isVariantDisabled && toggleVariant(group.key, variant.id)}
                                     disabled={isVariantDisabled}
-                                    className={`w-full text-left px-3 py-1.5 text-xs transition flex items-center gap-2 ${
+                                    className={`w-full text-left px-3 py-1.5 text-caption transition flex items-center gap-2 ${
                                       isSelected
                                         ? "bg-[var(--rose-light)] text-[var(--rose-deep)] font-medium"
                                         : isVariantDisabled
@@ -543,9 +659,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                       );
                     })}
                     {lockedGroups.map((group) => (
-                      <span key={group.key} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-3 py-1 text-xs text-[var(--navy-hint)]">
+                      <span key={group.key} className="inline-flex items-center gap-1 rounded-full bg-[var(--white-deep)] px-3 py-1 text-caption text-[var(--navy-hint)]">
                         {group.label}
-                        <span className="rounded bg-[var(--rose-light)] px-1 text-[10px] font-semibold text-[var(--rose-deep)]">PRO</span>
+                        <span className="rounded bg-[var(--rose-light)] px-1 text-overline text-[var(--rose-deep)]">PRO</span>
                       </span>
                     ))}
                   </>
@@ -553,7 +669,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               })()}
             </div>
             {isAtVariantCap && (
-              <p className="mt-1.5 text-[10px] text-[var(--navy-hint)]">
+              <p className="mt-1.5 text-overline text-[var(--navy-hint)]">
                 Up to {variantCap} platforms per generation on {user ? (isTrialActive(user) ? "pro trial" : user.plan) : "free"} plan
               </p>
             )}
@@ -563,7 +679,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           {generationMode === "organic" && (
             <div>
               <div className="flex items-center justify-between">
-                <label className="block text-sm font-medium text-[var(--navy)]">Your Master Content</label>
+                <label className="block text-h6 text-[var(--navy)]">Your Master Content</label>
               {user && effectiveLimits.articleLibrary && (
                 <ArticleLibrary
                   projectId={project.id}
@@ -582,13 +698,21 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             {(() => {
               const charLimit = user ? effectiveLimits.masterContentChars : 5000;
               const len = masterContent.length;
+              const words = wordCount(masterContent);
               const pct = len / charLimit;
               const color = pct >= 1 ? "text-[var(--rose-deep)] font-semibold" : pct >= 0.9 ? "text-amber-600" : "text-[var(--navy-hint)]";
               return (
-                <p className={`mt-1 text-xs ${color}`}>
-                  {len.toLocaleString()} / {charLimit.toLocaleString()} characters
-                  {pct >= 1 && " — over limit"}
-                </p>
+                <div className="mt-1 flex items-center justify-between">
+                  <p className={`text-caption ${color}`}>
+                    {len.toLocaleString()} / {charLimit.toLocaleString()} characters
+                    {pct >= 1 && " — over limit"}
+                  </p>
+                  {masterContent.trim() && words < 300 && (
+                    <p className="text-caption text-amber-600">
+                      {words} words — more detail improves output
+                    </p>
+                  )}
+                </div>
               );
             })()}
             </div>
@@ -624,7 +748,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               />
 
               <div className="mt-4">
-                <label className="text-xs font-medium text-[var(--navy-hint)] uppercase tracking-wider">
+                <label className="text-overline text-[var(--navy-hint)] uppercase">
                   What are you advertising?
                 </label>
                 <textarea
@@ -633,20 +757,20 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   maxLength={5000}
                   rows={6}
                   placeholder="Describe the product, offer, or promotion. Include specific details: pricing, features, unique selling points, any active discounts or deadlines."
-                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-4 text-sm resize-none focus:ring-1 focus:ring-[var(--navy-faint)] focus:border-[var(--navy-faint)]"
+                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-4 text-body-sm resize-none focus:ring-1 focus:ring-[var(--navy-faint)] focus:border-[var(--navy-faint)]"
                 />
                 <div className="flex justify-between mt-1">
-                  <span className="text-[10px] text-[var(--navy-hint)]">
+                  <span className="text-overline text-[var(--navy-hint)]">
                     Be specific. The more detail, the better the output.
                   </span>
-                  <span className="text-[10px] text-[var(--navy-hint)]">
+                  <span className="text-overline text-[var(--navy-hint)]">
                     {offerDetails.length}/5,000
                   </span>
                 </div>
               </div>
 
               <div className="mt-3">
-                <label className="text-xs font-medium text-[var(--navy-hint)] uppercase tracking-wider">
+                <label className="text-overline text-[var(--navy-hint)] uppercase">
                   Landing page URL <span className="font-normal">(optional)</span>
                 </label>
                 <input
@@ -654,14 +778,14 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   value={landingUrl}
                   onChange={(e) => setLandingUrl(e.target.value)}
                   placeholder="https://..."
-                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-3 text-sm focus:ring-1 focus:ring-[var(--navy-faint)]"
+                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-3 text-body-sm focus:ring-1 focus:ring-[var(--navy-faint)]"
                 />
               </div>
 
               {/* Target keyword — only for Google Search */}
               {selectedAdPlatforms.includes("google-search") && (
                 <div className="mt-3">
-                  <label className="text-xs font-medium text-[var(--navy-hint)] uppercase tracking-wider">
+                  <label className="text-overline text-[var(--navy-hint)] uppercase">
                     Target keyword <span className="font-normal">(for Google Search)</span>
                   </label>
                   <input
@@ -670,9 +794,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     onChange={(e) => setTargetKeyword(e.target.value)}
                     maxLength={100}
                     placeholder="e.g. content repurposing tool"
-                    className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-3 text-sm focus:ring-1 focus:ring-[var(--navy-faint)]"
+                    className="mt-1.5 w-full rounded-xl border border-[var(--border)] p-3 text-body-sm focus:ring-1 focus:ring-[var(--navy-faint)]"
                   />
-                  <span className="text-[10px] text-[var(--navy-hint)] mt-0.5 block">
+                  <span className="text-overline text-[var(--navy-hint)] mt-0.5 block">
                     Include in at least 3 headlines for better Quality Score.
                   </span>
                 </div>
@@ -690,7 +814,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 !selectedPlatforms.length ||
                 masterContent.length > (user ? effectiveLimits.masterContentChars : 5000)
               }
-              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-sm font-medium text-white hover:shadow-md disabled:opacity-50 transition-shadow"
+              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-h6 text-white hover:shadow-md disabled:opacity-50 transition-shadow"
             >
               {generating ? "Generating..." : "Generate"}
             </button>
@@ -703,20 +827,27 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 !selectedAdPlatforms.length ||
                 !adAwareness
               }
-              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-sm font-medium text-white hover:shadow-md disabled:opacity-50 transition-shadow"
+              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-h6 text-white hover:shadow-md disabled:opacity-50 transition-shadow"
             >
               {generating ? "Generating..." : `Generate Ad Copy (${selectedAdPlatforms.length} platform${selectedAdPlatforms.length !== 1 ? "s" : ""})`}
             </button>
           )}
 
-          {error && <p className="text-sm text-[var(--rose-deep)]">{error}</p>}
+          {error && <p className="text-body-sm text-[var(--rose-deep)]">{error}</p>}
         </div>
 
         {/* Results */}
         <div ref={resultsRef} className="lg:col-span-2">
           {generating && (
-            <div className="flex items-center justify-center py-20">
-              <LoadingLogo messages={GENERATION_MESSAGES} size={72} intervalMs={3500} />
+            <div className="space-y-6">
+              <div className="flex justify-center py-4">
+                <LoadingLogo messages={generationMessages} size={72} intervalMs={3500} />
+              </div>
+              <div className="space-y-4">
+                {(generationMode === "organic" ? selectedPlatforms : selectedAdPlatforms).map((pid) => (
+                  <GenerationCardSkeleton key={pid} mode={generationMode === "ads" ? "ads" : "organic"} />
+                ))}
+              </div>
             </div>
           )}
 
@@ -735,7 +866,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               <div className="flex gap-2">
                 <button
                   onClick={handleCopyAll}
-                  className={`rounded-3xl border px-4 py-1.5 text-sm font-medium transition-colors ${
+                  className={`rounded-3xl border px-4 py-1.5 text-h6 transition-colors ${
                     copiedAll
                       ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
                       : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
@@ -745,7 +876,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 </button>
                 <button
                   onClick={handleExportMd}
-                  className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+                  className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-h6 text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
                 >
                   Export .md
                 </button>
@@ -765,15 +896,20 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               ) : null}
 
               {results.map((result) => (
-                <ResultCard key={result.platform} result={result} project={project} getIdToken={getIdToken} />
+                <ResultCard
+                  key={result.platform}
+                  result={result}
+                  project={project}
+                  getIdToken={getIdToken}
+                  onRetry={result.error && lastGenerationId ? () => handleRetryPlatform(result.platform) : undefined}
+                  retrying={retryingPlatform === result.platform}
+                />
               ))}
             </div>
           )}
 
-          {!generating && results.length === 0 && (
-            <div className="flex items-center justify-center py-20 text-[var(--navy-hint)]">
-              <p>Results will appear here after generation.</p>
-            </div>
+          {!generating && results.length === 0 && adResults.length === 0 && (
+            <EmptyState title="Results will appear here after generation." />
           )}
         </div>
       </div>
@@ -782,21 +918,21 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       {showTrashConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowTrashConfirm(false)}>
           <div className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-medium text-[var(--navy)]">Move to Trash?</h3>
-            <p className="mt-2 text-sm text-[var(--navy-faint)]">
+            <h3 className="text-h5 text-[var(--navy)]">Move to Trash?</h3>
+            <p className="mt-2 text-body-sm text-[var(--navy-faint)]">
               <strong>{project.name}</strong> will be moved to trash and permanently deleted after 30 days. You can restore it anytime before then.
             </p>
             <div className="mt-5 flex justify-end gap-3">
               <button
                 onClick={() => setShowTrashConfirm(false)}
-                className="rounded-3xl border border-[var(--border)] px-4 py-2 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
+                className="rounded-3xl border border-[var(--border)] px-4 py-2 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleTrashProject}
                 disabled={trashing}
-                className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-sm font-medium text-white hover:shadow-md transition-shadow disabled:opacity-50"
+                className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-h6 text-white hover:shadow-md transition-shadow disabled:opacity-50"
               >
                 {trashing ? "Moving..." : "Move to Trash"}
               </button>
@@ -804,8 +940,47 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           </div>
         </div>
       )}
+
+      {showShortcuts && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowShortcuts(false)}>
+          <div className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-h5 text-[var(--navy)] mb-4">Keyboard shortcuts</h3>
+            <div className="space-y-2 text-sm text-[var(--navy-soft)]">
+              {[
+                ["\u2318/Ctrl + Enter", "Generate"],
+                ["\u2318/Ctrl + K", "Command palette"],
+                ["Esc", "Close modals"],
+                ["?", "Show this help"],
+              ].map(([keys, desc]) => (
+                <div key={keys} className="flex items-center justify-between">
+                  <span>{desc}</span>
+                  <kbd className="rounded bg-[var(--white-deep)] px-2 py-0.5 font-mono text-xs text-[var(--navy-hint)]">{keys}</kbd>
+                </div>
+              ))}
+            </div>
+            <button
+              onClick={() => setShowShortcuts(false)}
+              className="mt-5 w-full rounded-3xl border border-[var(--border)] py-2 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+const DONE_FAVICON = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%236B8F71'/><path d='M10 16l4 4 8-8' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>`;
+
+function setFavicon(href: string) {
+  let link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  link.href = href;
 }
 
 function wordCount(text: string): number {
@@ -816,7 +991,7 @@ function WordBadge({ text, max }: { text: string; max: number }) {
   const count = wordCount(text);
   const over = count > max;
   return (
-    <span className={`font-[family-name:var(--font-mono)] text-[10px] ${over ? "text-[var(--rose-deep)] font-bold" : "text-[var(--navy-hint)]"}`}>
+    <span className={`font-mono text-overline ${over ? "text-[var(--rose-deep)] font-bold" : "text-[var(--navy-hint)]"}`}>
       {count}/{max}
     </span>
   );
@@ -963,12 +1138,12 @@ function AltTextBlock({ editableCarousel }: { editableCarousel: EditableCarousel
   return (
     <div className="mt-4 rounded-xl bg-[var(--white-deep)] p-3">
       <div className="flex items-center justify-between mb-2">
-        <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">
+        <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">
           Alt Text (Accessibility)
         </p>
         <button
           onClick={() => { navigator.clipboard.writeText(fullText); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-          className={`rounded-3xl border px-2.5 py-0.5 text-[10px] font-medium transition-colors ${
+          className={`rounded-3xl border px-2.5 py-0.5 text-overline transition-colors ${
             copied
               ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
               : "border-[var(--border)] text-[var(--navy-faint)] hover:text-[var(--navy)]"
@@ -979,7 +1154,7 @@ function AltTextBlock({ editableCarousel }: { editableCarousel: EditableCarousel
       </div>
       <div className="space-y-1">
         {alts.map((alt, i) => (
-          <p key={i} className="text-[11px] text-[var(--navy-faint)] leading-relaxed">
+          <p key={i} className="text-overline text-[var(--navy-faint)] leading-relaxed">
             <span className="font-medium text-[var(--navy-hint)]">{i + 1}.</span> {alt}
           </p>
         ))}
@@ -988,7 +1163,7 @@ function AltTextBlock({ editableCarousel }: { editableCarousel: EditableCarousel
   );
 }
 
-function ResultCard({ result, project, getIdToken }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null> }) {
+function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null>; onRetry?: () => void; retrying?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null>(null);
   const [renderingCarousel, setRenderingCarousel] = useState(false);
@@ -1016,15 +1191,24 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
   const platformDef = PLATFORMS.find((p) => p.id === result.platform);
   const label = platformDef?.label ?? result.platform;
 
-  // Failed platform — show error state
+  // Failed platform — show error state with retry button
   if (result.error) {
     return (
       <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--rose)]/20 opacity-70">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium text-[var(--navy)]">{label}</h3>
-          <span className="text-xs text-[var(--rose-deep)]">Failed</span>
+          <h3 className="text-h6 text-[var(--navy)]">{label}</h3>
+          <span className="text-caption text-[var(--rose-deep)]">Failed</span>
         </div>
-        <p className="mt-2 text-sm text-[var(--rose-deep)]">{result.content}</p>
+        <p className="mt-2 text-body-sm text-[var(--rose-deep)]">{result.content}</p>
+        {onRetry && (
+          <button
+            onClick={onRetry}
+            disabled={retrying}
+            className="mt-3 rounded-full bg-[var(--rose)] px-4 py-1.5 text-caption font-medium text-white hover:opacity-90 transition-opacity disabled:opacity-50"
+          >
+            {retrying ? "Retrying..." : "Retry"}
+          </button>
+        )}
       </div>
     );
   }
@@ -1153,14 +1337,14 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
 
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-[var(--navy)]">{label}</h3>
+        <h3 className="text-h6 text-[var(--navy)]">{label}</h3>
         <div className="flex items-center gap-3">
-          <span className={`font-[family-name:var(--font-mono)] text-xs ${isOverLimit ? "font-bold text-[var(--rose-deep)]" : "text-[var(--navy-hint)]"}`}>
+          <span className={`font-mono text-mono-sm ${isOverLimit ? "font-bold text-[var(--rose-deep)]" : "text-[var(--navy-hint)]"}`}>
             {result.characterCount.toLocaleString()} chars
           </span>
           <button
             onClick={handleCopy}
-            className={`rounded-3xl border px-3 py-1 text-xs font-medium transition-colors ${
+            className={`rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
               copied
                 ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
                 : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
@@ -1175,7 +1359,7 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
       {editableCarousel && result.slides && result.slides.length > 0 && (
         <div className="mt-3 space-y-2">
           {/* Cover */}
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Cover</p>
+          <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">Cover</p>
           <div className="flex gap-3 items-start">
           {project.carouselBranding && (
             <CarouselMiniPreview type="cover" branding={project.carouselBranding} cover={editableCarousel.cover} />
@@ -1183,42 +1367,42 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
           <div className="flex-1 rounded-xl bg-[var(--rose-light)] ring-1 ring-[var(--rose)] p-3 space-y-2">
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Subtitle</label>
+                <label className="text-overline uppercase text-[var(--rose-deep)]">Subtitle</label>
                 <WordBadge text={editableCarousel.cover.subtitle} max={5} />
               </div>
               <input
                 value={editableCarousel.cover.subtitle}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, subtitle: e.target.value } } : prev)}
-                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-xs text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-caption text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
               />
             </div>
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Heading</label>
+                <label className="text-overline uppercase text-[var(--rose-deep)]">Heading</label>
                 <WordBadge text={editableCarousel.cover.heading} max={7} />
               </div>
               <input
                 value={editableCarousel.cover.heading}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, heading: e.target.value } } : prev)}
-                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-sm font-semibold text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-h6 text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
               />
             </div>
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)]">Description</label>
+                <label className="text-overline uppercase text-[var(--rose-deep)]">Description</label>
                 <WordBadge text={editableCarousel.cover.description} max={15} />
               </div>
               <input
                 value={editableCarousel.cover.description}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cover: { ...prev.cover, description: e.target.value } } : prev)}
-                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-xs text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+                className="mt-0.5 w-full rounded-lg border border-[var(--rose)]/20 bg-white/60 px-2.5 py-1.5 text-caption text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
               />
             </div>
           </div>
           </div>
 
           {/* Slides */}
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">Carousel Slides</p>
+          <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">Carousel Slides</p>
           {editableCarousel.slides.map((slide, i) => (
             <div key={i} className="flex gap-3 items-start">
             {project.carouselBranding && (
@@ -1226,7 +1410,7 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
             )}
             <div className="flex-1 rounded-xl bg-[var(--white-deep)] p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-[var(--navy-hint)]">Slide {i + 1}</label>
+                <label className="text-caption font-medium text-[var(--navy-hint)]">Slide {i + 1}</label>
                 <div className="flex items-center gap-2">
                   <WordBadge text={slide.heading} max={5} />
                   <WordBadge text={slide.body} max={25} />
@@ -1241,7 +1425,7 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
                   return { ...prev, slides };
                 })}
                 placeholder="Slide heading (2-5 words)"
-                className="w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-sm font-semibold text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-h6 text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
               />
               <textarea
                 value={slide.body}
@@ -1252,14 +1436,14 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
                   return { ...prev, slides };
                 })}
                 rows={2}
-                className="w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 py-1.5 text-body-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
               />
             </div>
             </div>
           ))}
 
           {/* CTA */}
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">CTA</p>
+          <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">CTA</p>
           <div className="flex gap-3 items-start">
           {project.carouselBranding && (
             <CarouselMiniPreview type="cta" branding={project.carouselBranding} cta={{ subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, buttonText: editableCarousel.cta.buttonText }} />
@@ -1267,44 +1451,44 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
           <div className="flex-1 rounded-xl bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800 p-3 space-y-2">
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Subtitle</label>
+                <label className="text-overline uppercase text-amber-600 dark:text-amber-400">Subtitle</label>
                 <WordBadge text={editableCarousel.cta.subtitle} max={4} />
               </div>
               <input
                 value={editableCarousel.cta.subtitle}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, subtitle: e.target.value } } : prev)}
-                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-xs text-[var(--navy)] focus:border-amber-500 focus:outline-none"
+                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-caption text-[var(--navy)] focus:border-amber-500 focus:outline-none"
               />
             </div>
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Heading</label>
+                <label className="text-overline uppercase text-amber-600 dark:text-amber-400">Heading</label>
                 <WordBadge text={editableCarousel.cta.heading} max={15} />
               </div>
               <input
                 value={editableCarousel.cta.heading}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, heading: e.target.value } } : prev)}
-                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-sm font-semibold text-[var(--navy)] focus:border-amber-500 focus:outline-none"
+                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-h6 text-[var(--navy)] focus:border-amber-500 focus:outline-none"
               />
             </div>
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Button</label>
+                <label className="text-overline uppercase text-amber-600 dark:text-amber-400">Button</label>
                 <WordBadge text={editableCarousel.cta.buttonText} max={5} />
               </div>
               <input
                 value={editableCarousel.cta.buttonText}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, buttonText: e.target.value } } : prev)}
-                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--navy)] focus:border-amber-500 focus:outline-none"
+                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-caption font-medium text-[var(--navy)] focus:border-amber-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Keyword</label>
+              <label className="text-overline uppercase text-amber-600 dark:text-amber-400">Keyword</label>
               <input
                 value={editableCarousel.cta.keyword}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, keyword: e.target.value } } : prev)}
                 placeholder="STRENGTH"
-                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-xs text-[var(--navy)] font-mono uppercase focus:border-[var(--rose)] focus:outline-none"
+                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-mono-sm text-[var(--navy)] font-mono uppercase focus:border-[var(--rose)] focus:outline-none"
               />
             </div>
           </div>
@@ -1313,8 +1497,8 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
           {/* Caption (read-only) */}
           {result.caption && (
             <div className="mt-2">
-              <p className="text-xs font-medium text-[var(--navy-hint)] mb-1">Caption</p>
-              <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
+              <p className="text-caption font-medium text-[var(--navy-hint)] mb-1">Caption</p>
+              <p className="text-body-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
             </div>
           )}
 
@@ -1324,19 +1508,19 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
               <button
                 onClick={handleRenderCarousel}
                 disabled={renderingCarousel}
-                className="px-5 py-2.5 rounded-xl text-sm font-medium bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
+                className="px-5 py-2.5 rounded-xl text-h6 bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
               >
                 {renderingCarousel ? "Rendering..." : carouselImages ? "Re-render Images" : "Generate Carousel Images"}
               </button>
               <button
                 onClick={handleDownloadPdf}
                 disabled={renderingCarousel}
-                className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-50 transition-colors"
+                className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-caption font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-50 transition-colors"
               >
                 Download PDF (LinkedIn)
               </button>
               {renderError && (
-                <p className="mt-2 text-xs text-[var(--rose-deep)]">{renderError}</p>
+                <p className="mt-2 text-caption text-[var(--rose-deep)]">{renderError}</p>
               )}
             </div>
           )}
@@ -1360,14 +1544,14 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
             return (
               <div key={tweet.number} className="rounded-xl bg-[var(--white-deep)] p-3">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-semibold text-[var(--navy-hint)]">
+                  <p className="text-caption font-semibold text-[var(--navy-hint)]">
                     {tweet.number}/
                   </p>
-                  <span className={`font-[family-name:var(--font-mono)] text-xs ${over ? "font-bold text-[var(--rose-deep)]" : "text-[var(--navy-hint)]"}`}>
+                  <span className={`font-mono text-mono-sm ${over ? "font-bold text-[var(--rose-deep)]" : "text-[var(--navy-hint)]"}`}>
                     {tweet.characterCount}/{perMax}
                   </span>
                 </div>
-                <p className="text-sm text-[var(--navy)] whitespace-pre-wrap">{tweet.content}</p>
+                <p className="text-body-sm text-[var(--navy)] whitespace-pre-wrap">{tweet.content}</p>
               </div>
             );
           })}
@@ -1388,23 +1572,23 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
             {/* Hook */}
             {hookSection && (
               <div className="rounded-xl p-3 bg-[var(--rose-light)] ring-1 ring-[var(--rose)]">
-                <p className="text-xs font-semibold mb-1 text-[var(--rose-deep)]">{hookSection.label}</p>
-                <p className="text-sm whitespace-pre-wrap text-[var(--navy)]">{hookSection.content}</p>
+                <p className="text-caption font-semibold mb-1 text-[var(--rose-deep)]">{hookSection.label}</p>
+                <p className="text-body-sm whitespace-pre-wrap text-[var(--navy)]">{hookSection.content}</p>
               </div>
             )}
 
             {/* Body + Visual Direction paired */}
             {bodyLines.length > 0 && (
               <div className="rounded-xl bg-[var(--white-deep)] p-3">
-                <p className="text-xs font-semibold text-[var(--navy-hint)] mb-2">
+                <p className="text-caption font-semibold text-[var(--navy-hint)] mb-2">
                   {bodySection?.label ?? "Body"}
                 </p>
                 <div className="space-y-3">
                   {bodyLines.map((line, j) => (
                     <div key={j}>
-                      <p className="text-sm text-[var(--navy)]">{line.replace(/^Line\s*\d+:\s*/i, "")}</p>
+                      <p className="text-body-sm text-[var(--navy)]">{line.replace(/^Line\s*\d+:\s*/i, "")}</p>
                       {brollLines[j] && (
-                        <p className="mt-0.5 text-xs text-[var(--navy-hint)] italic">
+                        <p className="mt-0.5 text-caption text-[var(--navy-hint)] italic">
                           → {brollLines[j].replace(/^Line\s*\d+:\s*/i, "")}
                         </p>
                       )}
@@ -1417,22 +1601,22 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
             {/* CTA */}
             {ctaSection && (
               <div className="rounded-xl p-3 bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800">
-                <p className="text-xs font-semibold mb-1 text-amber-600 dark:text-amber-400">{ctaSection.label}</p>
-                <p className="text-sm whitespace-pre-wrap text-[var(--navy)]">{ctaSection.content}</p>
+                <p className="text-caption font-semibold mb-1 text-amber-600 dark:text-amber-400">{ctaSection.label}</p>
+                <p className="text-body-sm whitespace-pre-wrap text-[var(--navy)]">{ctaSection.content}</p>
               </div>
             )}
 
             {/* Caption */}
             {result.caption && (
               <div className="rounded-xl bg-[var(--white-deep)] p-3">
-                <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">Caption</p>
-                <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
+                <p className="text-caption font-semibold text-[var(--navy-hint)] mb-1">Caption</p>
+                <p className="text-body-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
               </div>
             )}
 
             {/* Hashtags */}
             {result.hashtags && (
-              <div className="text-xs text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
+              <div className="text-caption text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
             )}
           </div>
         );
@@ -1443,12 +1627,12 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
         <div className="mt-3 space-y-2">
           {result.storyFrames.map((frame) => (
             <div key={frame.number} className="rounded-xl bg-[var(--white-deep)] p-3">
-              <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">
+              <p className="text-caption font-semibold text-[var(--navy-hint)] mb-1">
                 Frame {frame.number}
               </p>
-              <p className="text-sm font-medium text-[var(--navy)]">{frame.text}</p>
+              <p className="text-h6 text-[var(--navy)]">{frame.text}</p>
               {frame.notes && (
-                <p className="mt-1 text-xs text-[var(--navy-hint)] italic">→ {frame.notes}</p>
+                <p className="mt-1 text-caption text-[var(--navy-hint)] italic">→ {frame.notes}</p>
               )}
             </div>
           ))}
@@ -1460,14 +1644,14 @@ function ResultCard({ result, project, getIdToken }: { result: PlatformResult; p
         !result.tweets?.length &&
         !result.reelSections?.length &&
         !result.storyFrames?.length && (
-          <div className="mt-3 whitespace-pre-wrap text-sm text-[var(--navy-soft)]">
+          <div className="mt-3 whitespace-pre-wrap text-body-sm text-[var(--navy-soft)]">
             {result.content}
           </div>
         )}
 
       {/* Hashtags — shown for carousel, reel, tiktok, threads */}
       {result.hashtags && !result.reelSections?.length && (
-        <div className="mt-3 text-xs text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
+        <div className="mt-3 text-caption text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
       )}
 
       {/* Voice check panel — shows violations caught by the validation pass */}
@@ -1518,7 +1702,7 @@ function SaveToLibraryButton({
     <button
       onClick={handleSave}
       disabled={saving || saved}
-      className={`rounded-3xl border px-4 py-1.5 text-sm font-medium transition-colors ${
+      className={`rounded-3xl border px-4 py-1.5 text-h6 transition-colors ${
         saved
           ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
           : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"

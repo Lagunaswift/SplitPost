@@ -422,7 +422,7 @@ export function OnboardingWizard() {
               />
             ))}
           </div>
-          <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-wider uppercase text-[var(--navy-hint)]">
+          <span className="font-mono text-overline tracking-wider uppercase text-[var(--navy-hint)]">
             Step {state.currentStepIndex + 1} of {totalSteps}
           </span>
         </div>
@@ -430,10 +430,10 @@ export function OnboardingWizard() {
 
       {/* Main content */}
       <div className="flex-1 max-w-2xl mx-auto w-full px-6 py-8 pb-32">
-        <h2 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)] mb-1">
+        <h2 className="font-display text-h3 text-[var(--navy)] mb-1">
           {meta.title}
         </h2>
-        <p className="text-[14px] text-[var(--navy-faint)] mb-8 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-8 leading-relaxed">
           {meta.subtitle}
         </p>
 
@@ -456,7 +456,7 @@ export function OnboardingWizard() {
             <button
               type="button"
               onClick={goBack}
-              className="px-5 py-2.5 rounded-xl border-[1.5px] border-[var(--border)] text-sm font-medium text-[var(--navy)] hover:border-[var(--navy-hint)] transition-colors"
+              className="px-5 py-2.5 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm font-medium text-[var(--navy)] hover:border-[var(--navy-hint)] transition-colors"
             >
               Back
             </button>
@@ -472,7 +472,7 @@ export function OnboardingWizard() {
                 type="button"
                 onClick={handleCreate}
                 disabled={!state.projectName.trim()}
-                className="px-6 py-2.5 rounded-xl bg-[var(--sage)] text-white text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2.5 rounded-xl bg-[var(--sage)] text-white text-h6 hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Create project
               </button>
@@ -482,7 +482,7 @@ export function OnboardingWizard() {
             <button
               type="button"
               onClick={goNext}
-              className="px-5 py-2.5 rounded-xl bg-[var(--navy)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+              className="px-5 py-2.5 rounded-xl bg-[var(--navy)] text-white text-body-sm font-medium hover:opacity-90 transition-opacity"
             >
               Skip
             </button>
@@ -491,7 +491,7 @@ export function OnboardingWizard() {
               type="button"
               onClick={goNext}
               disabled={currentStep === "basics" && !state.projectName.trim()}
-              className="px-5 py-2.5 rounded-xl bg-[var(--navy)] text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-5 py-2.5 rounded-xl bg-[var(--navy)] text-white text-body-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Next
             </button>

@@ -30,21 +30,21 @@ export function SiteNav() {
       <div className="max-w-[1400px] mx-auto px-12 max-md:px-6 h-full flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <LogoSvg width={44} height={42} />
-          <span className="font-[family-name:var(--font-display)] text-xl tracking-tight text-[var(--navy)]">
+          <span className="font-display text-xl tracking-tight text-[var(--navy)]">
             SplitPost<sup className="text-[0.5em] align-super">&trade;</sup>
           </span>
         </Link>
         <div className="flex items-center gap-8">
-          <a href="/#how-it-works" className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          <a href="/#how-it-works" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             How it works
           </a>
-          <a href="/#features" className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          <a href="/#features" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Features
           </a>
-          <a href="/#pricing" className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          <a href="/#pricing" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Pricing
           </a>
-          <Link href="/blog" className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          <Link href="/blog" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Blog
           </Link>
           <ThemeToggle />
@@ -59,7 +59,7 @@ export function SiteNav() {
             <>
               <Link
                 href="/login"
-                className="hidden md:block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors"
+                className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors"
               >
                 Sign in
               </Link>

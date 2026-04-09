@@ -39,11 +39,11 @@ export function PathSelect({ selectedPath, onPathChange }: PathSelectProps) {
         <h3 className="text-[15px] font-semibold text-[var(--navy)] mb-1">
           Guide me through it
         </h3>
-        <p className="text-[13px] text-[var(--navy-faint)] leading-relaxed mb-3">
+        <p className="text-body-sm text-[var(--navy-faint)] leading-relaxed mb-3">
           Answer questions about your tone, language rules, and content style.
           We&apos;ll build your voice profile step by step.
         </p>
-        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[var(--sage)] text-white">
+        <span className="inline-block px-2.5 py-0.5 rounded-full text-overline font-medium bg-[var(--sage)] text-white">
           ~5 min
         </span>
       </button>
@@ -79,11 +79,11 @@ export function PathSelect({ selectedPath, onPathChange }: PathSelectProps) {
         <h3 className="text-[15px] font-semibold text-[var(--navy)] mb-1">
           Extract from my content
         </h3>
-        <p className="text-[13px] text-[var(--navy-faint)] leading-relaxed mb-3">
+        <p className="text-body-sm text-[var(--navy-faint)] leading-relaxed mb-3">
           Paste existing posts or writing samples and we&apos;ll analyse your
           voice automatically.
         </p>
-        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[var(--rose)] text-white">
+        <span className="inline-block px-2.5 py-0.5 rounded-full text-overline font-medium bg-[var(--rose)] text-white">
           ~2 min
         </span>
       </button>

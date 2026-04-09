@@ -46,7 +46,7 @@ export function CarouselPreview({ images }: CarouselPreviewProps) {
 
   return (
     <div className="mt-4">
-      <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-2">
+      <p className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-2">
         Visual Preview
       </p>
 
@@ -68,7 +68,7 @@ export function CarouselPreview({ images }: CarouselPreviewProps) {
                   className="w-24 h-auto object-cover"
                 />
               </button>
-              <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[var(--navy-hint)] mt-1">
+              <span className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mt-1">
                 {label}
               </span>
             </div>

@@ -3,6 +3,8 @@
 import { useEffect, useState, use } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getProject, getGenerations, deleteGeneration, toggleGenerationStar } from "@/lib/db";
+import { EmptyState } from "@/components/ui/empty-state";
+import { HistoryPageSkeleton } from "@/components/ui/skeleton";
 import { Project, Generation, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import Link from "next/link";
@@ -42,11 +44,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--rose)]" />
-      </div>
-    );
+    return <HistoryPageSkeleton />;
   }
 
   if (!project) {
@@ -62,13 +60,13 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         <Header project={project} />
         <div className="mt-12 text-center">
           <div className="inline-block rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-8 max-w-md">
-            <p className="text-sm font-medium text-[var(--navy)]">Generation history is available on Pro.</p>
-            <p className="mt-2 text-xs text-[var(--navy-hint)] leading-relaxed">
+            <p className="text-body-sm font-medium text-[var(--navy)]">Generation history is available on Pro.</p>
+            <p className="mt-2 text-caption text-[var(--navy-hint)] leading-relaxed">
               Your past generations will be saved for 90 days so you can re-copy and reuse.
             </p>
             <Link
               href="/dashboard"
-              className="mt-4 inline-block rounded-3xl bg-[var(--rose)] px-5 py-2 text-sm font-medium text-white hover:opacity-90 transition-opacity"
+              className="mt-4 inline-block rounded-3xl bg-[var(--rose)] px-5 py-2 text-body-sm font-medium text-white hover:opacity-90 transition-opacity"
             >
               Upgrade to Pro
             </Link>
@@ -85,7 +83,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         <Header project={project} />
         <button
           onClick={() => setSelectedGen(null)}
-          className="mt-4 mb-6 flex items-center gap-1.5 text-sm text-[var(--navy-faint)] hover:text-[var(--navy)] transition-colors"
+          className="mt-4 mb-6 flex items-center gap-1.5 text-body-sm text-[var(--navy-faint)] hover:text-[var(--navy)] transition-colors"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
@@ -94,19 +92,19 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         </button>
 
         <div className="mb-4">
-          <p className="text-xs text-[var(--navy-hint)]">
+          <p className="text-caption text-[var(--navy-hint)]">
             {new Date(selectedGen.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
             {" "}at{" "}
             {new Date(selectedGen.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
           </p>
-          <p className="text-sm font-medium text-[var(--navy)] mt-1">
+          <p className="text-body-sm font-medium text-[var(--navy)] mt-1">
             Pillar: {selectedGen.pillarLabel || selectedGen.pillarId}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {(selectedGen.platforms ?? []).map((pid) => {
               const def = PLATFORMS.find((p) => p.id === pid);
               return (
-                <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-xs text-[var(--navy-faint)]">
+                <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
                   {def?.label || pid}
                 </span>
               );
@@ -118,7 +116,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         <div className="mb-6 flex gap-2">
           <button
             onClick={() => handleToggleStar(selectedGen)}
-            className={`flex items-center gap-1.5 rounded-3xl border px-4 py-1.5 text-sm font-medium transition-colors ${
+            className={`flex items-center gap-1.5 rounded-3xl border px-4 py-1.5 text-body-sm font-medium transition-colors ${
               selectedGen.starred
                 ? "border-amber-300 bg-amber-50 text-amber-700"
                 : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)]"
@@ -134,7 +132,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
               sessionStorage.setItem("reuse-master-content", selectedGen.masterContent);
               router.push(`/dashboard/projects/${project.id}?reuseMaster=1`);
             }}
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Reuse as master
           </button>
@@ -162,7 +160,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         <div className="mt-4 flex items-center gap-3">
           <button
             onClick={() => setShowStarredOnly(!showStarredOnly)}
-            className={`flex items-center gap-1.5 rounded-3xl border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 rounded-3xl border px-3.5 py-1.5 text-caption font-medium transition-colors ${
               showStarredOnly
                 ? "border-amber-300 bg-amber-50 text-amber-700"
                 : "border-[var(--border)] text-[var(--navy-hint)] hover:bg-[var(--white-deep)]"
@@ -177,13 +175,9 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
       )}
 
       {generations.length === 0 ? (
-        <div className="mt-12 text-center text-[var(--navy-hint)]">
-          <p>No generations yet. Generate content to see your history here.</p>
-        </div>
+        <EmptyState title="No generations yet. Generate content to see your history here." />
       ) : filteredGenerations.length === 0 ? (
-        <div className="mt-12 text-center text-[var(--navy-hint)]">
-          <p>No starred generations yet.</p>
-        </div>
+        <EmptyState title="No starred generations yet." />
       ) : (
         <div className="mt-4 space-y-3">
           {filteredGenerations.map((gen) => (
@@ -210,26 +204,26 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
                 className="flex-1 text-left"
               >
               <div className="flex items-center justify-between">
-                <p className="text-xs text-[var(--navy-hint)]">
+                <p className="text-caption text-[var(--navy-hint)]">
                   {new Date(gen.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
                   {" "}·{" "}
                   {new Date(gen.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                 </p>
-                <span className="text-xs text-[var(--navy-hint)]">
+                <span className="text-caption text-[var(--navy-hint)]">
                   {(gen.platforms ?? []).length} platform{(gen.platforms ?? []).length !== 1 ? "s" : ""}
                 </span>
               </div>
-              <p className="mt-1 text-sm font-medium text-[var(--navy)]">
+              <p className="mt-1 text-body-sm font-medium text-[var(--navy)]">
                 Pillar: {gen.pillarLabel || gen.pillarId}
               </p>
-              <p className="mt-1 text-sm text-[var(--navy-soft)] line-clamp-1">
+              <p className="mt-1 text-body-sm text-[var(--navy-soft)] line-clamp-1">
                 {(gen.masterContent ?? "").slice(0, 80)}{(gen.masterContent ?? "").length > 80 ? "..." : ""}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {(gen.platforms ?? []).map((pid) => {
                   const def = PLATFORMS.find((p) => p.id === pid);
                   return (
-                    <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-[10px] text-[var(--navy-hint)]">
+                    <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
                       {def?.label || pid}
                     </span>
                   );
@@ -249,18 +243,18 @@ function Header({ project }: { project: Project }) {
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-3">
         <div className="h-5 w-5 rounded-full" style={{ backgroundColor: project.color }} />
-        <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">Generation History</h1>
+        <h1 className="font-display text-h3 text-[var(--navy)]">Generation History</h1>
       </div>
       <div className="flex items-center gap-3">
         <Link
           href={`/dashboard/projects/${project.id}`}
-          className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+          className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
         >
           Generate
         </Link>
         <Link
           href={`/dashboard/projects/${project.id}/voice`}
-          className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+          className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
         >
           Edit Voice
         </Link>
@@ -283,14 +277,14 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
   return (
     <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-[var(--navy)]">{label}</h3>
+        <h3 className="text-body-sm font-medium text-[var(--navy)]">{label}</h3>
         <div className="flex items-center gap-3">
-          <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--navy-hint)]">
+          <span className="font-mono text-caption text-[var(--navy-hint)]">
             {result.characterCount.toLocaleString()} chars
           </span>
           <button
             onClick={handleCopy}
-            className={`rounded-3xl border px-3 py-1 text-xs font-medium transition-colors ${
+            className={`rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
               copied
                 ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
                 : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
@@ -306,28 +300,28 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
         <div className="mt-3 space-y-2">
           {result.cover && (
             <div className="rounded-xl bg-[var(--rose-light)] ring-1 ring-[var(--rose)] p-3">
-              <p className="text-[10px] uppercase tracking-wider text-[var(--rose-deep)] mb-1">{result.cover.subtitle}</p>
-              <p className="text-sm font-semibold text-[var(--navy)]">{result.cover.heading}</p>
-              <p className="mt-1 text-xs text-[var(--navy-soft)]">{result.cover.description}</p>
+              <p className="text-overline uppercase tracking-wider text-[var(--rose-deep)] mb-1">{result.cover.subtitle}</p>
+              <p className="text-h6 text-[var(--navy)]">{result.cover.heading}</p>
+              <p className="mt-1 text-caption text-[var(--navy-soft)]">{result.cover.description}</p>
             </div>
           )}
           {result.slides.map((slide, i) => (
             <div key={i} className="rounded-xl bg-[var(--white-deep)] p-3">
-              <p className="text-xs font-medium text-[var(--navy-hint)]">{slide.heading}</p>
-              <p className="mt-1 text-sm text-[var(--navy)] whitespace-pre-wrap">{slide.body}</p>
+              <p className="text-caption font-medium text-[var(--navy-hint)]">{slide.heading}</p>
+              <p className="mt-1 text-body-sm text-[var(--navy)] whitespace-pre-wrap">{slide.body}</p>
             </div>
           ))}
           {result.cta && (
             <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800 p-3">
-              <p className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">{result.cta.subtitle}</p>
-              <p className="text-sm font-semibold text-[var(--navy)]">{result.cta.heading}</p>
-              <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">{result.cta.button}</p>
+              <p className="text-overline uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">{result.cta.subtitle}</p>
+              <p className="text-h6 text-[var(--navy)]">{result.cta.heading}</p>
+              <p className="mt-1 text-caption font-medium text-amber-700 dark:text-amber-300">{result.cta.button}</p>
             </div>
           )}
           {result.caption && (
             <div className="mt-2">
-              <p className="text-xs font-medium text-[var(--navy-hint)] mb-1">Caption</p>
-              <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
+              <p className="text-caption font-medium text-[var(--navy-hint)] mb-1">Caption</p>
+              <p className="text-body-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
             </div>
           )}
         </div>
@@ -338,8 +332,8 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
         <div className="mt-3 space-y-2">
           {result.tweets.map((tweet) => (
             <div key={tweet.number} className="rounded-xl bg-[var(--white-deep)] p-3">
-              <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">{tweet.number}/</p>
-              <p className="text-sm text-[var(--navy)] whitespace-pre-wrap">{tweet.content}</p>
+              <p className="text-caption font-semibold text-[var(--navy-hint)] mb-1">{tweet.number}/</p>
+              <p className="text-body-sm text-[var(--navy)] whitespace-pre-wrap">{tweet.content}</p>
             </div>
           ))}
         </div>
@@ -358,22 +352,22 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
           <div className="mt-3 space-y-2">
             {hookSection && (
               <div className="rounded-xl p-3 bg-[var(--rose-light)] ring-1 ring-[var(--rose)]">
-                <p className="text-xs font-semibold text-[var(--rose-deep)] mb-1">{hookSection.label}</p>
-                <p className="text-sm text-[var(--navy)] whitespace-pre-wrap">{hookSection.content}</p>
+                <p className="text-caption font-semibold text-[var(--rose-deep)] mb-1">{hookSection.label}</p>
+                <p className="text-body-sm text-[var(--navy)] whitespace-pre-wrap">{hookSection.content}</p>
               </div>
             )}
 
             {bodyLines.length > 0 && (
               <div className="rounded-xl bg-[var(--white-deep)] p-3">
-                <p className="text-xs font-semibold text-[var(--navy-hint)] mb-2">
+                <p className="text-caption font-semibold text-[var(--navy-hint)] mb-2">
                   {bodySection?.label ?? "Body"}
                 </p>
                 <div className="space-y-3">
                   {bodyLines.map((line, j) => (
                     <div key={j}>
-                      <p className="text-sm text-[var(--navy)]">{line.replace(/^Line\s*\d+:\s*/i, "")}</p>
+                      <p className="text-body-sm text-[var(--navy)]">{line.replace(/^Line\s*\d+:\s*/i, "")}</p>
                       {brollLines[j] && (
-                        <p className="mt-0.5 text-xs text-[var(--navy-hint)] italic">
+                        <p className="mt-0.5 text-caption text-[var(--navy-hint)] italic">
                           → {brollLines[j].replace(/^Line\s*\d+:\s*/i, "")}
                         </p>
                       )}
@@ -385,20 +379,20 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
 
             {ctaSection && (
               <div className="rounded-xl p-3 bg-amber-50 ring-1 ring-amber-200">
-                <p className="text-xs font-semibold text-amber-600 mb-1">{ctaSection.label}</p>
-                <p className="text-sm text-[var(--navy)] whitespace-pre-wrap">{ctaSection.content}</p>
+                <p className="text-caption font-semibold text-amber-600 mb-1">{ctaSection.label}</p>
+                <p className="text-body-sm text-[var(--navy)] whitespace-pre-wrap">{ctaSection.content}</p>
               </div>
             )}
 
             {result.caption && (
               <div className="rounded-xl bg-[var(--white-deep)] p-3">
-                <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">Caption</p>
-                <p className="text-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
+                <p className="text-caption font-semibold text-[var(--navy-hint)] mb-1">Caption</p>
+                <p className="text-body-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
               </div>
             )}
 
             {result.hashtags && (
-              <div className="text-xs text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
+              <div className="text-caption text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
             )}
           </div>
         );
@@ -409,9 +403,9 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
         <div className="mt-3 space-y-2">
           {result.storyFrames.map((frame) => (
             <div key={frame.number} className="rounded-xl bg-[var(--white-deep)] p-3">
-              <p className="text-xs font-semibold text-[var(--navy-hint)] mb-1">Frame {frame.number}</p>
-              <p className="text-sm font-medium text-[var(--navy)]">{frame.text}</p>
-              {frame.notes && <p className="mt-1 text-xs text-[var(--navy-hint)] italic">{frame.notes}</p>}
+              <p className="text-caption font-semibold text-[var(--navy-hint)] mb-1">Frame {frame.number}</p>
+              <p className="text-body-sm font-medium text-[var(--navy)]">{frame.text}</p>
+              {frame.notes && <p className="mt-1 text-caption text-[var(--navy-hint)] italic">{frame.notes}</p>}
             </div>
           ))}
         </div>
@@ -419,11 +413,11 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
 
       {/* Default text */}
       {!result.slides?.length && !result.tweets?.length && !result.reelSections?.length && !result.storyFrames?.length && (
-        <div className="mt-3 whitespace-pre-wrap text-sm text-[var(--navy-soft)]">{result.content}</div>
+        <div className="mt-3 whitespace-pre-wrap text-body-sm text-[var(--navy-soft)]">{result.content}</div>
       )}
 
       {result.hashtags && !result.reelSections?.length && (
-        <div className="mt-3 text-sm text-[var(--rose)]">{result.hashtags}</div>
+        <div className="mt-3 text-body-sm text-[var(--rose)]">{result.hashtags}</div>
       )}
 
       {result.violations && (

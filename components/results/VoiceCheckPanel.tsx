@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { VoiceViolation } from "@/lib/types";
+import { ViolationBadge } from "@/components/ui/violation-badge";
 
 interface VoiceCheckPanelProps {
   violations: VoiceViolation[];
@@ -24,14 +25,14 @@ export function VoiceCheckPanel({ violations, defaultOpen }: VoiceCheckPanelProp
         onClick={() => setOpen(!open)}
         className="w-full flex items-center gap-3 p-3.5 text-left"
       >
-        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-semibold flex-shrink-0 ${
+        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white text-caption font-semibold flex-shrink-0 ${
           hasViolations ? "bg-[var(--sage)]" : "bg-[var(--navy-hint)]"
         }`}>
           {hasViolations ? violations.length : "\u2713"}
         </div>
 
         <div className="flex-1 min-w-0">
-          <h4 className={`text-[13px] font-medium ${
+          <h4 className={`text-body-sm font-medium ${
             hasViolations ? "text-[var(--sage-dark)]" : "text-[var(--navy-faint)]"
           }`}>
             {hasViolations
@@ -52,45 +53,16 @@ export function VoiceCheckPanel({ violations, defaultOpen }: VoiceCheckPanelProp
       {/* Violation list */}
       {open && hasViolations && (
         <div className="px-3.5 pb-3.5 space-y-2">
-          {violations.map((v, i) => {
-            const displayOriginal = v.original.length > 80
-              ? v.original.slice(0, 77) + "..."
-              : v.original;
-            const displayFixed = v.fixed.length > 80
-              ? v.fixed.slice(0, 77) + "..."
-              : v.fixed;
-
-            return (
-              <div key={i} className="flex items-start gap-2 text-[12px] leading-relaxed">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--rose-light)] text-[var(--rose-deep)] font-[family-name:var(--font-mono)] text-[11px] line-through">
-                    {displayOriginal}
-                  </span>
-
-                  <span className="text-[var(--navy-hint)]">&rarr;</span>
-
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--sage-light)] text-[var(--sage-deep)] font-[family-name:var(--font-mono)] text-[11px]">
-                    {v.fixed === "[removed]" ? (
-                      <span className="italic opacity-70">removed</span>
-                    ) : (
-                      displayFixed
-                    )}
-                  </span>
-
-                  <span className="text-[10px] text-[var(--navy-hint)] uppercase tracking-wider">
-                    {v.rule}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+          {violations.map((v, i) => (
+            <ViolationBadge key={i} original={v.original} fixed={v.fixed} rule={v.rule} />
+          ))}
         </div>
       )}
 
       {/* Clean state */}
       {open && !hasViolations && (
         <div className="px-3.5 pb-3.5">
-          <p className="text-[12px] text-[var(--navy-hint)]">
+          <p className="text-caption text-[var(--navy-hint)]">
             All output validated against your voice rules. No violations found.
           </p>
         </div>

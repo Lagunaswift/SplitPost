@@ -47,14 +47,14 @@ export function ErrorBanner({ error, route, projectId, onDismiss, className = ""
           </svg>
 
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] text-[var(--rose-deep)] leading-relaxed">
+            <p className="text-body-sm text-[var(--rose-deep)] leading-relaxed">
               {error.error}
             </p>
 
             {isReportable(error.code) && (
               <button
                 onClick={() => setShowReport(true)}
-                className="mt-1.5 text-[12px] font-medium text-[var(--rose-deep)] hover:underline"
+                className="mt-1.5 text-caption font-medium text-[var(--rose-deep)] hover:underline"
               >
                 Report this issue &rarr;
               </button>

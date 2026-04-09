@@ -6,6 +6,9 @@ import { getProjects, getTrashedProjects, getRecentGenerations, createProject, t
 import { Project, PLAN_LIMITS, PLATFORMS, User } from "@/lib/types";
 import { ApiError, parseApiResponse } from "@/lib/api-error-client";
 import { isTrialActive, isTrialExpired, getEffectivePlanLimits } from "@/lib/plan-resolver";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SectionHeader } from "@/components/ui/section-header";
+import { toast } from "sonner";
 
 function getEffectiveUsage(user: User): { used: number; limit: number; bonusGens: number } {
   const baseLimits = PLAN_LIMITS[user.plan];
@@ -91,6 +94,15 @@ export default function DashboardPage() {
       if (err) {
         setActionError(err);
       } else {
+        if (action === "trash") {
+          toast("Project moved to trash", {
+            action: {
+              label: "Undo",
+              onClick: () => handleProjectAction(projectId, "restore"),
+            },
+            duration: 5000,
+          });
+        }
         await loadProjects();
       }
     } finally {
@@ -172,12 +184,7 @@ export default function DashboardPage() {
     <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)]">Projects</h1>
-          <p className="mt-1 text-sm text-[var(--navy-faint)]">
-            {effectiveUsed}/{effectiveLimit} generations used this period
-            {isTrialActive(user) && <span className="ml-1 text-[var(--sage-deep)]">(Pro trial)</span>}
-            {bonusGens > 0 && <span className="ml-1 text-[var(--sage-deep)]">(+{bonusGens} bonus)</span>}
-          </p>
+          <h1 className="text-h2 text-[var(--navy)]">Projects</h1>
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3">
           {trashedProjects.length > 0 && (
@@ -250,8 +257,8 @@ export default function DashboardPage() {
       {showTrash && (
         <div className="mt-6">
           <div className="flex items-center gap-2 mb-4">
-            <h2 className="text-lg font-medium text-[var(--navy)]">Trash</h2>
-            <span className="text-xs text-[var(--navy-hint)]">Projects are permanently deleted after 30 days</span>
+            <h2 className="text-h5 text-[var(--navy)]">Trash</h2>
+            <span className="text-caption text-[var(--navy-hint)]">Projects are permanently deleted after 30 days</span>
           </div>
           {trashedProjects.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
@@ -259,7 +266,7 @@ export default function DashboardPage() {
                 <polyline points="3 6 5 6 21 6" />
                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
               </svg>
-              <p className="text-sm text-[var(--navy-hint)]">Nothing in trash</p>
+              <p className="text-body-sm text-[var(--navy-hint)]">Nothing in trash</p>
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -310,17 +317,12 @@ export default function DashboardPage() {
           <LoadingLogo messages={["Loading your projects..."]} size={56} />
         </div>
       ) : projects.length === 0 ? (
-        <div className="mt-12 text-center">
-          <p className="text-[var(--navy-faint)]">No projects yet. Create your first one to get started.</p>
-          <Link
-            href="/dashboard/projects/new"
-            className="mt-4 inline-block rounded-3xl bg-[var(--rose)] px-6 py-3 text-sm font-medium text-white hover:shadow-md transition-shadow"
-          >
-            Create Project
-          </Link>
-        </div>
+        <EmptyState
+          title="No projects yet. Create your first one to get started."
+          action={{ label: "Create Project", href: "/dashboard/projects/new" }}
+        />
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-section grid gap-snug sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
             <div
               key={project.id}
@@ -335,7 +337,7 @@ export default function DashboardPage() {
                     className="h-4 w-4 shrink-0 rounded-full"
                     style={{ backgroundColor: project.color || "var(--rose)" }}
                   />
-                  <h2 className="text-lg font-medium text-[var(--navy)] group-hover:text-[var(--rose)] transition-colors truncate">
+                  <h2 className="text-h5 text-[var(--navy)] group-hover:text-[var(--rose)] transition-colors truncate">
                     {project.name}
                   </h2>
                 </div>
@@ -394,16 +396,16 @@ export default function DashboardPage() {
 
       {/* Usage Widget + Activity Feed */}
       {!loading && projects.length > 0 && (
-        <div className="mt-8 grid gap-6 lg:grid-cols-3">
+        <div className="mt-section grid gap-default lg:grid-cols-3">
           {/* Usage Widget */}
-          <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
-            <h3 className="text-sm font-medium text-[var(--navy)]">
+          <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
+            <h3 className="text-h6 text-[var(--navy)]">
               {isTrialActive(user) ? "Pro Trial Usage" : "Usage This Period"}
             </h3>
             <div className="mt-3">
               <div className="flex items-end gap-2">
-                <span className="text-3xl font-[family-name:var(--font-display)] text-[var(--navy)]">{effectiveUsed}</span>
-                <span className="text-sm text-[var(--navy-hint)] mb-1">
+                <span className="text-h2 font-display text-[var(--navy)]">{effectiveUsed}</span>
+                <span className="text-body-sm text-[var(--navy-hint)] mb-1">
                   / {effectiveLimit === Infinity ? "unlimited" : effectiveLimit}
                   {bonusGens > 0 && <span className="text-[var(--sage-deep)]"> (+{bonusGens} bonus)</span>}
                 </span>
@@ -490,7 +492,7 @@ export default function DashboardPage() {
                       return (
                         <div key={pid} className="flex items-center justify-between">
                           <span className="text-xs text-[var(--navy-faint)]">{def?.label || pid}</span>
-                          <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--navy-hint)]">{count}</span>
+                          <span className="font-mono text-xs text-[var(--navy-hint)]">{count}</span>
                         </div>
                       );
                     })}
@@ -501,10 +503,10 @@ export default function DashboardPage() {
           </div>
 
           {/* Recent Activity Feed */}
-          <div className="lg:col-span-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
-            <h3 className="text-sm font-medium text-[var(--navy)]">Recent Activity</h3>
+          <div className="lg:col-span-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
+            <h3 className="text-h6 text-[var(--navy)]">Recent Activity</h3>
             {recentGenerations.length === 0 ? (
-              <p className="mt-3 text-sm text-[var(--navy-hint)]">No generations yet.</p>
+              <p className="mt-3 text-body-sm text-[var(--navy-hint)]">No generations yet.</p>
             ) : (
               <div className="mt-3 space-y-2">
                 {recentGenerations.slice(0, 8).map((gen) => {
@@ -525,12 +527,12 @@ export default function DashboardPage() {
                           </p>
                           <div className="flex gap-1.5 mt-0.5">
                             {gen.platforms.slice(0, 3).map((pid) => (
-                              <span key={pid} className="text-[10px] text-[var(--navy-hint)]">
+                              <span key={pid} className="text-overline text-[var(--navy-hint)]">
                                 {PLATFORMS.find((p) => p.id === pid)?.label || pid}
                               </span>
                             ))}
                             {gen.platforms.length > 3 && (
-                              <span className="text-[10px] text-[var(--navy-hint)]">+{gen.platforms.length - 3}</span>
+                              <span className="text-overline text-[var(--navy-hint)]">+{gen.platforms.length - 3}</span>
                             )}
                           </div>
                         </div>
@@ -552,12 +554,12 @@ export default function DashboardPage() {
         const starred = recentGenerations.filter((g) => g.starred);
         if (starred.length === 0) return null;
         return (
-          <div className="mt-6 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
+          <div className="mt-section rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
             <div className="flex items-center gap-2 mb-3">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>
-              <h3 className="text-sm font-medium text-[var(--navy)]">Starred</h3>
+              <h3 className="text-h6 text-[var(--navy)]">Starred</h3>
             </div>
             <div className="space-y-2">
               {starred.map((gen) => {
@@ -578,7 +580,7 @@ export default function DashboardPage() {
                         </p>
                         <div className="flex gap-1.5 mt-0.5">
                           {gen.platforms.slice(0, 3).map((pid) => (
-                            <span key={pid} className="text-[10px] text-[var(--navy-hint)]">
+                            <span key={pid} className="text-overline text-[var(--navy-hint)]">
                               {PLATFORMS.find((p) => p.id === pid)?.label || pid}
                             </span>
                           ))}
@@ -600,7 +602,7 @@ export default function DashboardPage() {
       {confirmTrash && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setConfirmTrash(null)}>
           <div className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-medium text-[var(--navy)]">Move to Trash?</h3>
+            <h3 className="text-h5 text-[var(--navy)]">Move to Trash?</h3>
             <p className="mt-2 text-sm text-[var(--navy-faint)]">
               <strong>{confirmTrash.name}</strong> will be moved to trash and permanently deleted after 30 days. You can restore it anytime before then.
             </p>
@@ -627,7 +629,7 @@ export default function DashboardPage() {
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setConfirmDelete(null)}>
           <div className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-medium text-[var(--rose-deep)]">Delete Forever?</h3>
+            <h3 className="text-h5 text-[var(--rose-deep)]">Delete Forever?</h3>
             <p className="mt-2 text-sm text-[var(--navy-faint)]">
               <strong>{confirmDelete.name}</strong> will be permanently deleted. This action cannot be undone.
             </p>

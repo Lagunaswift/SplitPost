@@ -32,7 +32,7 @@ export function Wordmark({ className = "", width = 200, height = 60 }: { classNa
   return (
     <div className={`flex items-center gap-2.5 ${className}`} style={{ width, height }}>
       <LogoSvg width={100} height={36} />
-      <span className="font-[family-name:var(--font-display)] text-xl tracking-tight text-[var(--navy)]">
+      <span className="font-display text-xl tracking-tight text-[var(--navy)]">
         SplitPost
       </span>
     </div>

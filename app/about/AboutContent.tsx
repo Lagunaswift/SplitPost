@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <article className="mb-[72px] last:mb-0 max-md:mb-14">
-      <h2 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)] mb-5 tracking-tight leading-[1.3] max-md:text-[1.3rem]">
+      <h2 className="font-display text-h3 text-[var(--navy)] mb-5 tracking-tight leading-[1.3] max-md:text-[1.3rem]">
         {title}
       </h2>
       <div className="[&>p]:text-[1.05rem] [&>p]:leading-[1.8] [&>p]:text-[var(--navy-light)] [&>p]:mb-4 [&>p]:font-light [&>p]:max-w-[640px] [&>p:last-child]:mb-0 max-md:[&>p]:text-[0.95rem]">
@@ -24,7 +24,7 @@ export function AboutContent() {
       <SiteNav />
 
       <header className="pt-[140px] px-10 max-w-[900px] mx-auto max-md:pt-[110px] max-md:px-5">
-        <div className="font-[family-name:var(--font-mono)] text-[0.7rem] font-medium uppercase tracking-[0.1em] text-[var(--rose)] mb-8">
+        <div className="font-mono text-[0.7rem] font-medium uppercase tracking-[0.1em] text-[var(--rose)] mb-8">
           Why I built this
         </div>
         <Image
@@ -74,7 +74,7 @@ export function AboutContent() {
           <p>I stopped going out. Stopped seeing friends. Lost sleep trying to catch up. And all of it just to stay afloat. I wasn&apos;t getting ahead or growing. I was keeping the lights on across a handful of social accounts. The thing that was supposed to free up my time had consumed it entirely.</p>
         </Section>
 
-        <blockquote className="font-[family-name:var(--font-display)] text-[1.35rem] leading-[1.5] text-[var(--navy)] my-10 pl-5 border-l-[3px] border-[var(--rose)] max-w-[640px] max-md:text-[1.15rem] max-md:my-8">
+        <blockquote className="font-display text-[1.35rem] leading-[1.5] text-[var(--navy)] my-10 pl-5 border-l-[3px] border-[var(--rose)] max-w-[640px] max-md:text-[1.15rem] max-md:my-8">
           I didn&apos;t throw my laptop across the room. It was slower than that. A quiet recognition that nothing on the market was built to solve the actual problem.
         </blockquote>
 
@@ -93,10 +93,10 @@ export function AboutContent() {
 
       <section className="max-w-[900px] mx-auto px-10 pb-[120px] text-center max-md:px-5 max-md:pb-20">
         <div className="w-full h-px bg-[var(--border)] mb-[60px]" />
-        <Link href="/signup" className="inline-block font-[family-name:var(--font-mono)] text-[0.75rem] font-medium uppercase tracking-[0.08em] text-white bg-[var(--navy)] px-9 py-4 no-underline rounded-sm hover:opacity-90 transition-opacity">
+        <Link href="/signup" className="inline-block font-mono text-[0.75rem] font-medium uppercase tracking-[0.08em] text-white bg-[var(--navy)] px-9 py-4 no-underline rounded-sm hover:opacity-90 transition-opacity">
           Try SplitPost free
         </Link>
-        <div className="font-[family-name:var(--font-mono)] text-[0.65rem] text-[var(--navy)] opacity-40 mt-3.5 tracking-[0.04em]">
+        <div className="font-mono text-[0.65rem] text-[var(--navy)] opacity-40 mt-3.5 tracking-[0.04em]">
           No card required. 3 generations included.
         </div>
       </section>

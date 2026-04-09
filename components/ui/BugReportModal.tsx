@@ -129,7 +129,7 @@ export function BugReportModal({
         <div className="p-6">
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
-            <h3 className="font-[family-name:var(--font-display)] text-lg text-[var(--navy)]">
+            <h3 className="font-display text-lg text-[var(--navy)]">
               Report an issue
             </h3>
             <button
@@ -145,8 +145,8 @@ export function BugReportModal({
             /* Success state */
             <div className="rounded-xl bg-[var(--sage-light,#e8f0e9)] border border-[var(--sage)]/20 p-4 text-center">
               <svg className="mx-auto mb-2" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="var(--sage)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              <p className="text-sm text-[var(--navy)] font-medium mb-1">Report submitted</p>
-              <p className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--navy-hint)]">
+              <p className="text-body-sm text-[var(--navy)] font-medium mb-1">Report submitted</p>
+              <p className="font-mono text-overline text-[var(--navy-hint)]">
                 Reference: {reportId}
               </p>
             </div>
@@ -156,18 +156,18 @@ export function BugReportModal({
               {/* Error context */}
               <div className="flex gap-4 mb-4">
                 <div className="flex-1">
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] block mb-1">
+                  <span className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] block mb-1">
                     Error code
                   </span>
-                  <span className="font-[family-name:var(--font-mono)] text-[12px] text-[var(--navy)]">
+                  <span className="font-mono text-caption text-[var(--navy)]">
                     {errorCode}
                   </span>
                 </div>
                 <div className="flex-1">
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] block mb-1">
+                  <span className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] block mb-1">
                     Route
                   </span>
-                  <span className="font-[family-name:var(--font-mono)] text-[12px] text-[var(--navy)]">
+                  <span className="font-mono text-caption text-[var(--navy)]">
                     {route}
                   </span>
                 </div>
@@ -175,17 +175,17 @@ export function BugReportModal({
 
               {/* Error message display */}
               <div className="mb-4">
-                <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] block mb-1">
+                <span className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] block mb-1">
                   Error
                 </span>
-                <div className="rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--white-dark)] px-3 py-2 text-[13px] text-[var(--navy-faint)]">
+                <div className="rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--white-dark)] px-3 py-2 text-body-sm text-[var(--navy-faint)]">
                   {errorMessage}
                 </div>
               </div>
 
               {/* User description */}
               <div className="mb-4">
-                <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] block mb-1">
+                <span className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] block mb-1">
                   What were you doing?
                 </span>
                 <textarea
@@ -194,17 +194,17 @@ export function BugReportModal({
                   onChange={(e) => setUserMessage(e.target.value.slice(0, 2000))}
                   placeholder="Describe what you were trying to do when this error occurred..."
                   rows={4}
-                  className="w-full rounded-xl border-[1.5px] border-[var(--border)] bg-transparent px-3 py-2 text-[13px] text-[var(--navy)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-none"
+                  className="w-full rounded-xl border-[1.5px] border-[var(--border)] bg-transparent px-3 py-2 text-body-sm text-[var(--navy)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-none"
                   disabled={status === "submitting"}
                 />
-                <span className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-hint)] block text-right mt-0.5">
+                <span className="font-mono text-overline text-[var(--navy-hint)] block text-right mt-0.5">
                   {userMessage.length}/2000
                 </span>
               </div>
 
               {/* Submit error */}
               {submitError && (
-                <p className="text-[12px] text-[var(--rose-deep)] mb-3">{submitError}</p>
+                <p className="text-caption text-[var(--rose-deep)] mb-3">{submitError}</p>
               )}
 
               {/* Actions */}
@@ -212,7 +212,7 @@ export function BugReportModal({
                 <button
                   onClick={handleClose}
                   disabled={status === "submitting"}
-                  className="px-4 py-2 rounded-xl text-sm text-[var(--navy-faint)] hover:text-[var(--navy)] transition-colors disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl text-body-sm text-[var(--navy-faint)] hover:text-[var(--navy)] transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -222,7 +222,7 @@ export function BugReportModal({
                   <button
                     onClick={handleSubmit}
                     disabled={userMessage.trim().length < 10}
-                    className="px-5 py-2 rounded-xl bg-[var(--rose)] text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-5 py-2 rounded-xl bg-[var(--rose)] text-white text-body-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Send report
                   </button>
@@ -230,7 +230,7 @@ export function BugReportModal({
               </div>
 
               {/* Privacy note */}
-              <p className="text-[11px] text-[var(--navy-hint)] mt-4 leading-relaxed">
+              <p className="text-overline text-[var(--navy-hint)] mt-4 leading-relaxed">
                 Your report helps us fix bugs faster. We may follow up by email.
               </p>
             </>

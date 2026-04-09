@@ -73,10 +73,10 @@ export function LandingDemo() {
       {/* Input */}
       <div className="p-5">
         <div className="flex items-center justify-between mb-2.5">
-          <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-wider uppercase text-[var(--navy-hint)]">
+          <span className="font-mono text-overline tracking-wider uppercase text-[var(--navy-hint)]">
             Paste your content
           </span>
-          <span className={`font-[family-name:var(--font-mono)] text-[11px] ${overLimit ? "text-[var(--rose-deep)] font-semibold" : "text-[var(--navy-hint)]"}`}>
+          <span className={`font-mono text-overline ${overLimit ? "text-[var(--rose-deep)] font-semibold" : "text-[var(--navy-hint)]"}`}>
             {charCount} / 500
           </span>
         </div>
@@ -89,9 +89,9 @@ export function LandingDemo() {
           className="block w-full rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--white)] px-4 py-3.5 text-sm leading-relaxed text-[var(--navy-soft)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-50 resize-none"
         />
         <div className="flex gap-2 mt-3.5">
-          <span className="px-3.5 py-1 rounded-full text-[11px] font-medium bg-[var(--rose-light)] text-[var(--rose-deep)]">Instagram</span>
-          <span className="px-3.5 py-1 rounded-full text-[11px] font-medium bg-[#DCE8F0] text-[#2A5E82]">LinkedIn</span>
-          <span className="px-3.5 py-1 rounded-full text-[11px] font-medium bg-[var(--white-deep)] text-[var(--navy-faint)]">Twitter</span>
+          <span className="px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--rose-light)] text-[var(--rose-deep)]">Instagram</span>
+          <span className="px-3.5 py-1 rounded-full text-overline font-medium bg-[#DCE8F0] text-[#2A5E82]">LinkedIn</span>
+          <span className="px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--white-deep)] text-[var(--navy-faint)]">Twitter</span>
         </div>
       </div>
 
@@ -103,7 +103,7 @@ export function LandingDemo() {
           <button
             onClick={handleGenerate}
             disabled={!content.trim() || overLimit || rateLimited}
-            className="px-8 py-2.5 rounded-3xl bg-[var(--rose)] text-white text-[13px] font-medium hover:scale-[1.03] disabled:opacity-50 transition-transform"
+            className="px-8 py-2.5 rounded-3xl bg-[var(--rose)] text-white text-body-sm font-medium hover:scale-[1.03] disabled:opacity-50 transition-transform"
           >
             {rateLimited ? "Demo used" : "Generate preview"}
           </button>
@@ -152,23 +152,23 @@ export function LandingDemo() {
             <div className="p-5">
               {activeTab === "instagram" && (
                 <div>
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-2">
+                  <p className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-2">
                     Carousel slides
                   </p>
                   <div className="flex gap-2.5 overflow-x-auto pb-1">
                     {results.instagram.slides.map((slide, i) => (
                       <div key={i} className="min-w-[132px] max-w-[155px] flex-shrink-0 rounded-xl bg-[var(--card-bg)] border border-[var(--border)]/50 p-3.5">
-                        <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-hint)] font-medium mb-2">
+                        <p className="font-mono text-overline text-[var(--navy-hint)] font-medium mb-2">
                           {String(i + 1).padStart(2, "0")}
                         </p>
-                        <p className="text-[13px] leading-snug font-medium text-[var(--navy)]">{slide}</p>
+                        <p className="text-body-sm leading-snug font-medium text-[var(--navy)]">{slide}</p>
                       </div>
                     ))}
                   </div>
 
                   {results.instagram.caption && (
                     <div className="mt-4">
-                      <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-2">
+                      <p className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-2">
                         Caption
                       </p>
                       <div className="relative">
@@ -223,7 +223,7 @@ export function LandingDemo() {
                   &#10003;
                 </div>
                 <div>
-                  <h4 className="text-[13px] font-medium text-[var(--sage-dark)] mb-1">Voice check passed</h4>
+                  <h4 className="text-body-sm font-medium text-[var(--sage-dark)] mb-1">Voice check passed</h4>
                   <p className="text-xs text-[var(--sage-deep)] leading-relaxed">
                     All output validated against demo voice rules. <strong>0 violations found.</strong>
                   </p>
@@ -235,7 +235,7 @@ export function LandingDemo() {
                   {violations.length}
                 </div>
                 <div>
-                  <h4 className="text-[13px] font-medium text-[var(--rose-deep)] mb-1">
+                  <h4 className="text-body-sm font-medium text-[var(--rose-deep)] mb-1">
                     Voice check flagged {violations.length} {violations.length === 1 ? "rule" : "rules"}
                   </h4>
                   <ul className="text-xs text-[var(--rose-deep)] leading-relaxed space-y-0.5">

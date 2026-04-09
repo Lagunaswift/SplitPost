@@ -34,8 +34,8 @@ function MailIcon({ className }: { className?: string }) {
   );
 }
 
-const navLink = "font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
-const legalLink = "font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
+const navLink = "font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
+const legalLink = "font-mono text-overline text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
 const socialLink = "text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
 
 export function SiteFooter() {
@@ -47,10 +47,10 @@ export function SiteFooter() {
           <div className="flex items-center gap-2.5">
             <LogoSvg width={80} height={28} />
             <div>
-              <span className="font-[family-name:var(--font-display)] text-lg tracking-tight text-[var(--navy)]">
+              <span className="font-display text-lg tracking-tight text-[var(--navy)]">
                 SplitPost<sup className="text-[0.5em] align-super">&trade;</sup>
               </span>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)] mt-0.5">
+              <p className="font-mono text-overline text-[var(--navy-soft)] mt-0.5">
                 Voice enforcement for content repurposing.
               </p>
             </div>
@@ -91,7 +91,7 @@ export function SiteFooter() {
             </a>
           </div>
 
-          <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--navy-soft)]">
+          <p className="font-mono text-overline text-[var(--navy-soft)]">
             &copy; {new Date().getFullYear()} SplitPost&trade;
           </p>
         </div>

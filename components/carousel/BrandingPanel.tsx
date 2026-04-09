@@ -26,13 +26,13 @@ function ContrastBadge({ fg, bg, label, tooltip }: { fg: string; bg: string; lab
   const pass = ratio >= 4.5;
   return (
     <div className="flex items-center gap-1.5 mt-1 group relative cursor-help">
-      <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-        pass ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+      <span className={`text-overline font-mono px-1.5 py-0.5 rounded ${
+        pass ? "bg-success-subtle text-success" : "bg-error-subtle text-error"
       }`}>
         {ratio.toFixed(1)}:1
       </span>
-      <span className="text-[10px] text-[var(--navy-hint)]">{label}</span>
-      <div className="absolute bottom-full left-0 mb-1.5 hidden group-hover:block w-56 px-2.5 py-1.5 rounded-lg bg-[var(--navy)] text-[10px] text-white leading-relaxed shadow-lg z-10">
+      <span className="text-overline text-[var(--navy-hint)]">{label}</span>
+      <div className="absolute bottom-full left-0 mb-1.5 hidden group-hover:block w-56 px-2.5 py-1.5 rounded-lg bg-[var(--navy)] text-overline text-white leading-relaxed shadow-lg z-10">
         {tooltip}
         {!pass && " Aim for 4.5:1 or higher."}
       </div>
@@ -73,7 +73,7 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
       <div className="grid grid-cols-3 gap-4">
         <div>
           <label className="text-sm font-medium mb-1 block">Primary</label>
-          <p className="text-[11px] text-[var(--navy-hint)] mb-1.5">Cover, CTA & dark slides</p>
+          <p className="text-overline text-[var(--navy-hint)] mb-1.5">Cover, CTA & dark slides</p>
           <div className="flex items-center gap-2">
             <input
               type="color"
@@ -92,7 +92,7 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Alternate</label>
-          <p className="text-[11px] text-[var(--navy-hint)] mb-1.5">Alternating slide backgrounds</p>
+          <p className="text-overline text-[var(--navy-hint)] mb-1.5">Alternating slide backgrounds</p>
           <div className="flex items-center gap-2">
             <input
               type="color"
@@ -111,7 +111,7 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         </div>
         <div>
           <label className="text-sm font-medium mb-1 block">Accent</label>
-          <p className="text-[11px] text-[var(--navy-hint)] mb-1.5">Highlights, buttons & text</p>
+          <p className="text-overline text-[var(--navy-hint)] mb-1.5">Highlights, buttons & text</p>
           <div className="flex items-center gap-2">
             <input
               type="color"
@@ -189,7 +189,7 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
               onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; (e.target as HTMLImageElement).nextElementSibling?.classList.remove("hidden"); }}
               referrerPolicy="no-referrer"
             />
-            <span className="text-xs text-red-400 hidden">Image failed to load — check the URL is a direct image link</span>
+            <span className="text-xs text-error hidden">Image failed to load — check the URL is a direct image link</span>
           </div>
         )}
       </div>

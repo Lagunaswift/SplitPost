@@ -62,10 +62,10 @@ export function VoiceIdentity({
   return (
     <div>
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Authority model
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           If your brand were a person speaking, who would they sound like? This
           shapes the overall tone of your generated content.
         </p>
@@ -78,10 +78,10 @@ export function VoiceIdentity({
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Formality
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           How formal should your content sound?
         </p>
         <SingleSelectRow
@@ -92,10 +92,10 @@ export function VoiceIdentity({
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Person
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Which grammatical person do you typically write in?
         </p>
         <SingleSelectRow
@@ -106,24 +106,24 @@ export function VoiceIdentity({
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Tone description
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Describe your brand&apos;s personality in one sentence.
         </p>
         <textarea
           value={voice.toneDescription}
           onChange={(e) => onVoiceChange({ toneDescription: e.target.value })}
           placeholder="e.g. Direct, slightly irreverent, backed by data"
-          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
+          className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none resize-y min-h-[70px]"
         />
       </div>
 
       <button
         type="button"
         onClick={onSkipAhead}
-        className="text-[13px] text-[var(--rose)] hover:text-[var(--rose-deep)] underline underline-offset-2"
+        className="text-body-sm text-[var(--rose)] hover:text-[var(--rose-deep)] underline underline-offset-2"
       >
         Skip ahead to pillars &rarr;
       </button>

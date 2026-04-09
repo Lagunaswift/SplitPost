@@ -21,18 +21,18 @@ export function AdResultCard({ result }: AdResultCardProps) {
     <div className="rounded-xl border border-[var(--border)] bg-[var(--card-bg)] overflow-hidden">
       {/* Header */}
       <div className="px-4 py-3 border-b border-[var(--border)] bg-[var(--white-deep)]">
-        <h3 className="text-sm font-bold text-[var(--navy)]">{result.adPlatformLabel}</h3>
+        <h3 className="text-h6 text-[var(--navy)]">{result.adPlatformLabel}</h3>
       </div>
 
       {/* Variant slots */}
-      <div className="p-4 space-y-5">
+      <div className="p-default space-y-default">
         {result.variants.map((slot) => (
           <div key={slot.slotId}>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--navy-hint)]">
+              <span className="text-overline uppercase text-[var(--navy-hint)]">
                 {slot.slotLabel}
               </span>
-              <span className="text-[10px] text-[var(--navy-hint)]">
+              <span className="text-overline text-[var(--navy-hint)]">
                 {slot.maxChars} char limit
               </span>
             </div>
@@ -45,25 +45,25 @@ export function AdResultCard({ result }: AdResultCardProps) {
                     key={i}
                     className="flex items-start gap-2 group"
                   >
-                    <span className="text-[10px] font-bold text-[var(--navy-hint)] mt-1 min-w-[16px]">
+                    <span className="text-overline font-bold text-[var(--navy-hint)] mt-1 min-w-[16px]">
                       {i + 1}.
                     </span>
                     <div className="flex-1">
-                      <p className={`text-sm leading-relaxed ${
-                        slot.overLimit[i] ? "text-[#DC2626]" : "text-[var(--navy)]"
+                      <p className={`text-body-sm leading-relaxed ${
+                        slot.overLimit[i] ? "text-error" : "text-[var(--navy)]"
                       }`}>
                         {text}
                       </p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className={`text-[10px] ${
-                          slot.overLimit[i] ? "text-[#DC2626] font-semibold" : "text-[var(--navy-hint)]"
+                        <span className={`text-mono-sm font-mono ${
+                          slot.overLimit[i] ? "text-error font-semibold" : "text-[var(--navy-hint)]"
                         }`}>
                           {text.length}/{slot.maxChars}
                           {slot.overLimit[i] && " \u2014 OVER LIMIT"}
                         </span>
                         <button
                           onClick={() => handleCopy(text, copyKey)}
-                          className="text-[10px] text-[var(--navy-hint)] opacity-0 group-hover:opacity-100 transition-opacity hover:text-[var(--navy)]"
+                          className="text-overline text-[var(--navy-hint)] opacity-0 group-hover:opacity-100 transition-opacity hover:text-[var(--navy)]"
                         >
                           {copiedIndex === copyKey ? "Copied" : "Copy"}
                         </button>
@@ -77,7 +77,7 @@ export function AdResultCard({ result }: AdResultCardProps) {
         ))}
 
         {result.variants.length === 0 && (
-          <p className="text-sm text-[var(--navy-hint)] italic">
+          <p className="text-body-sm text-[var(--navy-hint)] italic">
             Generation failed for this platform. Try again.
           </p>
         )}

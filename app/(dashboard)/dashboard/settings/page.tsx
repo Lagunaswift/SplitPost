@@ -22,16 +22,16 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="font-[family-name:var(--font-display)] text-2xl text-[var(--navy)] mb-6">
+      <h1 className="font-display text-h3 text-[var(--navy)] mb-6">
         Settings
       </h1>
 
       {/* Account */}
       <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
-        <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
+        <h2 className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-3">
           Account
         </h2>
-        <div className="space-y-2 text-sm">
+        <div className="space-y-2 text-body-sm">
           <div className="flex justify-between">
             <span className="text-[var(--navy-faint)]">Email</span>
             <span className="text-[var(--navy)]">{user.email}</span>
@@ -55,7 +55,7 @@ export default function SettingsPage() {
 
       {/* Billing */}
       <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
-        <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
+        <h2 className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-3">
           Billing
         </h2>
         {isPaid ? (
@@ -65,7 +65,7 @@ export default function SettingsPage() {
           </div>
         ) : (
           <div>
-            <p className="text-sm text-[var(--navy-faint)] mb-3">
+            <p className="text-body-sm text-[var(--navy-faint)] mb-3">
               You are on the free plan.
             </p>
             <UpgradeButton />
@@ -76,14 +76,14 @@ export default function SettingsPage() {
       {/* Referral */}
       {user.referralCode && (
         <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
-          <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
+          <h2 className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-3">
             Refer a friend
           </h2>
-          <p className="text-sm text-[var(--navy-faint)] mb-3">
+          <p className="text-body-sm text-[var(--navy-faint)] mb-3">
             Share your referral link. You get +3 bonus generations, they get a free Pro trial.
           </p>
           <div className="flex items-center gap-2">
-            <code className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--white-deep)] px-3 py-2 text-sm text-[var(--navy)] select-all">
+            <code className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--white-deep)] px-3 py-2 text-body-sm text-[var(--navy)] select-all">
               splitpost.io/signup?ref={user.referralCode}
             </code>
             <button
@@ -92,13 +92,13 @@ export default function SettingsPage() {
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               }}
-              className="rounded-3xl border border-[var(--border)] px-4 py-2 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
+              className="rounded-3xl border border-[var(--border)] px-4 py-2 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
             >
               {copied ? "Copied!" : "Copy"}
             </button>
           </div>
           {(user.referralCount ?? 0) > 0 && (
-            <p className="mt-3 text-xs text-[var(--navy-hint)]">
+            <p className="mt-3 text-caption text-[var(--navy-hint)]">
               You have referred {user.referralCount} user{user.referralCount !== 1 ? "s" : ""}.
             </p>
           )}
@@ -107,7 +107,7 @@ export default function SettingsPage() {
 
       {/* Data */}
       <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
-        <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
+        <h2 className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-3">
           Your data
         </h2>
         <DataExportButton />
@@ -115,26 +115,26 @@ export default function SettingsPage() {
 
       {/* Help & Support */}
       <section className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 mb-4">
-        <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)] mb-3">
+        <h2 className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-3">
           Help & support
         </h2>
-        <p className="text-sm text-[var(--navy-faint)] leading-relaxed mb-2">
+        <p className="text-body-sm text-[var(--navy-faint)] leading-relaxed mb-2">
           Report bugs from any error message using the &ldquo;Report this issue&rdquo; link, or email us directly.
         </p>
         <a
           href="mailto:support@splitpost.io"
-          className="text-sm font-medium text-[var(--rose)] hover:underline"
+          className="text-h6 text-[var(--rose)] hover:underline"
         >
           support@splitpost.io
         </a>
       </section>
 
       {/* Danger zone */}
-      <section className="rounded-2xl border border-[#DC2626]/10 p-6">
-        <h2 className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#DC2626]/60 mb-3">
+      <section className="rounded-2xl border border-error/10 p-6">
+        <h2 className="font-mono text-overline uppercase tracking-wider text-error/60 mb-3">
           Danger zone
         </h2>
-        <p className="text-xs text-[var(--navy-hint)] leading-relaxed mb-3">
+        <p className="text-caption text-[var(--navy-hint)] leading-relaxed mb-3">
           Deleting your account is permanent. All projects, voice profiles,
           generation history, and articles will be removed. Active subscriptions
           will be cancelled.

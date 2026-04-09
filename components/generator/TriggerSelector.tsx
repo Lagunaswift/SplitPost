@@ -62,12 +62,12 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
       <button
         type="button"
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-1.5 text-xs font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+        className="flex items-center gap-1.5 text-caption font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
       >
         <span className={`transition-transform ${expanded ? "rotate-90" : ""}`}>&rsaquo;</span>
         Emotional trigger
         {value && selectedCategory && (
-          <span className="ml-1.5 px-2 py-0.5 rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] text-[10px] font-semibold">
+          <span className="ml-1.5 px-2 py-0.5 rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] text-overline font-semibold">
             {selectedCategory.label} &rarr; {TRIGGER_CATEGORIES
               .flatMap((c) => c.triggers)
               .find((t) => t.id === value.triggerId)?.label}
@@ -94,14 +94,14 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[var(--navy)]">
+                      <span className="text-caption font-semibold text-[var(--navy)]">
                         {cat.icon} {cat.label}
                       </span>
-                      <span className="text-[10px] text-[var(--navy-hint)]">
+                      <span className="text-overline text-[var(--navy-hint)]">
                         {cat.triggers.length}
                       </span>
                     </div>
-                    <span className="text-[10px] text-[var(--navy-hint)] italic">
+                    <span className="text-overline text-[var(--navy-hint)] italic">
                       {cat.subtitle}
                     </span>
                   </button>
@@ -114,7 +114,7 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
                           key={trigger.id}
                           type="button"
                           onClick={() => handleTriggerClick(cat.id, trigger.id)}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-all ${
+                          className={`px-2.5 py-1 rounded-md text-overline border transition-all ${
                             value?.triggerId === trigger.id
                               ? "border-[var(--rose)] bg-[var(--rose-light)] text-[var(--rose-deep)]"
                               : "border-[var(--border)] text-[var(--navy-hint)] hover:border-[var(--navy-faint)]"
@@ -125,7 +125,7 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
                         </button>
                       ))}
                       {/* Insight */}
-                      <p className="w-full text-[10px] text-[var(--navy-hint)] italic mt-1 px-1">
+                      <p className="w-full text-overline text-[var(--navy-hint)] italic mt-1 px-1">
                         {cat.insight}
                       </p>
                     </div>
@@ -138,7 +138,7 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
           {/* Awareness phase (only visible after trigger is selected) */}
           {value?.triggerId && (
             <div className="pt-2 border-t border-[var(--border)]">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--navy-hint)] mb-2">
+              <p className="text-overline font-semibold uppercase tracking-wider text-[var(--navy-hint)] mb-2">
                 Target audience awareness
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -147,7 +147,7 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
                     key={phase.id}
                     type="button"
                     onClick={() => handlePhaseClick(phase.id)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-all ${
+                    className={`px-2.5 py-1 rounded-md text-overline border transition-all ${
                       value.awarenessPhase === phase.id
                         ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-deep)]"
                         : "border-[var(--border)] text-[var(--navy-hint)] hover:border-[var(--navy-faint)]"
@@ -161,7 +161,7 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
 
               {/* Phase mismatch warning */}
               {mismatch && (
-                <div className="mt-2 px-3 py-2 rounded-lg bg-[#FEF3CD] border border-[#F0D878] text-[11px] text-[#856404]">
+                <div className="mt-2 px-3 py-2 rounded-lg bg-[#FEF3CD] border border-[#F0D878] text-overline text-[#856404]">
                   This trigger typically works best for{" "}
                   {selectedCategory?.bestPhases
                     .map((p) => AWARENESS_PHASES.find((ap) => ap.id === p)?.label)

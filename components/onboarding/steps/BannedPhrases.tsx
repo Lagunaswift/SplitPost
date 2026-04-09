@@ -39,10 +39,10 @@ export function BannedPhrases({
   return (
     <div>
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           AI filler phrases
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           These phrases commonly appear in AI-generated content. Toggle the ones
           you want banned from your output.
         </p>
@@ -60,10 +60,10 @@ export function BannedPhrases({
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Formatting bans
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Formatting patterns you want to avoid entirely.
         </p>
         <div className="flex gap-2 flex-wrap">
@@ -80,10 +80,10 @@ export function BannedPhrases({
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Custom banned phrases
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Add your own words or phrases that should never appear.
         </p>
         <div className="flex gap-2">
@@ -93,12 +93,12 @@ export function BannedPhrases({
             onChange={(e) => setCustomInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && addCustom()}
             placeholder="Type a phrase and press Add"
-            className="flex-1 px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+            className="flex-1 px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
           />
           <button
             type="button"
             onClick={addCustom}
-            className="px-4 py-3 rounded-xl bg-[var(--navy)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+            className="px-4 py-3 rounded-xl bg-[var(--navy)] text-white text-body-sm font-medium hover:opacity-90 transition-opacity"
           >
             Add
           </button>
@@ -110,10 +110,10 @@ export function BannedPhrases({
                 key={phrase}
                 type="button"
                 onClick={() => toggle(phrase)}
-                className="px-3.5 py-1.5 rounded-full text-[13px] bg-[var(--rose-light)] text-[var(--rose-deep)] border-[1.5px] border-[var(--rose)] cursor-pointer transition-all duration-150 select-none flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-full text-body-sm bg-[var(--rose-light)] text-[var(--rose-deep)] border-[1.5px] border-[var(--rose)] cursor-pointer transition-all duration-150 select-none flex items-center gap-1.5"
               >
                 {phrase}
-                <span className="text-[11px] opacity-60">&times;</span>
+                <span className="text-overline opacity-60">&times;</span>
               </button>
             ))}
           </div>

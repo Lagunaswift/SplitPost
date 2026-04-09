@@ -12,10 +12,10 @@ export function LanguageRules({ voice, onVoiceChange }: LanguageRulesProps) {
   return (
     <div>
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Contractions
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Should generated content use contractions like &quot;don&apos;t&quot; and &quot;it&apos;s&quot;?
         </p>
         <SingleSelectRow
@@ -26,10 +26,10 @@ export function LanguageRules({ voice, onVoiceChange }: LanguageRulesProps) {
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Emoji
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           How should emoji be used in your content?
         </p>
         <SingleSelectRow
@@ -50,10 +50,10 @@ export function LanguageRules({ voice, onVoiceChange }: LanguageRulesProps) {
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Exclamation marks
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           How often should exclamation marks appear?
         </p>
         <SingleSelectRow
@@ -74,10 +74,10 @@ export function LanguageRules({ voice, onVoiceChange }: LanguageRulesProps) {
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Hashtags
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           How many hashtags per post?
         </p>
         <SingleSelectRow
@@ -98,10 +98,10 @@ export function LanguageRules({ voice, onVoiceChange }: LanguageRulesProps) {
       </div>
 
       <div className="mb-7">
-        <label className="text-sm font-medium mb-1.5 block text-[var(--navy)]">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Bold emphasis
         </label>
-        <p className="text-[13px] text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Should key phrases be bolded in content?
         </p>
         <SingleSelectRow

@@ -64,13 +64,13 @@ export default function HomePage() {
         <section className="pt-[120px] pb-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <div className="grid md:grid-cols-[1fr_1.3fr] gap-12 items-center">
             <div>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
                 Voice-enforced repurposing
               </p>
-              <h1 className="font-[family-name:var(--font-display)] text-5xl max-md:text-4xl font-normal leading-tight tracking-tight mt-3.5">
+              <h1 className="font-display text-5xl max-md:text-4xl font-normal leading-tight tracking-tight mt-3.5">
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
-              <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
+              <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
                 SplitPost&trade; takes your content and generates platform-native variants for every channel. A two-pass AI system enforces your voice rules on every output.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
@@ -96,28 +96,28 @@ export default function HomePage() {
 
         {/* ── 3. BEFORE / AFTER ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             The difference
           </p>
-          <h2 className="font-[family-name:var(--font-display)] text-4xl font-normal leading-tight tracking-tight mt-3.5">
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Generic AI output vs. voice-enforced output
           </h2>
           <div className="mt-12 grid md:grid-cols-2 gap-6">
             {/* Generic AI */}
             <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
-              <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium mb-5">
+              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium mb-5">
                 Generic AI
               </p>
-              <p className="text-base leading-relaxed text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
+              <p className="text-base leading-relaxed text-[var(--navy-soft)] font-body">
                 <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Let&rsquo;s dive into</span> why setting boundaries with clients is so important. <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Here&rsquo;s the thing &mdash;</span> saying no can actually grow your business. When I lost my biggest client, it was a <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">total game changer</span>. <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">{"\uD83D\uDD25"}</span> Ready to set better boundaries?
               </p>
             </div>
             {/* SplitPost */}
             <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--sage-light)] p-8">
-              <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--sage-dark)] font-medium mb-5">
+              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--sage-dark)] font-medium mb-5">
                 SplitPost&trade;
               </p>
-              <p className="text-base leading-relaxed text-[var(--navy)] font-[family-name:var(--font-body)]">
+              <p className="text-base leading-relaxed text-[var(--navy)] font-body">
                 I lost my biggest client last year because I said no to a weekend deadline. It stung. But within three months I&rsquo;d replaced them with four clients who pay on time and have never once texted me on a Sunday. <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] px-1 rounded border border-[var(--sage)]/30">Turns out the clients who leave over a reasonable no are telling you something useful about themselves.</span>
               </p>
             </div>
@@ -126,7 +126,7 @@ export default function HomePage() {
 
         {/* ── 4. PAIN POINTS ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             Sound familiar?
           </p>
           <div className="mt-10 grid md:grid-cols-3 gap-6">
@@ -138,13 +138,13 @@ export default function HomePage() {
                   <circle cx="12" cy="12" r="10" />
                   <path d="M12 6v6l4 2" />
                 </svg>
-                <h3 className="font-[family-name:var(--font-display)] text-lg mt-4 leading-snug">
+                <h3 className="font-display text-lg mt-4 leading-snug">
                   You spend more time editing AI output than writing from scratch
                 </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
                   Removing filler phrases, fixing contractions, adjusting register. The tool creates editing work instead of saving time.
                 </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-[family-name:var(--font-body)]">
+                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
                   SplitPost&trade; fixes this &mdash; catches violations before you see output.
                 </p>
               </div>
@@ -159,13 +159,13 @@ export default function HomePage() {
                   <rect x="3" y="14" width="7" height="7" rx="1" />
                   <rect x="14" y="14" width="7" height="7" rx="1" />
                 </svg>
-                <h3 className="font-[family-name:var(--font-display)] text-lg mt-4 leading-snug">
+                <h3 className="font-display text-lg mt-4 leading-snug">
                   Your Instagram carousel reads exactly like your LinkedIn post
                 </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
                   Same structure, same hooks, same register. The only difference is character count. Platform context is ignored.
                 </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-[family-name:var(--font-body)]">
+                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
                   SplitPost&trade; fixes this &mdash; platform-native output with different structure per channel.
                 </p>
               </div>
@@ -180,13 +180,13 @@ export default function HomePage() {
                   <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
-                <h3 className="font-[family-name:var(--font-display)] text-lg mt-4 leading-snug">
+                <h3 className="font-display text-lg mt-4 leading-snug">
                   You manage multiple brands and the voice bleeds between them
                 </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
                   One brand&rsquo;s tone leaks into another. The AI doesn&rsquo;t keep boundaries between projects.
                 </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-[family-name:var(--font-body)]">
+                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
                   SplitPost&trade; fixes this &mdash; separate voice profiles per project.
                 </p>
               </div>
@@ -196,59 +196,59 @@ export default function HomePage() {
 
         {/* ── 5. HOW IT WORKS ── */}
         <section id="how-it-works" className="py-28 scroll-mt-20 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             How it works
           </p>
-          <h2 className="font-[family-name:var(--font-display)] text-4xl font-normal leading-tight tracking-tight mt-3.5">
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Three steps. No prompt engineering.
           </h2>
           <div className="mt-14 grid md:grid-cols-3 gap-10">
             {/* Step 1 */}
             <div>
-              <p className="font-[family-name:var(--font-display)] text-6xl text-[var(--rose)]/20 leading-none">01</p>
-              <h3 className="font-[family-name:var(--font-display)] text-xl mt-4">Define your voice</h3>
-              <p className="mt-3 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+              <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">01</p>
+              <h3 className="font-display text-xl mt-4">Define your voice</h3>
+              <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
                 Set explicit rules: banned phrases, required vocabulary, sentence patterns, contraction preferences, and formatting constraints.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <div className="flex flex-wrap gap-2">
-                  <span className="inline-block rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] px-3 py-1 text-xs font-[family-name:var(--font-mono)]">ban: &ldquo;game changer&rdquo;</span>
-                  <span className="inline-block rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] px-3 py-1 text-xs font-[family-name:var(--font-mono)]">ban: emoji</span>
-                  <span className="inline-block rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-[family-name:var(--font-mono)]">use: direct address</span>
-                  <span className="inline-block rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-[family-name:var(--font-mono)]">use: short sentences</span>
+                  <span className="inline-block rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] px-3 py-1 text-xs font-mono">ban: &ldquo;game changer&rdquo;</span>
+                  <span className="inline-block rounded-full bg-[var(--rose-light)] text-[var(--rose-deep)] px-3 py-1 text-xs font-mono">ban: emoji</span>
+                  <span className="inline-block rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-mono">use: direct address</span>
+                  <span className="inline-block rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-mono">use: short sentences</span>
                 </div>
               </div>
             </div>
             {/* Step 2 */}
             <div>
-              <p className="font-[family-name:var(--font-display)] text-6xl text-[var(--rose)]/20 leading-none">02</p>
-              <h3 className="font-[family-name:var(--font-display)] text-xl mt-4">Paste your content</h3>
-              <p className="mt-3 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+              <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">02</p>
+              <h3 className="font-display text-xl mt-4">Paste your content</h3>
+              <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
                 Drop in your blog post, newsletter, podcast transcript, or any long-form content you&rsquo;ve created. Choose your platforms.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
-                <p className="text-sm italic text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+                <p className="text-sm italic text-[var(--navy-soft)] font-body leading-relaxed">
                   &ldquo;I lost my biggest client last year because I said no to a weekend deadline...&rdquo;
                 </p>
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <span className="inline-block rounded-full bg-[var(--navy)]/5 text-[var(--navy-soft)] px-3 py-1 text-xs font-[family-name:var(--font-mono)]">Instagram</span>
-                  <span className="inline-block rounded-full bg-[var(--navy)]/5 text-[var(--navy-soft)] px-3 py-1 text-xs font-[family-name:var(--font-mono)]">LinkedIn</span>
-                  <span className="inline-block rounded-full bg-[var(--navy)]/5 text-[var(--navy-soft)] px-3 py-1 text-xs font-[family-name:var(--font-mono)]">Twitter/X</span>
+                  <span className="inline-block rounded-full bg-[var(--navy)]/5 text-[var(--navy-soft)] px-3 py-1 text-xs font-mono">Instagram</span>
+                  <span className="inline-block rounded-full bg-[var(--navy)]/5 text-[var(--navy-soft)] px-3 py-1 text-xs font-mono">LinkedIn</span>
+                  <span className="inline-block rounded-full bg-[var(--navy)]/5 text-[var(--navy-soft)] px-3 py-1 text-xs font-mono">Twitter/X</span>
                 </div>
               </div>
             </div>
             {/* Step 3 */}
             <div>
-              <p className="font-[family-name:var(--font-display)] text-6xl text-[var(--rose)]/20 leading-none">03</p>
-              <h3 className="font-[family-name:var(--font-display)] text-xl mt-4">Get enforced output</h3>
-              <p className="mt-3 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+              <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">03</p>
+              <h3 className="font-display text-xl mt-4">Get enforced output</h3>
+              <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
                 Two AI passes: generate then validate. Every rule is checked. Violations are rewritten before you see results.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
-                <p className="text-sm text-[var(--navy)] font-[family-name:var(--font-body)] leading-relaxed">
+                <p className="text-sm text-[var(--navy)] font-body leading-relaxed">
                   &ldquo;The clients who leave over a reasonable no are telling you something useful.&rdquo;
                 </p>
-                <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-[family-name:var(--font-mono)]">
+                <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-mono">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
                   Voice check passed
                 </div>
@@ -259,10 +259,10 @@ export default function HomePage() {
 
         {/* ── 6. FEATURES ── */}
         <section id="features" className="py-28 scroll-mt-20 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             Features
           </p>
-          <h2 className="font-[family-name:var(--font-display)] text-4xl font-normal leading-tight tracking-tight mt-3.5">
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Everything you need, nothing you don&rsquo;t
           </h2>
           <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -272,9 +272,9 @@ export default function HomePage() {
                 desc: "Define tone, authority, formality, person, sentence patterns, vocabulary rules, and unique constraints per project.",
                 visual: (
                   <div className="flex flex-wrap gap-1.5">
-                    <span className="text-[10px] font-[family-name:var(--font-mono)] bg-[var(--navy)]/5 rounded px-2 py-0.5 text-[var(--navy-soft)]">formality: high</span>
-                    <span className="text-[10px] font-[family-name:var(--font-mono)] bg-[var(--navy)]/5 rounded px-2 py-0.5 text-[var(--navy-soft)]">person: 2nd</span>
-                    <span className="text-[10px] font-[family-name:var(--font-mono)] bg-[var(--navy)]/5 rounded px-2 py-0.5 text-[var(--navy-soft)]">contractions: no</span>
+                    <span className="text-overline font-mono bg-[var(--navy)]/5 rounded px-2 py-0.5 text-[var(--navy-soft)]">formality: high</span>
+                    <span className="text-overline font-mono bg-[var(--navy)]/5 rounded px-2 py-0.5 text-[var(--navy-soft)]">person: 2nd</span>
+                    <span className="text-overline font-mono bg-[var(--navy)]/5 rounded px-2 py-0.5 text-[var(--navy-soft)]">contractions: no</span>
                   </div>
                 ),
               },
@@ -284,7 +284,7 @@ export default function HomePage() {
                 visual: (
                   <div className="flex gap-2">
                     {["IG", "LI", "TW", "RD"].map((p) => (
-                      <span key={p} className="w-8 h-8 rounded-lg bg-[var(--navy)]/5 flex items-center justify-center text-[10px] font-[family-name:var(--font-mono)] text-[var(--navy-soft)]">{p}</span>
+                      <span key={p} className="w-8 h-8 rounded-lg bg-[var(--navy)]/5 flex items-center justify-center text-overline font-mono text-[var(--navy-soft)]">{p}</span>
                     ))}
                   </div>
                 ),
@@ -296,7 +296,7 @@ export default function HomePage() {
                 visual: (
                   <div className="flex gap-1.5">
                     {[1, 2, 3, 4, 5].map((n) => (
-                      <div key={n} className="w-7 h-9 rounded bg-gradient-to-b from-[var(--rose-light)] to-[var(--rose)]/20 flex items-center justify-center text-[10px] font-[family-name:var(--font-mono)] text-[var(--rose)]">{n}</div>
+                      <div key={n} className="w-7 h-9 rounded bg-gradient-to-b from-[var(--rose-light)] to-[var(--rose)]/20 flex items-center justify-center text-overline font-mono text-[var(--rose)]">{n}</div>
                     ))}
                   </div>
                 ),
@@ -306,11 +306,11 @@ export default function HomePage() {
                 desc: "Live counts against platform limits with over-limit warnings before you copy.",
                 visual: (
                   <div className="space-y-1.5">
-                    <div className="flex items-center gap-2 text-[10px] font-[family-name:var(--font-mono)] text-[var(--navy-soft)]">
+                    <div className="flex items-center gap-2 text-overline font-mono text-[var(--navy-soft)]">
                       <div className="h-1.5 flex-1 rounded-full bg-[var(--sage-light)]"><div className="h-full w-3/4 rounded-full bg-[var(--sage)]" /></div>
                       187/280
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] font-[family-name:var(--font-mono)] text-[var(--rose)]">
+                    <div className="flex items-center gap-2 text-overline font-mono text-[var(--rose)]">
                       <div className="h-1.5 flex-1 rounded-full bg-[var(--rose-light)]"><div className="h-full w-full rounded-full bg-[var(--rose)]" /></div>
                       312/280
                     </div>
@@ -323,7 +323,7 @@ export default function HomePage() {
                 visual: (
                   <div className="flex flex-wrap gap-1.5">
                     {["Lesson learned", "Client story", "Behind the scenes", "Hot take"].map((p) => (
-                      <span key={p} className="text-[10px] font-[family-name:var(--font-mono)] bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">{p}</span>
+                      <span key={p} className="text-overline font-mono bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">{p}</span>
                     ))}
                   </div>
                 ),
@@ -335,7 +335,7 @@ export default function HomePage() {
                 visual: (
                   <div className="flex flex-wrap gap-1.5">
                     {["Educate", "Persuade", "Build trust", "Urgency", "Inspire"].map((t) => (
-                      <span key={t} className="text-[10px] font-[family-name:var(--font-mono)] bg-[var(--rose-light)] text-[var(--rose-deep)] rounded px-2 py-0.5">{t}</span>
+                      <span key={t} className="text-overline font-mono bg-[var(--rose-light)] text-[var(--rose-deep)] rounded px-2 py-0.5">{t}</span>
                     ))}
                   </div>
                 ),
@@ -345,7 +345,7 @@ export default function HomePage() {
                 tier: "pro",
                 desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Same voice rules. Same two-pass validation.",
                 visual: (
-                  <div className="flex items-center gap-2 text-[10px] font-[family-name:var(--font-mono)]">
+                  <div className="flex items-center gap-2 text-overline font-mono">
                     <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">Organic</span>
                     <span className="text-[var(--navy-hint)]">/</span>
                     <span className="bg-[var(--rose)] text-white rounded px-2 py-0.5">Ads</span>
@@ -358,7 +358,7 @@ export default function HomePage() {
                 label: "Two-pass validation",
                 desc: "Opus generates. Sonnet validates against your full constraint set. Violations are caught and rewritten automatically.",
                 visual: (
-                  <div className="flex items-center gap-2 text-[10px] font-[family-name:var(--font-mono)]">
+                  <div className="flex items-center gap-2 text-overline font-mono">
                     <span className="bg-[var(--rose-light)] text-[var(--rose)] rounded px-2 py-0.5">Generate</span>
                     <span className="text-[var(--navy-soft)]">&rarr;</span>
                     <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">Validate</span>
@@ -370,7 +370,7 @@ export default function HomePage() {
                 tier: "pro",
                 desc: "Download results as .md files named by project, pillar, and date.",
                 visual: (
-                  <div className="text-[10px] font-[family-name:var(--font-mono)] text-[var(--navy-soft)] bg-[var(--navy)]/5 rounded px-2 py-1">
+                  <div className="text-overline font-mono text-[var(--navy-soft)] bg-[var(--navy)]/5 rounded px-2 py-1">
                     brand-education-2026-03.md
                   </div>
                 ),
@@ -379,7 +379,7 @@ export default function HomePage() {
                 label: "Website voice extraction",
                 desc: "Paste your URL and we\u2019ll read your homepage copy to pre-fill your voice profile. Skip the manual setup.",
                 visual: (
-                  <div className="flex items-center gap-1.5 text-[10px] font-[family-name:var(--font-mono)]">
+                  <div className="flex items-center gap-1.5 text-overline font-mono">
                     <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">yourbrand.com</span>
                     <span className="text-[var(--navy-hint)]">&rarr;</span>
                     <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">voice profile</span>
@@ -393,7 +393,7 @@ export default function HomePage() {
                 visual: (
                   <div className="flex gap-1.5">
                     {["Wellness Client", "My Newsletter"].map((b) => (
-                      <span key={b} className="text-[10px] font-[family-name:var(--font-mono)] bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">{b}</span>
+                      <span key={b} className="text-overline font-mono bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">{b}</span>
                     ))}
                   </div>
                 ),
@@ -404,10 +404,10 @@ export default function HomePage() {
                   {f.visual}
                 </div>
                 <div className="p-5 flex-1">
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium inline-flex items-center">
+                  <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium inline-flex items-center">
                     {f.label}
                     {f.tier && (
-                      <span className="ml-2 inline-flex items-center gap-1 text-[9px] font-[family-name:var(--font-mono)] tracking-[1px] uppercase bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded-full px-2 py-0.5">
+                      <span className="ml-2 inline-flex items-center gap-1 text-[9px] font-mono tracking-[1px] uppercase bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded-full px-2 py-0.5">
                         {f.tier === "pro" ? (
                           <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="2" width="10" height="3.5" rx="1.75" fill="var(--rose)" opacity="0.85"/><rect x="1" y="6.5" width="10" height="3.5" rx="1.75" fill="var(--sage)" opacity="0.85"/></svg>
                         ) : (
@@ -417,7 +417,7 @@ export default function HomePage() {
                       </span>
                     )}
                   </p>
-                  <p className="mt-2 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+                  <p className="mt-2 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
                     {f.desc}
                   </p>
                 </div>
@@ -426,84 +426,32 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ── 7. USER FLOW ── */}
+        {/* ── 7. SEE IT IN ACTION ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            The workflow
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+            See it in action
           </p>
-          <h2 className="font-[family-name:var(--font-display)] text-4xl font-normal leading-tight tracking-tight mt-3.5">
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             From voice rules to published content
           </h2>
-          <div className="mt-12 grid md:grid-cols-3 gap-6">
-            {/* Screen 1 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="bg-[var(--navy)] px-4 py-2 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--rose)]/50" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--border)]/50" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--sage)]/50" />
-                <span className="ml-auto text-[10px] font-[family-name:var(--font-mono)] text-white/50">Voice profile</span>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="h-3 bg-[var(--navy)]/10 rounded w-3/4" />
-                <div className="h-3 bg-[var(--navy)]/5 rounded w-full" />
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  <span className="text-[9px] font-[family-name:var(--font-mono)] bg-[var(--rose-light)] text-[var(--rose)] rounded px-2 py-0.5">no contractions</span>
-                  <span className="text-[9px] font-[family-name:var(--font-mono)] bg-[var(--rose-light)] text-[var(--rose)] rounded px-2 py-0.5">no emoji</span>
-                  <span className="text-[9px] font-[family-name:var(--font-mono)] bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">direct address</span>
-                </div>
-                <div className="h-3 bg-[var(--navy)]/5 rounded w-2/3" />
-                <div className="h-3 bg-[var(--navy)]/5 rounded w-5/6" />
-              </div>
-            </div>
-            {/* Screen 2 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="bg-[var(--navy)] px-4 py-2 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--rose)]/50" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--border)]/50" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--sage)]/50" />
-                <span className="ml-auto text-[10px] font-[family-name:var(--font-mono)] text-white/50">Generate</span>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="h-16 bg-[var(--navy)]/5 rounded w-full" />
-                <div className="flex gap-2">
-                  <span className="text-[9px] font-[family-name:var(--font-mono)] bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">Instagram</span>
-                  <span className="text-[9px] font-[family-name:var(--font-mono)] bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">LinkedIn</span>
-                  <span className="text-[9px] font-[family-name:var(--font-mono)] bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">Twitter</span>
-                </div>
-                <div className="h-8 bg-[var(--rose)] rounded-lg flex items-center justify-center">
-                  <span className="text-[10px] font-[family-name:var(--font-mono)] text-white">Generate</span>
-                </div>
-              </div>
-            </div>
-            {/* Screen 3 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="bg-[var(--navy)] px-4 py-2 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--rose)]/50" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--border)]/50" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--sage)]/50" />
-                <span className="ml-auto text-[10px] font-[family-name:var(--font-mono)] text-white/50">Results</span>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="h-3 bg-[var(--navy)]/10 rounded w-full" />
-                <div className="h-3 bg-[var(--navy)]/5 rounded w-5/6" />
-                <div className="h-3 bg-[var(--navy)]/5 rounded w-4/6" />
-                <div className="flex items-center gap-1.5 mt-2">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  <span className="text-[10px] font-[family-name:var(--font-mono)] text-[var(--sage-dark)]">Voice check passed</span>
-                </div>
-                <div className="h-3 bg-[var(--navy)]/5 rounded w-3/4" />
-              </div>
-            </div>
+          <div className="mt-12 relative w-full overflow-hidden rounded-2xl border border-[var(--border)]/50 bg-[var(--navy)]" style={{ paddingBottom: "56.25%" }}>
+            <iframe
+              src="https://www.youtube-nocookie.com/embed/H0CV8fWdUlE?rel=0"
+              title="SplitPost — voice-enforced content repurposing"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="absolute inset-0 h-full w-full"
+            />
           </div>
         </section>
 
         {/* ── 8. PRICING ── */}
         <section id="pricing" className="py-28 scroll-mt-20 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             Pricing
           </p>
           <div className="mt-3.5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-            <h2 className="font-[family-name:var(--font-display)] text-4xl font-normal leading-tight tracking-tight">
+            <h2 className="font-display text-4xl font-normal leading-tight tracking-tight">
               Three tiers. No hidden costs.
             </h2>
             <div className="flex rounded-xl border border-[var(--border)] overflow-hidden shrink-0">
@@ -511,7 +459,7 @@ export default function HomePage() {
                 <button
                   key={c}
                   onClick={() => setCurrency(c)}
-                  className={`px-4 py-2 font-[family-name:var(--font-mono)] text-[10px] tracking-[1px] uppercase transition-colors duration-150 ${
+                  className={`px-4 py-2 font-mono text-overline tracking-[1px] uppercase transition-colors duration-150 ${
                     currency === c
                       ? "bg-[var(--navy)] text-white"
                       : "text-[var(--navy-soft)] hover:bg-[var(--navy)]/5"
@@ -529,9 +477,9 @@ export default function HomePage() {
               <div className="mt-10 grid md:grid-cols-3 gap-6">
                 {/* Free */}
                 <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">Free</p>
-                  <p className="mt-4 font-[family-name:var(--font-display)] text-4xl">{p.symbol}0<span className="text-base font-[family-name:var(--font-body)] text-[var(--navy-soft)]"> / mo</span></p>
-                  <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
+                  <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">Free</p>
+                  <p className="mt-4 font-display text-4xl">{p.symbol}0<span className="text-base font-body text-[var(--navy-soft)]"> / mo</span></p>
+                  <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-body">
                     <li>1 project</li>
                     <li>2 platforms</li>
                     <li>3 content pillars</li>
@@ -546,12 +494,12 @@ export default function HomePage() {
 
                 {/* Pro */}
                 <div className="rounded-2xl border-2 border-[var(--rose)] bg-[var(--card-bg)] p-7 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg relative">
-                  <span className="absolute -top-3 left-7 bg-[var(--rose)] text-white text-[10px] font-[family-name:var(--font-mono)] tracking-[1.5px] uppercase px-3 py-1 rounded-full">
+                  <span className="absolute -top-3 left-7 bg-[var(--rose)] text-white text-overline font-mono tracking-[1.5px] uppercase px-3 py-1 rounded-full">
                     Most popular
                   </span>
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">Pro</p>
-                  <p className="mt-4 font-[family-name:var(--font-display)] text-4xl">{p.symbol}{p.pro}<span className="text-base font-[family-name:var(--font-body)] text-[var(--navy-soft)]"> / mo</span></p>
-                  <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
+                  <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">Pro</p>
+                  <p className="mt-4 font-display text-4xl">{p.symbol}{p.pro}<span className="text-base font-body text-[var(--navy-soft)]"> / mo</span></p>
+                  <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-body">
                     <li>5 projects</li>
                     <li>All platforms</li>
                     <li>7 content pillars</li>
@@ -571,9 +519,9 @@ export default function HomePage() {
 
                 {/* Agency */}
                 <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">Agency</p>
-                  <p className="mt-4 font-[family-name:var(--font-display)] text-4xl">{p.symbol}{p.agency}<span className="text-base font-[family-name:var(--font-body)] text-[var(--navy-soft)]"> / mo</span></p>
-                  <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
+                  <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">Agency</p>
+                  <p className="mt-4 font-display text-4xl">{p.symbol}{p.agency}<span className="text-base font-body text-[var(--navy-soft)]"> / mo</span></p>
+                  <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-body">
                     <li>20 projects</li>
                     <li>Everything in Pro</li>
                     <li>Full emotional trigger taxonomy</li>
@@ -597,10 +545,10 @@ export default function HomePage() {
 
         {/* ── 9. FAQ ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6 text-center">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
             FAQ
           </p>
-          <h2 className="font-[family-name:var(--font-display)] text-4xl font-normal leading-tight tracking-tight mt-3.5">
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Common questions
           </h2>
           <div className="mt-10 max-w-[720px] mx-auto divide-y divide-[var(--border)]/50">
@@ -610,7 +558,7 @@ export default function HomePage() {
                   onClick={() => setFaqOpen(faqOpen === i ? null : i)}
                   className="w-full flex items-start justify-between gap-4 py-5 text-left"
                 >
-                  <span className="font-[family-name:var(--font-body)] text-base font-medium text-[var(--navy)]">
+                  <span className="font-body text-base font-medium text-[var(--navy)]">
                     {item.q}
                   </span>
                   <span className="shrink-0 mt-1 text-[var(--navy-soft)] transition-transform duration-200" style={{ transform: faqOpen === i ? "rotate(45deg)" : "rotate(0deg)" }}>
@@ -621,7 +569,7 @@ export default function HomePage() {
                   </span>
                 </button>
                 {faqOpen === i && (
-                  <p className="pb-5 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed max-w-[640px]">
+                  <p className="pb-5 text-sm text-[var(--navy-soft)] font-body leading-relaxed max-w-[640px]">
                     {item.a}
                   </p>
                 )}
@@ -632,10 +580,10 @@ export default function HomePage() {
 
         {/* ── 10. CTA ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6 text-center">
-          <h2 className="font-[family-name:var(--font-display)] text-4xl max-md:text-3xl font-normal leading-tight tracking-tight max-w-[640px] mx-auto">
+          <h2 className="font-display text-4xl max-md:text-3xl font-normal leading-tight tracking-tight max-w-[640px] mx-auto">
             Content repurposing tools match your voice. <em className="text-[var(--rose)]">SplitPost&trade; enforces it.</em>
           </h2>
-          <p className="mt-5 text-lg text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
+          <p className="mt-5 text-lg text-[var(--navy-soft)] font-body">
             Define your rules. Paste your content. Get output that sounds like you.
           </p>
           <Link

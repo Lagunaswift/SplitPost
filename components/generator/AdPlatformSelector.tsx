@@ -30,7 +30,7 @@ export function AdPlatformSelector({ selected, onChange, allowedPlatforms, maxVa
 
   return (
     <div>
-      <label className="block text-sm font-medium text-[var(--navy)] mb-2">Ad Platforms</label>
+      <label className="block text-body-sm font-medium text-[var(--navy)] mb-2">Ad Platforms</label>
       <div className="grid grid-cols-2 gap-2">
         {AD_PLATFORMS.map((platform) => {
           const isSelected = selected.includes(platform.id);
@@ -52,7 +52,7 @@ export function AdPlatformSelector({ selected, onChange, allowedPlatforms, maxVa
               }`}
             >
               <div className="flex items-center gap-2">
-                <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold ${
+                <span className={`w-5 h-5 rounded-md flex items-center justify-center text-overline font-bold ${
                   isLocked
                     ? "bg-[var(--white-dark)] text-[var(--navy-hint)]"
                     : isSelected
@@ -63,7 +63,7 @@ export function AdPlatformSelector({ selected, onChange, allowedPlatforms, maxVa
                 </span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className={`text-xs font-semibold ${isLocked ? "text-[var(--navy-hint)]" : "text-[var(--navy)]"}`}>
+                    <span className={`text-caption font-semibold ${isLocked ? "text-[var(--navy-hint)]" : "text-[var(--navy)]"}`}>
                       {platform.label}
                     </span>
                     {isLocked && (
@@ -72,7 +72,7 @@ export function AdPlatformSelector({ selected, onChange, allowedPlatforms, maxVa
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-[var(--navy-hint)]">{platform.description}</p>
+                  <p className="text-overline text-[var(--navy-hint)]">{platform.description}</p>
                 </div>
               </div>
             </button>
@@ -80,7 +80,7 @@ export function AdPlatformSelector({ selected, onChange, allowedPlatforms, maxVa
         })}
       </div>
       {isAtCap && maxVariants !== undefined && (
-        <p className="mt-1.5 text-[10px] text-[var(--navy-hint)]">
+        <p className="mt-1.5 text-overline text-[var(--navy-hint)]">
           Up to {maxVariants} ad platforms per generation on your plan
         </p>
       )}

@@ -75,10 +75,10 @@ export function ChangelogContent() {
 
       <main className="max-w-[720px] mx-auto px-8 max-md:px-5 pt-[120px] pb-20 max-md:pt-[100px] max-md:pb-12">
         <header className="mb-12">
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-tight text-[var(--navy)] mb-2">
+          <h1 className="font-display text-3xl tracking-tight text-[var(--navy)] mb-2">
             Changelog
           </h1>
-          <p className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--navy-soft)] tracking-wide">
+          <p className="font-mono text-overline text-[var(--navy-soft)] tracking-wide">
             What&apos;s new in SplitPost.
           </p>
         </header>
@@ -87,13 +87,13 @@ export function ChangelogContent() {
           {entries.map((entry) => (
             <article key={entry.date} className="relative pl-8 pb-12 border-l border-[var(--border)] last:pb-0">
               <div className="absolute left-[-4.5px] top-[3px] w-[9px] h-[9px] rounded-full bg-[var(--rose)]" />
-              <time className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--navy-soft)] tracking-wide block mb-2">
+              <time className="font-mono text-overline text-[var(--navy-soft)] tracking-wide block mb-2">
                 {entry.date}
               </time>
-              <h2 className="font-[family-name:var(--font-display)] text-xl tracking-tight text-[var(--navy)] mb-3 flex items-center gap-2.5">
+              <h2 className="font-display text-xl tracking-tight text-[var(--navy)] mb-3 flex items-center gap-2.5">
                 {entry.title}
                 {entry.tag && (
-                  <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-[1.5px] text-[var(--rose)] border border-[var(--rose)]/30 rounded-full px-2.5 py-0.5 font-medium">
+                  <span className="font-mono text-[9px] uppercase tracking-[1.5px] text-[var(--rose)] border border-[var(--rose)]/30 rounded-full px-2.5 py-0.5 font-medium">
                     {entry.tag}
                   </span>
                 )}

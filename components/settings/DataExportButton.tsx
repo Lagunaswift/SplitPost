@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
 
 export function DataExportButton() {
   const { getIdToken } = useAuth();
@@ -40,15 +41,11 @@ export function DataExportButton() {
 
   return (
     <div>
-      <button
-        onClick={handleExport}
-        disabled={loading}
-        className="px-4 py-2 rounded-lg text-sm font-medium border border-[var(--border)] text-[var(--navy)] hover:bg-[var(--white-deep)] transition-colors disabled:opacity-50"
-      >
-        {loading ? "Preparing export..." : "Export all data"}
-      </button>
-      {error && <p className="mt-1.5 text-xs text-[#DC2626]">{error}</p>}
-      <p className="mt-1.5 text-[10px] text-[var(--navy-hint)]">
+      <Button variant="outline" onClick={handleExport} loading={loading} loadingText="Preparing export...">
+        Export all data
+      </Button>
+      {error && <p className="mt-1.5 text-caption text-error">{error}</p>}
+      <p className="mt-1.5 text-overline text-[var(--navy-hint)]">
         Downloads a JSON file with your projects, voice profiles, generation history, and articles. Limited to once per hour.
       </p>
     </div>

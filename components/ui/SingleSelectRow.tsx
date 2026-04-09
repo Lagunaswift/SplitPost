@@ -14,7 +14,7 @@ export function SingleSelectRow({ options, selected, onChange }: SingleSelectRow
           key={opt}
           type="button"
           onClick={() => onChange(opt)}
-          className={`px-4 py-2 rounded-full text-[13px] border-[1.5px] transition-all duration-150 ${
+          className={`px-4 py-2 rounded-full text-body-sm border-[1.5px] transition-all duration-150 ${
             selected === opt
               ? "bg-[var(--navy)] text-[var(--white)] border-[var(--navy)]"
               : "bg-[var(--card-bg)] text-[var(--navy-faint)] border-[var(--border)] hover:border-[var(--navy-hint)]"

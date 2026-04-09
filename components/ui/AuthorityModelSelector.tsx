@@ -52,8 +52,8 @@ export function AuthorityModelSelector({
               />
             </div>
             <div>
-              <div className="text-sm font-medium">{model.label}</div>
-              <div className="text-xs text-[var(--navy-faint)] mt-0.5">{model.description}</div>
+              <div className="text-body-sm font-medium">{model.label}</div>
+              <div className="text-caption text-[var(--navy-faint)] mt-0.5">{model.description}</div>
             </div>
           </button>
         ))}
@@ -63,18 +63,18 @@ export function AuthorityModelSelector({
       {previewText && (
         <div className="mt-5 border border-[var(--border)] rounded-2xl overflow-hidden">
           <div className="px-4 py-2.5 border-b border-[var(--border-light)] flex items-center justify-between">
-            <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-wider uppercase text-[var(--navy-hint)]">
+            <span className="font-mono text-overline tracking-wider uppercase text-[var(--navy-hint)]">
               Same content, different voice
             </span>
-            <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-xl bg-[var(--rose-light)] text-[var(--rose-deep)]">
+            <span className="text-overline font-medium px-2.5 py-0.5 rounded-xl bg-[var(--rose-light)] text-[var(--rose-deep)]">
               {previewLabel}
             </span>
           </div>
           <div className="px-4 py-4">
-            <p className={`text-sm leading-relaxed transition-opacity duration-200 ${fading ? "opacity-0" : "opacity-100"}`}>
+            <p className={`text-body-sm leading-relaxed transition-opacity duration-200 ${fading ? "opacity-0" : "opacity-100"}`}>
               {previewText}
             </p>
-            <div className="mt-3 pt-3 border-t border-[var(--border-light)] text-[11px] text-[var(--navy-hint)] leading-relaxed">
+            <div className="mt-3 pt-3 border-t border-[var(--border-light)] text-overline text-[var(--navy-hint)] leading-relaxed">
               <strong className="font-medium text-[var(--navy-faint)]">Source:</strong> &quot;Most AI-generated content sounds generic because tools loosely match tone without enforcing voice rules.&quot;
             </div>
           </div>
@@ -86,7 +86,7 @@ export function AuthorityModelSelector({
         value={customValue}
         onChange={(e) => onCustomChange(e.target.value)}
         placeholder="None of these? Describe your own..."
-        className="mt-4 w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+        className="mt-4 w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
       />
     </div>
   );

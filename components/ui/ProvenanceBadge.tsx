@@ -19,11 +19,11 @@ const ORIGIN_LABELS: Record<VoiceFieldOrigin, { label: string; colour: string }>
   },
   questionnaire: {
     label: "From questionnaire",
-    colour: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800",
+    colour: "bg-info-subtle text-info border-info/20",
   },
   manual: {
     label: "Manual",
-    colour: "bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400",
+    colour: "bg-surface-hover text-text-muted border-border-default",
   },
 };
 
@@ -36,14 +36,14 @@ export function ProvenanceBadge({ source, onClear }: ProvenanceBadgeProps) {
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${config.colour} transition-opacity hover:opacity-80`}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-overline font-medium border ${config.colour} transition-opacity hover:opacity-80`}
       >
         <span>&#8599;</span>
         <span>{config.label}</span>
       </button>
 
       {expanded && (
-        <span className="absolute z-20 mt-1 left-0 top-full w-72 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-3 shadow-lg text-[12px] text-[var(--navy-faint)] leading-relaxed">
+        <span className="absolute z-20 mt-1 left-0 top-full w-72 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-3 shadow-lg text-caption text-[var(--navy-faint)] leading-relaxed">
           {source.url && (
             <span className="block mb-1.5 font-medium text-[var(--navy)] truncate">
               {source.url}
@@ -55,7 +55,7 @@ export function ProvenanceBadge({ source, onClear }: ProvenanceBadgeProps) {
             </span>
           )}
           {source.fetchedAt && (
-            <span className="block text-[11px] text-[var(--navy-hint)]">
+            <span className="block text-overline text-[var(--navy-hint)]">
               Fetched {new Date(source.fetchedAt).toLocaleDateString("en-GB", {
                 day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
               })}
@@ -65,7 +65,7 @@ export function ProvenanceBadge({ source, onClear }: ProvenanceBadgeProps) {
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setExpanded(false); onClear(); }}
-              className="mt-2 text-[11px] text-[var(--rose)] hover:underline"
+              className="mt-2 text-overline text-[var(--rose)] hover:underline"
             >
               Override (mark as manual)
             </button>

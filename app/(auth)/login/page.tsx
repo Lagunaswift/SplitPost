@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
 import { getRecaptchaToken } from "@/lib/recaptcha-client";
@@ -77,7 +78,7 @@ export default function LoginPage() {
           <div className="flex justify-center">
             <LogoSvg width={44} height={42} />
           </div>
-          <p className="mt-2 text-sm text-[var(--navy-faint)] font-[family-name:var(--font-body)]">Sign in to your account</p>
+          <p className="mt-2 text-sm text-[var(--navy-faint)] font-body">Sign in to your account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-[var(--card-bg)] p-8 shadow-sm ring-1 ring-[var(--border)]">
@@ -107,13 +108,9 @@ export default function LoginPage() {
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-3xl bg-[var(--rose)] px-4 py-2.5 text-sm font-semibold text-white hover:shadow-lg transition-shadow disabled:opacity-50"
-          >
-            {loading ? "Signing in..." : "Sign in"}
-          </button>
+          <Button type="submit" loading={loading} loadingText="Signing in..." className="w-full" size="lg">
+            Sign in
+          </Button>
 
           <div className="relative my-4">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[var(--border)]" /></div>

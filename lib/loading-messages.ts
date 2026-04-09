@@ -19,6 +19,87 @@ export const GENERATION_MESSAGES = [
   "Finalising output...",
 ];
 
+/**
+ * Build context-aware generation messages from the user's actual content.
+ * Falls back to GENERATION_MESSAGES if inputs are too sparse.
+ */
+export function buildGenerationMessages(opts: {
+  pillarLabel?: string;
+  platforms?: string[];
+  masterContentSnippet?: string;
+}): string[] {
+  const { pillarLabel, platforms = [], masterContentSnippet } = opts;
+
+  const messages: string[] = [];
+
+  // Phase 1: Content intake
+  if (masterContentSnippet && masterContentSnippet.length > 30) {
+    const firstLine = masterContentSnippet.split(/[.\n]/)[0]?.trim();
+    if (firstLine && firstLine.length > 10 && firstLine.length < 80) {
+      messages.push(`Reading "${firstLine}..."`);
+    } else {
+      messages.push("Reading your master content...");
+    }
+  } else {
+    messages.push("Reading your master content...");
+  }
+
+  // Phase 2: Voice
+  messages.push("Loading your voice rules...");
+
+  // Phase 3: Pillar context
+  if (pillarLabel) {
+    messages.push(`Applying your ${pillarLabel.toLowerCase()} framework...`);
+  } else {
+    messages.push("Applying your constraints...");
+  }
+
+  // Phase 4: Platform-specific
+  if (platforms.length === 1) {
+    messages.push(`Drafting for ${formatPlatform(platforms[0])}...`);
+  } else if (platforms.length <= 3) {
+    messages.push(`Drafting for ${platforms.map(formatPlatform).join(", ")}...`);
+  } else {
+    messages.push(`Drafting across ${platforms.length} platforms...`);
+  }
+
+  // Phase 5: Craft
+  messages.push("Shaping the hook...");
+  messages.push("Cutting the filler...");
+
+  // Phase 6: Validation
+  messages.push("Running voice validation...");
+  messages.push("Checking for banned phrases...");
+  messages.push("Rewriting flagged spans...");
+
+  // Phase 7: Polish
+  if (platforms.some((p) => p.includes("instagram"))) {
+    messages.push("Structuring carousel slides...");
+  }
+  messages.push("Cross-checking character limits...");
+  messages.push("Making it sound like you...");
+  messages.push("Polishing the output...");
+
+  return messages;
+}
+
+function formatPlatform(id: string): string {
+  const map: Record<string, string> = {
+    instagram: "Instagram",
+    "instagram-carousel": "Instagram carousel",
+    linkedin: "LinkedIn",
+    twitter: "X",
+    "twitter-thread": "X thread",
+    reddit: "Reddit",
+    tiktok: "TikTok",
+    threads: "Threads",
+    facebook: "Facebook",
+    "instagram-story": "Instagram Stories",
+    "instagram-reel": "Instagram Reels",
+  };
+  return map[id] ?? id;
+}
+
 // ── Voice extraction (pasted content) ────────────────────────────────────
 
 export const VOICE_EXTRACTION_MESSAGES = [

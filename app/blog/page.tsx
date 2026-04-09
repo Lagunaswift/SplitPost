@@ -18,8 +18,8 @@ export default function BlogIndex() {
       <SiteNav />
 
       <main className="pt-[120px] pb-28 max-w-3xl mx-auto px-12 max-md:px-6">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl tracking-tight">Blog</h1>
-        <p className="mt-3 text-[var(--navy-soft)] font-[family-name:var(--font-body)]">
+        <h1 className="font-display text-4xl tracking-tight">Blog</h1>
+        <p className="mt-3 text-[var(--navy-soft)] font-body">
           Practical guides on content repurposing, brand voice, and social media strategy.
         </p>
 
@@ -27,17 +27,17 @@ export default function BlogIndex() {
           {posts.map((post) => (
             <article key={post.slug}>
               <Link href={`/blog/${post.slug}`} className="group block">
-                <h2 className="font-[family-name:var(--font-display)] text-2xl tracking-tight group-hover:text-[var(--rose)] transition-colors">
+                <h2 className="font-display text-h3 tracking-tight group-hover:text-[var(--rose)] transition-colors">
                   {post.title}
                 </h2>
-                <p className="mt-2 text-sm text-[var(--navy-soft)] font-[family-name:var(--font-body)] leading-relaxed">
+                <p className="mt-2 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
                   {post.description}
                 </p>
                 <div className="mt-3 flex items-center gap-4">
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--navy-hint)]">
+                  <span className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-hint)]">
                     {new Date(post.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                   </span>
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-[2.5px] uppercase text-[var(--navy-hint)]">
+                  <span className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-hint)]">
                     {post.readingTime}
                   </span>
                 </div>
@@ -47,7 +47,7 @@ export default function BlogIndex() {
         </div>
 
         {posts.length === 0 && (
-          <p className="mt-12 text-sm text-[var(--navy-hint)] font-[family-name:var(--font-body)]">
+          <p className="mt-12 text-sm text-[var(--navy-hint)] font-body">
             No posts yet.
           </p>
         )}
