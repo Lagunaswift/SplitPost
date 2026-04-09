@@ -65,6 +65,15 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [lastGenerationId, setLastGenerationId] = useState<string | null>(null);
   const [retryingPlatform, setRetryingPlatform] = useState<string | null>(null);
 
+  // Ad mode state
+  const [generationMode, setGenerationMode] = useState<"organic" | "ads">("organic");
+  const [selectedAdPlatforms, setSelectedAdPlatforms] = useState<string[]>([]);
+  const [adAwareness, setAdAwareness] = useState<AdAwarenessPhase | null>(null);
+  const [offerDetails, setOfferDetails] = useState("");
+  const [landingUrl, setLandingUrl] = useState("");
+  const [targetKeyword, setTargetKeyword] = useState("");
+  const [adResults, setAdResults] = useState<AdResult[]>([]);
+
   // Context-aware loading messages — rebuilt when generation starts
   const generationMessages = useMemo(() => {
     if (!generating) return GENERATION_MESSAGES;
@@ -76,15 +85,6 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [generating]);
-
-  // Ad mode state
-  const [generationMode, setGenerationMode] = useState<"organic" | "ads">("organic");
-  const [selectedAdPlatforms, setSelectedAdPlatforms] = useState<string[]>([]);
-  const [adAwareness, setAdAwareness] = useState<AdAwarenessPhase | null>(null);
-  const [offerDetails, setOfferDetails] = useState("");
-  const [landingUrl, setLandingUrl] = useState("");
-  const [targetKeyword, setTargetKeyword] = useState("");
-  const [adResults, setAdResults] = useState<AdResult[]>([]);
 
   const handleTrashProject = async () => {
     if (!project) return;
