@@ -18,6 +18,8 @@ interface AuthState {
   firebaseUser: FirebaseUser | null;
   user: User | null;
   loading: boolean;
+  sessionExpired: boolean;
+  clearSessionExpired: () => void;
   getIdToken: () => Promise<string | null>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => Promise<void>;
@@ -31,6 +33,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const clearSessionExpired = () => setSessionExpired(false);
 
   useEffect(() => {
     const auth = getAuthInstance();
@@ -134,7 +138,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const getIdToken = async (): Promise<string | null> => {
     if (!firebaseUser) return null;
-    return firebaseUser.getIdToken();
+    try {
+      return await firebaseUser.getIdToken();
+    } catch {
+      setSessionExpired(true);
+      return null;
+    }
   };
 
   const signOut = async () => {
@@ -143,7 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ firebaseUser, user, loading, getIdToken, signIn, signUp, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ firebaseUser, user, loading, sessionExpired, clearSessionExpired, getIdToken, signIn, signUp, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );
