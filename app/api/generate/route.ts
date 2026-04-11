@@ -13,7 +13,9 @@ import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { Timestamp } from "firebase-admin/firestore";
+import { Timestamp, FieldValue } from "firebase-admin/firestore";
+import { calculateCost } from "@/lib/pricing";
+import { Resend } from "resend";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" } });
 
@@ -187,9 +189,62 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  // 9b. Free-tier daily spend kill switch.
+  // Read env var per-request so the ceiling can be raised/lowered in Vercel
+  // without a redeploy. Paid tiers (pro/agency) are never blocked here — quota
+  // limits in step 7 already gate them.
+  const todayKey = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  const adminDbForGate = getAdminDb();
+  const statsRef = adminDbForGate.collection("stats").doc(`daily_${todayKey}`);
+  let priorFreeTierCostUsd = 0; // captured for alert-threshold crossing detection (Phase 7)
+
+  if (user.plan === "free") {
+    const ceilingUsd = parseFloat(process.env.FREE_TIER_DAILY_CEILING_USD ?? "95");
+    try {
+      const statsSnap = await statsRef.get();
+      if (statsSnap.exists) {
+        const data = statsSnap.data() ?? {};
+        const currentFreeCost = typeof data.free_tier_cost_usd === "number" ? data.free_tier_cost_usd : 0;
+        priorFreeTierCostUsd = currentFreeCost;
+        if (Number.isFinite(ceilingUsd) && currentFreeCost >= ceilingUsd) {
+          logError("generate", "RATE_LIMIT.FREE_TIER_CEILING", new Error("free tier daily ceiling reached"), {
+            userId,
+            currentFreeCost,
+            ceilingUsd,
+          });
+          return apiError({
+            error: "We're seeing high demand right now. Free generations will be available again tomorrow. Upgrade to Pro for uninterrupted access.",
+            code: "RATE_LIMIT.FREE_TIER_CEILING",
+            status: 429,
+            detail: "high_demand",
+          });
+        }
+      }
+    } catch (err) {
+      // Fail open: a stats-read failure must not block legitimate generations.
+      // Spend overrun for one window is recoverable; a generation outage is not.
+      logError("generate", "STATS.READ_FAILED", err, { userId });
+    }
+  }
+
   // 10. Two-pass generation — masterContent isolated in XML tags to prevent injection
   const pillar = project.pillars[pillarIndex];
   const safeContent = (masterContent as string).trim();
+
+  // Cost accumulator — populated as each Opus/Sonnet call returns successfully.
+  // Single-threaded JS event loop makes plain-object mutation safe across the
+  // concurrent platform tasks below.
+  const costAccumulator = {
+    opusCostUsd: 0,
+    sonnetCostUsd: 0,
+    haikuCostUsd: 0,
+    opusInputTokens: 0,
+    opusOutputTokens: 0,
+    opusCacheReadTokens: 0,
+    opusCacheCreationTokens: 0,
+    sonnetInputTokens: 0,
+    sonnetOutputTokens: 0,
+  };
 
   // Build a generation task for each platform
   const generatePlatform = (platformId: string) => async (): Promise<PlatformResult> => {
@@ -230,6 +285,13 @@ export async function POST(request: NextRequest) {
     const generatedContent =
       genResponse.content[0].type === "text" ? genResponse.content[0].text : "";
 
+    // Cost capture — Opus generation pass
+    costAccumulator.opusCostUsd += calculateCost("claude-opus-4-6", genResponse.usage);
+    costAccumulator.opusInputTokens += genResponse.usage?.input_tokens ?? 0;
+    costAccumulator.opusOutputTokens += genResponse.usage?.output_tokens ?? 0;
+    costAccumulator.opusCacheReadTokens += genResponse.usage?.cache_read_input_tokens ?? 0;
+    costAccumulator.opusCacheCreationTokens += genResponse.usage?.cache_creation_input_tokens ?? 0;
+
     if (DEBUG_RAW) {
       console.log(JSON.stringify({
         level: "debug", route: "generate", event: "RAW_OUTPUT", platform: platformId,
@@ -265,6 +327,11 @@ export async function POST(request: NextRequest) {
 
     const rawValidated =
       valResponse.content[0].type === "text" ? valResponse.content[0].text : generatedContent;
+
+    // Cost capture — Sonnet validation pass
+    costAccumulator.sonnetCostUsd += calculateCost("claude-sonnet-4-6", valResponse.usage);
+    costAccumulator.sonnetInputTokens += valResponse.usage?.input_tokens ?? 0;
+    costAccumulator.sonnetOutputTokens += valResponse.usage?.output_tokens ?? 0;
 
     if (DEBUG_RAW) {
       console.log(JSON.stringify({
@@ -426,6 +493,8 @@ export async function POST(request: NextRequest) {
         });
         const leoText = leoResponse.content[0].type === "text" ? leoResponse.content[0].text.trim() : "";
         if (leoText) leonardoPrompt = leoText;
+        // Cost capture — Haiku Leonardo prompt pass
+        costAccumulator.haikuCostUsd += calculateCost("claude-haiku-4-5", leoResponse.usage);
       } catch (err) {
         console.error("[generate] Leonardo prompt generation failed:", err instanceof Error ? err.message : "unknown");
       }
@@ -439,6 +508,12 @@ export async function POST(request: NextRequest) {
     // 12. Persist generation history — only successful results
     const successfulResults = results.filter((r) => !r.error);
     const failedPlatformIds = results.filter((r) => r.error).map((r) => r.platform);
+
+    // Aggregate cost for this generation. Sums across all platform Opus+Sonnet
+    // calls plus the optional Haiku Leonardo prompt call.
+    const totalCostUsd =
+      costAccumulator.opusCostUsd + costAccumulator.sonnetCostUsd + costAccumulator.haikuCostUsd;
+
     let generationId: string | undefined;
     if (successfulResults.length > 0 || failedPlatformIds.length > 0) {
       try {
@@ -456,6 +531,19 @@ export async function POST(request: NextRequest) {
           createdAt: new Date().toISOString(),
           starred: false,
           hooks: successfulResults.map((r) => r.content.split(/[.\n]/)[0]?.trim() || ""),
+          // Cost tracking — sums across all Opus + Sonnet calls in this generation,
+          // plus the optional Haiku Leonardo prompt. Stored in USD because Anthropic
+          // prices in USD; convert at the presentation layer if displaying GBP.
+          cost_usd: totalCostUsd,
+          opus_cost_usd: costAccumulator.opusCostUsd,
+          sonnet_cost_usd: costAccumulator.sonnetCostUsd,
+          haiku_cost_usd: costAccumulator.haikuCostUsd,
+          opus_input_tokens: costAccumulator.opusInputTokens,
+          opus_output_tokens: costAccumulator.opusOutputTokens,
+          opus_cache_read_tokens: costAccumulator.opusCacheReadTokens,
+          opus_cache_creation_tokens: costAccumulator.opusCacheCreationTokens,
+          sonnet_input_tokens: costAccumulator.sonnetInputTokens,
+          sonnet_output_tokens: costAccumulator.sonnetOutputTokens,
           ...(leonardoPrompt && { leonardoPrompt }),
           ...(emotionalIntent ? { emotionalIntent: emotionalIntent as Record<string, unknown> } : {}),
           ...(failedPlatformIds.length > 0 && { failedPlatformIds }),
@@ -472,6 +560,66 @@ export async function POST(request: NextRequest) {
         await adminDb.collection("generations").doc(generationId).set(generationDoc);
       } catch (err) {
         console.error("[generate] Failed to save generation history:", err);
+      }
+
+      // 13. Update daily stats aggregate — atomic increment, never blocks the response.
+      // Wrapped in try/catch because a stats failure must not turn a successful
+      // generation into a 500. Cost incurred regardless; this is just bookkeeping.
+      try {
+        const tierIsFree = user.plan === "free";
+        await statsRef.set(
+          {
+            date: todayKey,
+            total_generations: FieldValue.increment(1),
+            total_cost_usd: FieldValue.increment(totalCostUsd),
+            ...(tierIsFree
+              ? {
+                  free_tier_cost_usd: FieldValue.increment(totalCostUsd),
+                  free_generations: FieldValue.increment(1),
+                }
+              : {
+                  paid_tier_cost_usd: FieldValue.increment(totalCostUsd),
+                  paid_generations: FieldValue.increment(1),
+                }),
+            updated_at: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        );
+
+        // 14. Free-tier alert threshold — fire one email per day per crossing.
+        // Best-effort: read-modify-compare is racy at concurrent traffic but
+        // double-alerting is acceptable per the spec. Missing an alert is also
+        // acceptable, so any failure here is logged and swallowed.
+        if (tierIsFree && totalCostUsd > 0) {
+          const alertThresholdUsd = parseFloat(process.env.FREE_TIER_ALERT_THRESHOLD_USD ?? "47");
+          const newFreeCost = priorFreeTierCostUsd + totalCostUsd;
+          const justCrossed =
+            Number.isFinite(alertThresholdUsd) &&
+            priorFreeTierCostUsd < alertThresholdUsd &&
+            newFreeCost >= alertThresholdUsd;
+          if (justCrossed && process.env.RESEND_API_KEY) {
+            const ceilingUsd = parseFloat(process.env.FREE_TIER_DAILY_CEILING_USD ?? "95");
+            try {
+              const resend = new Resend(process.env.RESEND_API_KEY);
+              await resend.emails.send({
+                from: "SplitPost <hello@splitpost.io>",
+                to: "hello@splitpost.io",
+                subject: `SplitPost: free tier spend at $${newFreeCost.toFixed(2)} today`,
+                html: `<p>Free-tier spend crossed the alert threshold today (${todayKey}).</p>
+<ul>
+  <li><strong>Current free-tier total:</strong> $${newFreeCost.toFixed(2)}</li>
+  <li><strong>Alert threshold:</strong> $${alertThresholdUsd.toFixed(2)}</li>
+  <li><strong>Daily ceiling (kill switch):</strong> $${ceilingUsd.toFixed(2)}</li>
+</ul>
+<p>Adjust <code>FREE_TIER_DAILY_CEILING_USD</code> in <a href="https://vercel.com/dashboard">Vercel env vars</a> if you want to raise or lower the cap.</p>`,
+              });
+            } catch (mailErr) {
+              logError("generate", "ALERT.EMAIL_FAILED", mailErr, { userId, newFreeCost, alertThresholdUsd });
+            }
+          }
+        }
+      } catch (err) {
+        logError("generate", "STATS.WRITE_FAILED", err, { userId, totalCostUsd });
       }
     }
 

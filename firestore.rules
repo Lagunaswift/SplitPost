@@ -130,6 +130,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── STATS (daily aggregates) ──
+    // Written exclusively by Admin SDK from the generation handler. Admin SDK
+    // bypasses rules, so a hard deny here is the correct posture: no client
+    // can read or write the daily cost/spend totals.
+    match /stats/{document} {
+      allow read, write: if false;
+    }
+
     // ── DEFAULT DENY ──
 
     match /{document=**} {
