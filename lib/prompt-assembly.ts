@@ -150,6 +150,57 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   // to write a provocative cover heading directly from master content.
   // The extractCoverHook heuristic was grabbing subordinate clauses and fragments.
 
+  // Carousel CTA — inject voice-driven or comment-trigger guidance.
+  // LinkedIn always uses voice-driven; Instagram depends on the toggle.
+  if (platformId === "instagram") {
+    const useCommentTrigger = project.carouselBranding?.useCommentTrigger === true;
+    const ctaStyle = project.voice.ctaStyle?.trim();
+
+    if (useCommentTrigger) {
+      platformBlock += `\n\nCTA PATTERN — COMMENT TRIGGER:`;
+      platformBlock += `\nThe [CTA] block must use an Instagram comment-trigger DM automation pattern.`;
+      platformBlock += `\n- Heading: one sentence describing what the reader gets when they comment`;
+      platformBlock += `\n- Button: "Comment KEYWORD below" where KEYWORD is a single memorable word tied to the content (all caps)`;
+      platformBlock += `\nOnly use this pattern because the user has explicitly enabled DM automation for this project.`;
+    } else if (ctaStyle) {
+      platformBlock += `\n\nCTA PATTERN — VOICE INHERITANCE:`;
+      platformBlock += `\nThe [CTA] block must match the brand's established CTA style: "${ctaStyle}"`;
+      platformBlock += `\n- Heading: written in the style described above, max 15 words`;
+      platformBlock += `\n- Button: the shortest possible action the brand would take (2-5 words)`;
+      platformBlock += `\n- Do NOT use "Comment X below" or any DM automation pattern`;
+      platformBlock += `\n- Do NOT extract keywords from the content`;
+      platformBlock += `\n- If the voice style describes a question, the button is the action that answers it`;
+      platformBlock += `\n- If the voice style describes an offer, the button is how the user claims it`;
+    } else {
+      platformBlock += `\n\nCTA PATTERN — GENERIC ACTION:`;
+      platformBlock += `\nThe [CTA] block must use a generic action CTA:`;
+      platformBlock += `\n- Button: "Follow for More" or "Link in Bio"`;
+      platformBlock += `\n- Heading: one sentence explaining what following provides`;
+      platformBlock += `\n- Do NOT use "Comment X below" patterns`;
+    }
+  }
+
+  // LinkedIn carousels (when they exist): force voice-driven CTAs regardless of toggle.
+  // NOTE: LinkedIn does not currently have a dedicated carousel platform case in the
+  // platforms.ts switch, so this block is a no-op today. It's wired up defensively so
+  // that if/when a "linkedin-carousel" platform id is added, voice-driven CTAs apply.
+  if (platformId === "linkedin-carousel") {
+    const ctaStyle = project.voice.ctaStyle?.trim();
+    if (ctaStyle) {
+      platformBlock += `\n\nCTA PATTERN — VOICE INHERITANCE:`;
+      platformBlock += `\nThe [CTA] block must match the brand's established CTA style: "${ctaStyle}"`;
+      platformBlock += `\n- Heading: written in the style described above, max 15 words`;
+      platformBlock += `\n- Button: the shortest possible action the brand would take (2-5 words)`;
+      platformBlock += `\n- LinkedIn carousels NEVER use "Comment KEYWORD below" patterns — LinkedIn ignores the project-level useCommentTrigger toggle`;
+    } else {
+      platformBlock += `\n\nCTA PATTERN — GENERIC ACTION:`;
+      platformBlock += `\nThe [CTA] block must use a generic LinkedIn CTA:`;
+      platformBlock += `\n- Button: a direct action ("Read the full breakdown", "See the framework")`;
+      platformBlock += `\n- Heading: one sentence explaining the payoff`;
+      platformBlock += `\n- LinkedIn carousels NEVER use "Comment KEYWORD below" patterns`;
+    }
+  }
+
   return { staticBlock, platformBlock };
 }
 
@@ -240,12 +291,12 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `- SLIDE 1 must set stakes / "why it matters" — not a key point. If it reads as a standalone tip, rewrite the Body to frame the problem.\n`;
   prompt += `- SLIDE 2 must be a STANDALONE re-hook — a surprising or provocative claim that works without context from slide 1. If the Body reads as a continuation of slide 1, rewrite it as an independent attention-grabber.\n`;
   prompt += `- SLIDE 8 must be a summary/reinforcement — not new information. If the Body introduces a new point, rewrite as a compression of slides 1-7.\n`;
-  prompt += `- CTA must have Subtitle (2-4 words), Heading (max 15 words), Button (3-7 words), and optionally Keyword (single word, caps).\n`;
+  prompt += `- CTA must have Subtitle (2-4 words), Heading (max 15 words), and Button (2-5 words).\n`;
   prompt += `- CTA Heading must complete the sentence "I want to..." from the reader's perspective. If it reads as a generic instruction rather than a specific promise, rewrite it.\n`;
-  prompt += `- CTA Button must NOT be any of: "Follow for More", "Click Here", "Learn More", "Submit", "Check it out", "More Info", "Like and Share", "Engage". If it matches any banned phrase, rewrite with a specific action verb and named deliverable.\n`;
-  prompt += `- If Button uses the comment-keyword pattern (e.g. "Comment STRENGTH below"), Keyword must be present and match the capitalised word in the Button text.\n`;
+  prompt += `- CTA Button must NOT be any of: "Click Here", "Learn More", "Submit", "Check it out", "More Info", "Like and Share", "Engage". If it matches any banned phrase, rewrite with a specific action verb and named deliverable.\n`;
+  prompt += `- Do NOT add a [CTA] "Keyword:" line. The comment-trigger keyword, if any, lives inside the Button text (e.g. "Comment VOICE below") — never as a separate field.\n`;
   prompt += `- The [CAPTION] section carries the depth. Slides are compressed headlines only.\n`;
-  prompt += `- CTA keyword and deliverable must be topically matched to the carousel content. If the keyword references a service or product not discussed in the slides, replace it with a keyword derived from the carousel's actual topic and a deliverable that extends the carousel's educational content.\n`;
+  prompt += `- The CTA deliverable must be topically matched to the carousel content. If the CTA references a service or product not discussed in the slides, replace it with a deliverable that extends the carousel's educational content.\n`;
 
   // 10. Reel script validation
   prompt += `\n10. REEL SCRIPT (if applicable):\n`;

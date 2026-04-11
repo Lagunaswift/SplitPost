@@ -139,9 +139,10 @@ export function parseCarouselSlides(content: string): CarouselParsed {
     const subtitle = block.match(/^(?:\*\*)?(?:Subtitle|Sub)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
     const heading = block.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
     const button = block.match(/^(?:\*\*)?(?:Button|CTA Button)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
-    const keyword = block.match(/^(?:\*\*)?Keyword(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    // Legacy `Keyword:` lines from older generations are ignored — the comment-trigger
+    // keyword (if any) lives inside the button text itself (e.g. "Comment VOICE below").
     if (subtitle || heading || button) {
-      cta = { subtitle, heading, button, keyword };
+      cta = { subtitle, heading, button };
     }
     content = content.slice(0, ctaMatch.index).trim();
   }

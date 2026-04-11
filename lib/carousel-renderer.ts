@@ -2,7 +2,8 @@ import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import { PDFDocument } from "pdf-lib";
 import { CarouselBranding, CarouselParsed, VisualSlide } from "./types";
-import { CoverSlide, ContentSlide, CtaSlide } from "@/components/carousel/SlideModern";
+import * as Modern from "@/components/carousel/SlideModern";
+import * as Bold from "@/components/carousel/SlideBold";
 import { readFile } from "fs/promises";
 import { join } from "path";
 
@@ -122,7 +123,7 @@ export function mapToVisualSlides(
       slideNumber: i + 1,
       slideRole: roleMap[i] || "insight",
       variant: i % 2 === 0 ? "light" : "brand",
-      accentWord: getAccentWord(slide.heading || slide.body),
+      accentWord: getAccentWord(slide.heading),
     });
   });
 
@@ -136,7 +137,6 @@ export function mapToVisualSlides(
     body: "",
     subtitle: ctaSubtitle,
     buttonText: ctaButton,
-    keyword: parsed.cta?.keyword || "",
     accentWord: getAccentWord(ctaHeading),
   });
 
@@ -145,14 +145,19 @@ export function mapToVisualSlides(
 
 // ── Render a single slide to SVG ─────────────────────────────────────────
 
+function getTemplate(branding: CarouselBranding) {
+  return branding.templateId === "bold" ? Bold : Modern;
+}
+
 function getSlideComponent(slide: VisualSlide, branding: CarouselBranding) {
+  const Template = getTemplate(branding);
   switch (slide.type) {
     case "cover":
-      return CoverSlide({ slide, branding });
+      return Template.CoverSlide({ slide, branding });
     case "content":
-      return ContentSlide({ slide, branding });
+      return Template.ContentSlide({ slide, branding });
     case "cta":
-      return CtaSlide({ slide, branding });
+      return Template.CtaSlide({ slide, branding });
   }
 }
 

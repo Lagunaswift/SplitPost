@@ -46,10 +46,9 @@ Heading: (2-5 word label, e.g. "The Bottom Line")
 Body: (SUMMARY — reinforce the core takeaway. One sentence, max 25 words. Not new information — a compression of slides 1-7. This is the last thing they read before the CTA.)
 
 [CTA]
-Subtitle: (2-4 words framing the offer category, e.g. "Free Resource" / "Weekly Breakdown" / "Full Training Plan")
-Heading: (the specific promise — what they get. Max 15 words. Must complete the sentence "I want to..." from the reader's perspective. e.g. "Get the complete 12-week strength protocol for over-40 lifters")
-Button: (the trigger action — 3-7 words. Use first-person if download/claim: "Get My Free Protocol". Use command form if comment trigger: "Comment STRENGTH below". Never use "Follow for More", "Click Here", "Learn More", "Submit", "Check it out".)
-Keyword: (if the button is a comment trigger, the single keyword in caps, e.g. "STRENGTH". If not a comment trigger, leave blank.)
+Subtitle: (2-4 words framing the offer — e.g. "Free Week Trial", "Alpha Access", "Start Free")
+Heading: (one sentence call to action, max 15 words)
+Button: (2-5 words — a direct, actionable phrase the brand would actually use)
 
 [CAPTION]
 (Instagram caption — this is where all the depth, context, and nuance goes. Conversational, under 2200 characters. The caption tells the story. The slides are the scannable version.)
@@ -73,10 +72,9 @@ CTA RULES:
 - The CTA must be SPECIFIC. It names what the reader gets. "Get a free resource" fails. "Get the 12-week over-40 strength protocol" passes.
 - The CTA must contain a PROMISE. The reader should know exactly what changes for them if they act.
 - Generic CTAs are banned: "Follow for More", "Like and Share", "Check the Link", "Click Here", "Learn More", "Submit", "Engage", "More Info".
-- Prefer the comment-keyword pattern ("Comment KEYWORD below") over follow/link CTAs. This drives algorithmic engagement and enables DM automation.
 - The Heading is the value statement. The Button is the physical action. They are not the same sentence.
 - The Subtitle frames category, not action. "Free Download" not "Download Now".
-- The keyword and deliverable MUST match the specific content of THIS carousel, not the project's default offer or commercial service. If the carousel is about bracing mechanics, the keyword is BRACING and the deliverable is a bracing protocol. If it is about progressive overload, the keyword is OVERLOAD and the deliverable is a programming guide. Do NOT default to a generic booking CTA or reuse the same keyword across different content topics.`;
+- The deliverable MUST match the specific content of THIS carousel, not the project's default offer or commercial service. If the carousel is about bracing mechanics, the deliverable is a bracing protocol. If it is about progressive overload, the deliverable is a programming guide. Do NOT default to a generic booking CTA.`;
 
     case "instagram-post":
       return `OUTPUT FORMAT — INSTAGRAM POST:
