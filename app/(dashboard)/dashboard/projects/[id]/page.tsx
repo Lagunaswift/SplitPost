@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useRef, useMemo, use } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { getProject } from "@/lib/db";
+import { getProject, updateProject } from "@/lib/db";
+import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
 import { checkUsageLimit } from "@/lib/usage";
 import { generateMarkdownExport } from "@/lib/markdown";
 import {
@@ -917,6 +918,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   getIdToken={getIdToken}
                   onRetry={result.error && lastGenerationId ? () => handleRetryPlatform(result.platform) : undefined}
                   retrying={retryingPlatform === result.platform}
+                  onProjectUpdate={setProject}
                 />
               ))}
             </div>
@@ -1262,7 +1264,7 @@ function AltTextBlock({ editableCarousel }: { editableCarousel: EditableCarousel
   );
 }
 
-function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null>; onRetry?: () => void; retrying?: boolean }) {
+function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectUpdate }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null>; onRetry?: () => void; retrying?: boolean; onProjectUpdate?: (updated: Project) => void }) {
   const [copied, setCopied] = useState(false);
   const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null>(null);
   const [renderingCarousel, setRenderingCarousel] = useState(false);
@@ -1315,6 +1317,19 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
     result.platform === "instagram" &&
     project.carouselBranding &&
     isCarouselBrandingReady(project.carouselBranding);
+
+  const handleTemplateChange = async (templateId: "modern" | "bold") => {
+    if (!project.carouselBranding) return;
+    if (project.carouselBranding.templateId === templateId) return;
+    const updated = { ...project.carouselBranding, templateId };
+    // Optimistically update local project state so UI reflects immediately
+    onProjectUpdate?.({ ...project, carouselBranding: updated });
+    try {
+      await updateProject(project.id, { carouselBranding: updated });
+    } catch (err) {
+      console.error("Failed to update template", err);
+    }
+  };
 
   const handleRenderCarousel = async () => {
     if (!project.carouselBranding || !editableCarousel) return;
@@ -1593,7 +1608,17 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
 
           {/* Render / Re-render button */}
           {canRenderCarousel && (
-            <div className="mt-3 flex items-center gap-3">
+            <div className="mt-3 flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2">
+                <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">
+                  Template
+                </span>
+                <SingleSelectRow
+                  options={["Modern", "Bold"]}
+                  selected={project.carouselBranding?.templateId === "bold" ? "Bold" : "Modern"}
+                  onChange={(v) => handleTemplateChange(v.toLowerCase() as "modern" | "bold")}
+                />
+              </div>
               <button
                 onClick={handleRenderCarousel}
                 disabled={renderingCarousel}
