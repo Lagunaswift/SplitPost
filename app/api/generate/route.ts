@@ -243,13 +243,23 @@ export async function POST(request: NextRequest) {
     }
 
     // Pass 2: Validate with Sonnet
-    // Note: validation prompt is ~800-1,200 tokens, under Sonnet's 2,048 token
-    // caching minimum. Caching not applied here — cost savings are on the Opus calls.
+    // Validation prompt measures ~2,725 tokens (verified via
+    // scripts/diagnostics/count-validation-tokens.ts), comfortably above
+    // Sonnet's 1,024 token cache minimum. The block is fully static for a
+    // given (project, platformId) — candidate text stays in the user message —
+    // so cache_control: ephemeral lets repeat calls within the 5-minute TTL
+    // hit cache_read instead of paying the full input-token cost.
     const validationPrompt = assembleValidationPrompt(project, platformId);
     const valResponse = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 2048,
-      system: validationPrompt,
+      system: [
+        {
+          type: "text",
+          text: validationPrompt,
+          cache_control: { type: "ephemeral" },
+        },
+      ],
       messages: [{ role: "user", content: generatedContent }],
     });
 
