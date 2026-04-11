@@ -178,12 +178,17 @@ export interface CarouselBranding {
   logoUrl: string;            // optional brand logo URL
 
   // Template
-  templateId: string;         // which template set (default: "modern")
+  templateId: "modern" | "bold"; // which template set (default: "modern")
   slideRatio: "1:1" | "4:5";  // 1080x1080 or 1080x1350
 
   // CTA defaults
   ctaLabel: string;           // default CTA button text
   ctaSubtitle: string;        // default CTA subtitle
+
+  // Opt-in DM automation CTA pattern. Defaults to false.
+  // When true, the Instagram prompt generates "Comment KEYWORD below" CTAs.
+  // LinkedIn ignores this flag — LinkedIn always uses voice-driven CTAs.
+  useCommentTrigger?: boolean;
 }
 
 export interface CarouselCover {
@@ -196,7 +201,6 @@ export interface CarouselCta {
   subtitle: string;
   heading: string;
   button: string;
-  keyword: string;  // single caps keyword for DM automation, empty string if not a comment trigger
 }
 
 export interface CarouselParsed {
@@ -216,7 +220,6 @@ export interface VisualSlide {
   buttonText?: string;
   accentWord?: string;
   slideNumber?: number;
-  keyword?: string;  // passed through from CTA for rendering
   slideRole?: "stakes" | "rehook" | "insight" | "pivot" | "summary";
   variant?: "light" | "brand";
 }

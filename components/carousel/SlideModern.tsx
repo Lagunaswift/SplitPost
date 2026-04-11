@@ -1,55 +1,7 @@
 import type { VisualSlide, CarouselBranding } from "@/lib/types";
-import type { ReactNode } from "react";
+import { hexToRgba, isLightHex, renderAccentedText } from "./slide-utils";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
-
-function hexToRgba(hex: string, alpha: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r},${g},${b},${alpha})`;
-}
-
-/** Returns true if the hex colour is perceptually light (needs dark text). */
-function isLightHex(hex: string): boolean {
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-  const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-  return luminance > 0.6;
-}
-
-function renderAccentHeading(
-  text: string,
-  accentWord: string | undefined,
-  baseColor: string,
-  accentColor: string,
-  fontSize: number,
-  lineHeight: number = 1.2,
-  align: "left" | "center" = "center",
-): ReactNode {
-  if (!accentWord || !text.includes(accentWord)) {
-    return (
-      <div style={{ display: "flex", flexDirection: "column", fontSize, fontWeight: 700, color: baseColor, lineHeight }}>
-        {text}
-      </div>
-    );
-  }
-  // Split into words and render each with explicit pixel spacing to prevent
-  // Satori from collapsing whitespace at span boundaries.
-  // Satori doesn't support gap with em units, so use marginRight in px.
-  const words = text.split(/\s+/);
-  const wordGap = Math.round(fontSize * 0.3);
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: align === "center" ? "center" : "flex-start", fontSize, fontWeight: 700, lineHeight }}>
-      {words.map((word, i) => (
-        <span key={i} style={{ color: word === accentWord ? accentColor : baseColor, marginRight: i < words.length - 1 ? wordGap : 0 }}>
-          {word}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 const avatarBorder = "3px solid rgba(255,255,255,0.3)";
 
@@ -121,7 +73,7 @@ export function CoverSlide({
 
       {/* Heading with accent word */}
       <div style={{ display: "flex", justifyContent: "center", textAlign: "center", marginBottom: 24, maxWidth: 700 }}>
-        {renderAccentHeading(
+        {renderAccentedText(
           slide.heading,
           slide.accentWord,
           "#FFFFFF",
@@ -129,7 +81,9 @@ export function CoverSlide({
             ? branding.accentColor
             : hexToRgba("#ffffff", 0.7),
           64,
+          700,
           1.15,
+          "center",
         )}
       </div>
 
@@ -234,14 +188,22 @@ export function ContentSlide({
 
       {/* Heading */}
       {slide.heading && (
-        <div style={{ display: "flex", flexDirection: "column", marginBottom: 24, maxWidth: 830 }}>
-          {renderAccentHeading(
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            marginBottom: 28,
+            maxWidth: 900,
+          }}
+        >
+          {renderAccentedText(
             slide.heading,
             slide.accentWord,
             textColor,
             accentColor,
-            48,
-            1.2,
+            52,
+            700,
+            1.15,
             "left",
           )}
         </div>
@@ -252,11 +214,11 @@ export function ContentSlide({
         style={{
           display: "flex",
           flexDirection: "column",
-          fontSize: 36,
+          fontSize: 34,
           fontWeight: 400,
           color: bodyColor,
           lineHeight: 1.5,
-          maxWidth: 830,
+          maxWidth: 900,
         }}
       >
         {slide.body}
@@ -367,7 +329,7 @@ export function CtaSlide({
         {slide.heading}
       </div>
 
-      {/* CTA Button + Keyword */}
+      {/* CTA Button */}
       {slide.buttonText && (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <div
@@ -385,18 +347,6 @@ export function CtaSlide({
           >
             {slide.buttonText}
           </div>
-          {slide.keyword && (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                fontSize: 18,
-                color: hexToRgba("#ffffff", 0.5),
-              }}
-            >
-              DM sent instantly
-            </div>
-          )}
         </div>
       )}
 

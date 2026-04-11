@@ -1019,6 +1019,7 @@ function CarouselMiniPreview({
   slideBody,
   slideIndex,
   cta,
+  templateId,
 }: {
   type: "cover" | "content" | "cta";
   branding: { primaryColor: string; secondaryColor: string; lightBg: string; darkText: string; authorName: string; authorHandle: string; slideRatio?: string };
@@ -1027,9 +1028,13 @@ function CarouselMiniPreview({
   slideBody?: string;
   slideIndex?: number;
   cta?: { subtitle: string; heading: string; buttonText: string };
+  templateId?: "modern" | "bold";
 }) {
   const is4x5 = branding.slideRatio === "4:5";
   const height = is4x5 ? 200 : 160;
+  const isBold = templateId === "bold";
+  // Bold uses primary for cover/CTA and alternates primary/secondary on content — same rule
+  // but without the light cream variant. Modern uses the same rule.
   const isSecondary = type === "content" && slideIndex !== undefined && slideIndex % 2 === 0;
   const bg = isSecondary ? branding.secondaryColor : branding.primaryColor;
   const isLight = (() => {
@@ -1041,6 +1046,86 @@ function CarouselMiniPreview({
   const textColor = isSecondary ? branding.darkText : "#fff";
   const mutedColor = isSecondary ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
 
+  // Bold: flush-left, larger text, tighter padding
+  if (isBold) {
+    return (
+      <div
+        className="hidden sm:flex flex-col flex-shrink-0 rounded-lg overflow-hidden"
+        style={{ width: 120, height, backgroundColor: bg, padding: 8, position: "relative", fontFamily: "Inter, sans-serif" }}
+      >
+        {type === "cover" && cover && (
+          <div className="flex flex-col justify-start h-full" style={{ paddingTop: 20 }}>
+            {cover.subtitle && (
+              <div style={{ fontSize: 4, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 1.2, lineHeight: 1.2, marginBottom: 4 }}>
+                {cover.subtitle}
+              </div>
+            )}
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#fff", lineHeight: 1.05 }}>
+              {cover.heading || "Heading"}
+            </div>
+            <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
+              <div style={{ fontSize: 4, fontWeight: 700, color: "#fff" }}>{branding.authorName}</div>
+              <div style={{ fontSize: 4, color: "rgba(255,255,255,0.6)" }}>{branding.authorHandle}</div>
+            </div>
+          </div>
+        )}
+
+        {type === "content" && (slideBody !== undefined || slideHeading !== undefined) && (
+          <div className="flex flex-col justify-center h-full">
+            {slideIndex !== undefined && (
+              <div
+                style={{
+                  position: "absolute", top: 6, left: 8,
+                  width: 14, height: 14, borderRadius: "50%",
+                  backgroundColor: isLight ? branding.darkText : "#fff",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 6, fontWeight: 700, color: isLight ? "#fff" : branding.primaryColor,
+                }}
+              >
+                {slideIndex + 1}
+              </div>
+            )}
+            {slideHeading && (
+              <div style={{ fontSize: 9, fontWeight: 700, color: textColor, lineHeight: 1.1, marginBottom: 3 }}>
+                {slideHeading}
+              </div>
+            )}
+            <div style={{ fontSize: 6, fontWeight: slideHeading ? 400 : 700, color: slideHeading ? mutedColor : textColor, lineHeight: 1.4 }}>
+              {slideBody || "Slide text"}
+            </div>
+            <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
+              <div style={{ fontSize: 4, fontWeight: 700, color: mutedColor }}>{branding.authorName}</div>
+            </div>
+          </div>
+        )}
+
+        {type === "cta" && cta && (
+          <div className="flex flex-col justify-center h-full">
+            {cta.subtitle && (
+              <div style={{ fontSize: 4, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 1.2, lineHeight: 1.2, marginBottom: 3 }}>
+                {cta.subtitle}
+              </div>
+            )}
+            <div style={{ fontSize: 10, fontWeight: 700, color: "#fff", lineHeight: 1.1, marginBottom: 6 }}>
+              {cta.heading || "Heading"}
+            </div>
+            {cta.buttonText && (
+              <div style={{
+                alignSelf: "flex-start",
+                fontSize: 5, fontWeight: 700, color: branding.primaryColor,
+                backgroundColor: "#fff",
+                padding: "3px 8px", borderRadius: 10,
+              }}>
+                {cta.buttonText}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Modern: centered composition with avatar placeholders
   return (
     <div
       className="hidden sm:flex flex-col flex-shrink-0 rounded-lg overflow-hidden"
@@ -1125,7 +1210,7 @@ function CarouselMiniPreview({
 interface EditableCarousel {
   cover: { subtitle: string; heading: string; description: string };
   slides: { heading: string; body: string }[];
-  cta: { heading: string; subtitle: string; buttonText: string; keyword: string };
+  cta: { heading: string; subtitle: string; buttonText: string };
 }
 
 function generateAltTexts(carousel: EditableCarousel): string[] {
@@ -1197,7 +1282,6 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
         heading: result.cta?.heading ?? "",
         subtitle: result.cta?.subtitle ?? "",
         buttonText: result.cta?.button ?? "",
-        keyword: result.cta?.keyword ?? "",
       },
     };
   });
@@ -1253,7 +1337,7 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
             : null,
           slides: editableCarousel.slides.map((s) => ({ heading: s.heading, body: s.body })),
           cta: editableCarousel.cta.heading
-            ? { subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, button: editableCarousel.cta.buttonText, keyword: editableCarousel.cta.keyword }
+            ? { subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, button: editableCarousel.cta.buttonText }
             : null,
         }),
       });
@@ -1290,7 +1374,7 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
             : null,
           slides: editableCarousel.slides.map((s) => ({ heading: s.heading, body: s.body })),
           cta: editableCarousel.cta.heading
-            ? { subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, button: editableCarousel.cta.buttonText, keyword: editableCarousel.cta.keyword }
+            ? { subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, button: editableCarousel.cta.buttonText }
             : null,
           format: "pdf",
         }),
@@ -1376,7 +1460,7 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
           <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">Cover</p>
           <div className="flex gap-3 items-start">
           {project.carouselBranding && (
-            <CarouselMiniPreview type="cover" branding={project.carouselBranding} cover={editableCarousel.cover} />
+            <CarouselMiniPreview type="cover" branding={project.carouselBranding} cover={editableCarousel.cover} templateId={project.carouselBranding.templateId} />
           )}
           <div className="flex-1 rounded-xl bg-[var(--rose-light)] ring-1 ring-[var(--rose)] p-3 space-y-2">
             <div>
@@ -1420,7 +1504,7 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
           {editableCarousel.slides.map((slide, i) => (
             <div key={i} className="flex gap-3 items-start">
             {project.carouselBranding && (
-              <CarouselMiniPreview type="content" branding={project.carouselBranding} slideHeading={slide.heading} slideBody={slide.body} slideIndex={i} />
+              <CarouselMiniPreview type="content" branding={project.carouselBranding} slideHeading={slide.heading} slideBody={slide.body} slideIndex={i} templateId={project.carouselBranding.templateId} />
             )}
             <div className="flex-1 rounded-xl bg-[var(--white-deep)] p-3 space-y-2">
               <div className="flex items-center justify-between">
@@ -1460,7 +1544,7 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
           <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">CTA</p>
           <div className="flex gap-3 items-start">
           {project.carouselBranding && (
-            <CarouselMiniPreview type="cta" branding={project.carouselBranding} cta={{ subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, buttonText: editableCarousel.cta.buttonText }} />
+            <CarouselMiniPreview type="cta" branding={project.carouselBranding} cta={{ subtitle: editableCarousel.cta.subtitle, heading: editableCarousel.cta.heading, buttonText: editableCarousel.cta.buttonText }} templateId={project.carouselBranding.templateId} />
           )}
           <div className="flex-1 rounded-xl bg-amber-50 dark:bg-amber-950/30 ring-1 ring-amber-200 dark:ring-amber-800 p-3 space-y-2">
             <div>
@@ -1494,15 +1578,6 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying }: { result
                 value={editableCarousel.cta.buttonText}
                 onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, buttonText: e.target.value } } : prev)}
                 className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-caption font-medium text-[var(--navy)] focus:border-amber-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="text-overline uppercase text-amber-600 dark:text-amber-400">Keyword</label>
-              <input
-                value={editableCarousel.cta.keyword}
-                onChange={(e) => setEditableCarousel((prev) => prev ? { ...prev, cta: { ...prev.cta, keyword: e.target.value } } : prev)}
-                placeholder="STRENGTH"
-                className="mt-0.5 w-full rounded-lg border border-amber-200 dark:border-amber-800 bg-white/60 dark:bg-transparent px-2.5 py-1.5 text-mono-sm text-[var(--navy)] font-mono uppercase focus:border-[var(--rose)] focus:outline-none"
               />
             </div>
           </div>

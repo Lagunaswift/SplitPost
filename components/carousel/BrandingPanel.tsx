@@ -194,6 +194,20 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         )}
       </div>
 
+      {/* Template selector */}
+      <div>
+        <label className="text-sm font-medium mb-1.5 block">Template</label>
+        <SingleSelectRow
+          options={["Modern", "Bold"]}
+          selected={branding.templateId === "bold" ? "Bold" : "Modern"}
+          onChange={(v) => update({ templateId: v.toLowerCase() as "modern" | "bold" })}
+        />
+        <p className="text-xs text-[var(--navy-hint)] mt-1.5 leading-relaxed">
+          Modern: clean hierarchy, alternating light and brand backgrounds, generous white space.
+          Bold: full-bleed brand colour, large flush-left typography, billboard style.
+        </p>
+      </div>
+
       {/* Slide ratio */}
       <div>
         <label className="text-sm font-medium mb-1.5 block">Slide ratio</label>
@@ -226,6 +240,28 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
             className="w-full px-4 py-2.5 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
           />
         </div>
+      </div>
+
+      {/* Comment-trigger CTA toggle */}
+      <div>
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={branding.useCommentTrigger ?? false}
+            onChange={(e) => update({ useCommentTrigger: e.target.checked })}
+            className="mt-1"
+          />
+          <div>
+            <div className="text-sm font-medium text-[var(--navy)]">
+              Use comment-trigger CTA (Instagram only)
+            </div>
+            <div className="text-xs text-[var(--navy-hint)] mt-0.5 leading-relaxed">
+              Generates &ldquo;Comment KEYWORD below&rdquo; CTAs for Instagram DM automation.
+              Only enable if you have ManyChat or similar set up. LinkedIn carousels
+              always use voice-driven CTAs regardless of this setting.
+            </div>
+          </div>
+        </label>
       </div>
     </div>
   );
