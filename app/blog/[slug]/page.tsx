@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { escapeJsonLd } from "@/lib/json-ld";
 
 const mdxComponents = {};
 
@@ -65,7 +66,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
       <main className="pt-[120px] pb-28 max-w-3xl mx-auto px-12 max-md:px-6">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: escapeJsonLd(jsonLd) }}
         />
 
         <header className="mb-12">
