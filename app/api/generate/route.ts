@@ -8,10 +8,11 @@ import { getProject, getUser } from "@/lib/db-admin";
 import { PlatformResult, PLATFORMS, PLATFORM_GROUPS, Generation } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { isValidId, isValidPlatformIds, isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
+import { detectInjection, containsOutputLeakage } from "@/lib/validate";
+import { GenerateRequestSchema, parseRequestBody } from "@/lib/schemas";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
-import { logError } from "@/lib/logger";
+import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { calculateCost } from "@/lib/pricing";
@@ -64,31 +65,29 @@ export async function POST(request: NextRequest) {
   const userLimit = await rateLimiters.generate.limit(userId);
   if (!userLimit.success) return rateLimitExceededResponse(userLimit.reset);
 
-  // 4. Parse and validate body
-  let body: Record<string, unknown>;
+  // 4. Parse and validate body (Zod schema; plan-tier checks happen after user load)
+  let rawBody: unknown;
   try {
-    body = await request.json();
+    rawBody = await request.json();
   } catch {
     return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
-  const { projectId, pillarId, masterContent, platformIds, emotionalIntent, retryContext } = body;
-
-  if (!isValidId(projectId)) {
-    return apiError({ error: "Invalid projectId.", code: "INPUT.VALIDATION", status: 400 });
-  }
-  if (!isValidId(pillarId)) {
-    return apiError({ error: "Invalid pillarId.", code: "INPUT.VALIDATION", status: 400 });
-  }
-  if (!isValidPlatformIds(platformIds)) {
-    return apiError({ error: "Invalid platformIds.", code: "INPUT.VALIDATION", status: 400 });
-  }
-  if (!isValidString(masterContent, 50000)) {
-    return apiError({ error: "masterContent is required and must not exceed 50,000 characters.", code: "INPUT.VALIDATION", status: 400 });
-  }
+  const parsed = parseRequestBody(GenerateRequestSchema, rawBody);
+  if (!parsed.ok) return parsed.response;
+  const { projectId, pillarId, masterContent, platformIds, emotionalIntent, retryContext } = parsed.data;
 
   // 5. Prompt injection detection
-  if (containsInjection(masterContent as string)) {
+  const injection = detectInjection(masterContent);
+  if (injection.matched) {
+    logSecurityEvent("security.injection_blocked", {
+      route: "generate",
+      ruleId: injection.patternId,
+      inputHash: hashInput(masterContent),
+      inputLength: masterContent.length,
+      userId,
+      ip,
+    });
     return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
   }
 
@@ -105,43 +104,42 @@ export async function POST(request: NextRequest) {
     if (!planLimits.emotionalIntent) {
       return apiError({ error: "Emotional intent requires Pro or Agency plan.", code: "PLAN.FEATURE_LOCKED", status: 403 });
     }
-    if ((emotionalIntent as Record<string, unknown>).mode === "full" && planLimits.emotionalIntent !== "full") {
+    if (emotionalIntent.mode === "full" && planLimits.emotionalIntent !== "full") {
       return apiError({ error: "Full trigger taxonomy requires Agency plan.", code: "PLAN.FEATURE_LOCKED", status: 403 });
     }
   }
 
   const charLimit = planLimits.masterContentChars ?? MAX_MASTER_CONTENT_DEFAULT;
-  if ((masterContent as string).length > charLimit) {
+  if (masterContent.length > charLimit) {
     return apiError({ error: `Content exceeds the ${charLimit.toLocaleString()} character limit for your plan.`, code: "INPUT.CONTENT_TOO_LONG", status: 400 });
   }
 
   // 7. Check generation quota (atomic via Firestore transaction)
-  // Retry context: validate that this is a legitimate retry of a recent generation with failed platforms
+  // Retry context: validate that this is a legitimate retry of a recent generation with failed platforms.
+  // Structural validation (shape + required fields) is already done by Zod; the checks below are
+  // authorization/freshness checks against Firestore that must stay async and post-load.
   let isValidRetry = false;
-  if (retryContext && typeof retryContext === "object") {
-    const { generationId: retryGenId, failedPlatformIds } = retryContext as { generationId?: string; failedPlatformIds?: string[] };
-    if (typeof retryGenId === "string" && Array.isArray(failedPlatformIds) && failedPlatformIds.length > 0) {
-      try {
-        const adminDb = getAdminDb();
-        const genDoc = await adminDb.collection("generations").doc(retryGenId).get();
-        if (genDoc.exists) {
-          const genData = genDoc.data();
-          if (
-            genData &&
-            genData.userId === userId &&
-            genData.failedPlatformIds &&
-            Array.isArray(genData.failedPlatformIds) &&
-            // Verify requested platforms are a subset of actually-failed platforms
-            (failedPlatformIds as string[]).every((pid: string) => genData.failedPlatformIds.includes(pid)) &&
-            // Verify within 10-minute retry window
-            new Date().getTime() - new Date(genData.createdAt).getTime() < 10 * 60 * 1000
-          ) {
-            isValidRetry = true;
-          }
+  if (retryContext) {
+    try {
+      const adminDb = getAdminDb();
+      const genDoc = await adminDb.collection("generations").doc(retryContext.generationId).get();
+      if (genDoc.exists) {
+        const genData = genDoc.data();
+        if (
+          genData &&
+          genData.userId === userId &&
+          genData.failedPlatformIds &&
+          Array.isArray(genData.failedPlatformIds) &&
+          // Verify requested platforms are a subset of actually-failed platforms
+          retryContext.failedPlatformIds.every((pid) => genData.failedPlatformIds.includes(pid)) &&
+          // Verify within 10-minute retry window
+          new Date().getTime() - new Date(genData.createdAt).getTime() < 10 * 60 * 1000
+        ) {
+          isValidRetry = true;
         }
-      } catch (err) {
-        console.error("[generate] Retry validation failed:", err);
       }
+    } catch (err) {
+      console.error("[generate] Retry validation failed:", err);
     }
   }
 
@@ -154,7 +152,7 @@ export async function POST(request: NextRequest) {
   }
 
   // 8. Load and authorise project (server-side ownership check)
-  const project = await getProject(projectId as string);
+  const project = await getProject(projectId);
   if (!project || project.userId !== userId) {
     return apiError({ error: "Project not found.", code: "PROJECT.NOT_FOUND", status: 404 });
   }
@@ -168,7 +166,7 @@ export async function POST(request: NextRequest) {
   // Unlocked platform group keys from the project (e.g. "instagram", "twitter")
   const unlockedGroupKeys = new Set(project.platforms.slice(0, planLimits.platforms).map((p) => p.platformId));
   // Resolve each requested variant ID to its parent group key
-  const lockedRequested = (platformIds as string[]).filter((pid) => {
+  const lockedRequested = platformIds.filter((pid) => {
     // Direct match (variant ID is the same as a group key, e.g. "instagram", "linkedin")
     if (unlockedGroupKeys.has(pid)) return false;
     // Find the parent group for this variant ID
@@ -181,9 +179,9 @@ export async function POST(request: NextRequest) {
 
   // Enforce per-generation variant cap
   const maxVariants = planLimits.maxVariantsPerGeneration;
-  if ((platformIds as string[]).length > maxVariants) {
+  if (platformIds.length > maxVariants) {
     return apiError({
-      error: `Your plan allows up to ${maxVariants} platforms per generation. You selected ${(platformIds as string[]).length}. Remove some platforms or upgrade your plan.`,
+      error: `Your plan allows up to ${maxVariants} platforms per generation. You selected ${platformIds.length}. Remove some platforms or upgrade your plan.`,
       code: "PLAN.VARIANT_CAP",
       status: 400,
     });
@@ -352,7 +350,15 @@ export async function POST(request: NextRequest) {
     // Output leakage check
     const leakage = containsOutputLeakage(validatedContent);
     if (leakage.leaked) {
-      logError("generate", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { userId, platform: platformId, leakageMatches: leakage.matches.join(", ") });
+      logSecurityEvent("security.output_leakage_blocked", {
+        route: "generate",
+        userId,
+        ip,
+        platform: platformId,
+        // `leakage.matches` contains regex source strings (the rule identifiers),
+        // NOT the offending model output. Safe to log.
+        rulesMatched: leakage.matches.join(","),
+      });
       return {
         platform: platformId,
         content: "Generation produced unexpected output. Please try again with different content.",
@@ -445,7 +451,7 @@ export async function POST(request: NextRequest) {
     // in parallel so they get cache hits. Cache entries only become available
     // after the first response completes — concurrent requests can't share a cache
     // that hasn't been written yet.
-    const allPlatformIds = platformIds as string[];
+    const allPlatformIds = platformIds;
     const [firstPid, ...remainingPids] = allPlatformIds;
 
     // First variant — writes cache
@@ -522,7 +528,7 @@ export async function POST(request: NextRequest) {
         const generationDoc: Record<string, unknown> = {
           id: generationId,
           userId,
-          projectId: projectId as string,
+          projectId: projectId,
           pillarId: pillarId as string,
           pillarLabel: selectedPillar.label,
           masterContent: (masterContent as string).slice(0, 50_000),
@@ -637,7 +643,7 @@ export async function POST(request: NextRequest) {
     const errMessage = error instanceof Error ? error.message : "unknown";
 
     if (errCode === "permission-denied" || errMessage.includes("Missing or insufficient permissions")) {
-      logError("generate", "GENERATE.FIRESTORE_CLIENT_LEAK", error, { userId, projectId: projectId as string });
+      logError("generate", "GENERATE.FIRESTORE_CLIENT_LEAK", error, { userId, projectId: projectId });
       return apiError({
         error: "A server configuration error occurred. Our team has been notified.",
         code: "GENERATE.INTERNAL",
@@ -646,7 +652,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (errCode === "unavailable" || errCode === "deadline-exceeded" || errCode === "resource-exhausted") {
-      logError("generate", "GENERATE.FIRESTORE_UNAVAILABLE", error, { userId, projectId: projectId as string });
+      logError("generate", "GENERATE.FIRESTORE_UNAVAILABLE", error, { userId, projectId: projectId });
       return apiError({
         error: "Database temporarily unavailable. Please try again in a moment.",
         code: "GENERATE.DB_UNAVAILABLE",
@@ -655,7 +661,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (errMessage.includes("overloaded") || errMessage.includes("529")) {
-      logError("generate", "GENERATE.LLM_OVERLOADED", error, { userId, projectId: projectId as string });
+      logError("generate", "GENERATE.LLM_OVERLOADED", error, { userId, projectId: projectId });
       return apiError({
         error: "Our AI provider is currently at capacity. Please try again in a few minutes.",
         code: "GENERATE.LLM_OVERLOADED",
@@ -663,7 +669,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    logError("generate", "GENERATE.FAILED", error, { userId, projectId: projectId as string });
+    logError("generate", "GENERATE.FAILED", error, { userId, projectId: projectId });
     return apiError({ error: "Generation failed. Please try again.", code: "GENERATE.FAILED", status: 500 });
   }
 }

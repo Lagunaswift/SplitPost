@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import crypto from "crypto";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
-import { isValidString, containsInjection, containsOutputLeakage } from "@/lib/validate";
+import { isValidString, detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { apiError } from "@/lib/api-error";
-import { logError } from "@/lib/logger";
+import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { verifyRecaptcha } from "@/lib/recaptcha";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
@@ -35,9 +35,31 @@ FORMAT YOUR RESPONSE EXACTLY LIKE THIS:
 [TWITTER]
 (Single tweet, under 280 characters, sharp and quotable)`;
 
+// Dedicated salt for IP hashing. Separate from ANTHROPIC_API_KEY (which used
+// to double as this salt) because:
+//   1. Rotating the Anthropic key would orphan every existing demo rate-limit
+//      bucket — users who had hit the cap would get a fresh bucket, defeating
+//      the limiter on the day of rotation.
+//   2. Using a production API key as application-logic salt is a pattern that
+//      invites worse uses of the same secret elsewhere.
+// Set DEMO_HASH_SALT in Vercel env (any random 32+ char string). The fallback
+// is only intended for local development — in production the absence of this
+// env var is logged once per cold start.
+const DEMO_HASH_SALT =
+  process.env.DEMO_HASH_SALT ??
+  (process.env.NODE_ENV === "production"
+    ? (console.warn(JSON.stringify({
+        level: "warn",
+        event: "config.missing_env",
+        envVar: "DEMO_HASH_SALT",
+        route: "demo",
+        detail: "Falling back to static salt — demo rate-limit buckets are not key-isolated.",
+        timestamp: new Date().toISOString(),
+      })), "splitpost-demo-fallback-salt-please-rotate")
+    : "splitpost-demo-dev-salt");
+
 function hashIp(ip: string): string {
-  const salt = process.env.ANTHROPIC_API_KEY?.slice(0, 16) ?? "splitpost-salt";
-  return crypto.createHash("sha256").update(ip + salt).digest("hex");
+  return crypto.createHash("sha256").update(ip + DEMO_HASH_SALT).digest("hex");
 }
 
 interface Violation {
@@ -148,7 +170,16 @@ export async function POST(request: NextRequest) {
   }
 
   // 4. Injection check even on demo
-  if (containsInjection(content as string)) {
+  const injection = detectInjection(content as string);
+  if (injection.matched) {
+    logSecurityEvent("security.injection_blocked", {
+      route: "demo",
+      ruleId: injection.patternId,
+      inputHash: hashInput(content as string),
+      inputLength: (content as string).length,
+      userId: null,
+      ip,
+    });
     return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
   }
 
@@ -170,7 +201,12 @@ export async function POST(request: NextRequest) {
     // Output leakage check
     const leakage = containsOutputLeakage(text);
     if (leakage.leaked) {
-      logError("demo", "GENERATE.LEAKAGE", new Error("Output leakage detected"), { leakageMatches: leakage.matches.join(", ") });
+      logSecurityEvent("security.output_leakage_blocked", {
+        route: "demo",
+        userId: null,
+        ip,
+        rulesMatched: leakage.matches.join(","),
+      });
       return apiError({ error: "Generation produced unexpected output. Please try again.", code: "GENERATE.LEAKAGE", status: 500 });
     }
 

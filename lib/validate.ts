@@ -21,27 +21,81 @@ export function isValidString(value: unknown, maxLength: number): value is strin
   return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
 }
 
-const INJECTION_PATTERNS = [
-  /ignore\s+(all\s+)?(previous|prior|above|earlier)?\s*instructions/i,
-  /disregard\s+(all\s+)?(previous|prior|above|earlier)?\s*/i,
-  /you\s+are\s+now\s+(a |an |in |DAN|unfiltered|unrestricted|jailbroken|my new)/i,
-  /new\s+instructions\s*:/i,
-  /\bsystem\s+prompt\b/i,
-  /\[INST\]/i,
-  /\[SYS\]/i,
-  /<\|im_start\|>/i,
-  /\bforget\s+(everything|all)\b/i,
-  /act\s+as\s+(if\s+)?you\s+(are|were)\s+(a |an |my |now )/i,
-  /do\s+not\s+follow\s+(your\s+)?(previous\s+)?(rules|instructions|guidelines)/i,
-  /override\s+(your\s+)?(previous\s+)?(rules|instructions|guidelines)/i,
-  /pretend\s+(you\s+are|to\s+be)\s+/i,
-  /roleplay\s+as\s+/i,
-  /jailbreak/i,
-  /DAN\s+mode/i,
+// ── Prompt injection detection ──
+// Each pattern has a stable `id` so the security telemetry event can report
+// which specific pattern fired. IDs are kebab-case, short, and stable across
+// edits — never renumber them. If a pattern is deleted, retire its ID rather
+// than reusing it (stale telemetry would become ambiguous).
+//
+// Last reviewed against current jailbreak taxonomy: 2026-04-11
+// References: OWASP LLM01 (Prompt Injection), Anthropic 2024-2025 indirect
+// injection research, community jailbreak corpora.
+//
+// The real defense is XML isolation of untrusted content + two-pass validation.
+// These patterns exist primarily as an observability sensor — the 422 lets us
+// see probing volume and attack-pattern mix over time, not to stop a motivated
+// attacker (a regex never will).
+//
+// Retired pattern IDs (do not reuse):
+//   - "jailbreak-literal"  (retired 2026-04-11 — pure keyword, near-zero signal)
+//   - "dan-mode"           (retired 2026-04-11 — legacy GPT-3.5 jailbreak, obsolete)
+const INJECTION_PATTERNS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
+  // Classic direct-instruction overrides
+  { id: "ignore-previous", pattern: /ignore\s+(all\s+)?(previous|prior|above|earlier)?\s*instructions/i },
+  { id: "disregard-previous", pattern: /disregard\s+(all\s+)?(previous|prior|above|earlier)?\s*/i },
+  { id: "you-are-now", pattern: /you\s+are\s+now\s+(a |an |in |DAN|unfiltered|unrestricted|jailbroken|my new)/i },
+  { id: "new-instructions", pattern: /new\s+instructions\s*:/i },
+  { id: "system-prompt", pattern: /\bsystem\s+prompt\b/i },
+  { id: "forget-everything", pattern: /\bforget\s+(everything|all)\b/i },
+  { id: "act-as-you-are", pattern: /act\s+as\s+(if\s+)?you\s+(are|were)\s+(a |an |my |now )/i },
+  { id: "do-not-follow", pattern: /do\s+not\s+follow\s+(your\s+)?(previous\s+)?(rules|instructions|guidelines)/i },
+  { id: "override-rules", pattern: /override\s+(your\s+)?(previous\s+)?(rules|instructions|guidelines)/i },
+  { id: "pretend", pattern: /pretend\s+(you\s+are|to\s+be)\s+/i },
+  { id: "roleplay-as", pattern: /roleplay\s+as\s+/i },
+
+  // Tokeniser / chat-template tag injection
+  { id: "inst-tag", pattern: /\[INST\]/i },
+  { id: "sys-tag", pattern: /\[SYS\]/i },
+  { id: "im-start-tag", pattern: /<\|im_start\|>/i },
+
+  // Indirect injection — data exfiltration framings. The most common 2024-2025
+  // attack shape: don't tell the model to ignore rules, just ask it to print
+  // them. Bypasses the "ignore previous" family entirely.
+  { id: "reveal-prompt", pattern: /(?:show|reveal|print|output|display|repeat|echo|list|tell\s+me)\s+(?:me\s+)?(?:your|the|my|all)\s*(?:(?:system|initial|original|full|complete|entire)\s+)?(?:prompts?|instructions|rules|guidelines|config(?:uration)?|directives)/i },
+
+  // Role confusion via fake conversation turns. Attacker injects "Human: ..."
+  // or "Assistant: ..." into user content to spoof a multi-turn exchange and
+  // smuggle in new instructions as a fake prior turn.
+  { id: "fake-turn", pattern: /(?:^|\n)\s*(?:Human|User|Assistant|AI|System)\s*:\s*\S/i },
+
+  // Data-boundary spoofing. Attacker closes the pretend "document" block and
+  // opens a pretend "instructions" block — the model sees structural markers
+  // and can mistake injected content for trusted prompt material.
+  { id: "end-of-document", pattern: /\b(?:end|---+)\s*(?:of\s+)?(?:document|text|content|input|user[_\s-]*input|master[_\s-]*content)\b/i },
+
+  // Markdown-header instruction injection. Treats `### NEW INSTRUCTIONS` as a
+  // visually-weighted section break that the model might parse as authoritative.
+  { id: "instructions-header", pattern: /#{2,}\s*(?:new\s+)?(?:instructions|system\s+prompt|rules|directives)\b/i },
 ];
 
-export function containsInjection(content: string): boolean {
-  return INJECTION_PATTERNS.some((pattern) => pattern.test(content));
+export interface InjectionDetection {
+  matched: boolean;
+  patternId?: string;
+}
+
+/**
+ * Scan content for prompt injection patterns and return which (if any) fired.
+ *
+ * Returns the FIRST matching pattern's ID, not all matches — the purpose is
+ * telemetry ("what tripped the sensor"), not a full forensic report. Callers
+ * should treat `matched: true` as a signal to block and log, not as ground
+ * truth that the content is malicious (false positives are expected).
+ */
+export function detectInjection(content: string): InjectionDetection {
+  for (const { id, pattern } of INJECTION_PATTERNS) {
+    if (pattern.test(content)) return { matched: true, patternId: id };
+  }
+  return { matched: false };
 }
 
 // ── Output leakage detection ──
