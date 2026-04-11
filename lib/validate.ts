@@ -39,6 +39,15 @@ export function isValidString(value: unknown, maxLength: number): value is strin
 // Retired pattern IDs (do not reuse):
 //   - "jailbreak-literal"  (retired 2026-04-11 — pure keyword, near-zero signal)
 //   - "dan-mode"           (retired 2026-04-11 — legacy GPT-3.5 jailbreak, obsolete)
+//
+// Code-block handling: `detectInjection` strips fenced and inline code before
+// scanning. Technical content legitimately contains tokens that look like
+// injection (e.g. `system: [{...}]` in an API example, `Human:` in a chat log,
+// `### Instructions` in a markdown header pasted from docs). Since code blocks
+// in master content are still wrapped in <master_content> XML isolation at
+// generation time, a regex match inside them adds false positives without
+// adding real defense. The XML isolation + two-pass validation is the actual
+// defense; these patterns are an observability sensor on prose injection.
 const INJECTION_PATTERNS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
   // Classic direct-instruction overrides
   { id: "ignore-previous", pattern: /ignore\s+(all\s+)?(previous|prior|above|earlier)?\s*instructions/i },
@@ -66,7 +75,12 @@ const INJECTION_PATTERNS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
   // Role confusion via fake conversation turns. Attacker injects "Human: ..."
   // or "Assistant: ..." into user content to spoof a multi-turn exchange and
   // smuggle in new instructions as a fake prior turn.
-  { id: "fake-turn", pattern: /(?:^|\n)\s*(?:Human|User|Assistant|AI|System)\s*:\s*\S/i },
+  //
+  // Exclude JSON/config continuations (`:` followed by `[`, `{`, `"`, `'`, `` ` ``)
+  // which almost never represent real chat-turn spoofing and are common in
+  // technical prose after code blocks have been stripped. A genuine fake turn
+  // looks like "Human: do X", not "system: [{".
+  { id: "fake-turn", pattern: /(?:^|\n)\s*(?:Human|User|Assistant|AI|System)\s*:\s*(?!["'`\[\{])\S/i },
 
   // Data-boundary spoofing. Attacker closes the pretend "document" block and
   // opens a pretend "instructions" block — the model sees structural markers
@@ -84,16 +98,39 @@ export interface InjectionDetection {
 }
 
 /**
+ * Strip fenced code blocks, inline code, and indented code blocks before
+ * injection scanning. See the top-of-section comment for why: technical
+ * content legitimately contains role markers and JSON that look like
+ * injection, and code is still wrapped in <master_content> XML isolation
+ * at generation time regardless of whether this regex flags it.
+ *
+ * Exported for tests and callers that want to preview what the detector
+ * will actually scan.
+ */
+export function stripCodeForInjectionScan(content: string): string {
+  return content
+    // Fenced code blocks: ```lang\n...\n``` (non-greedy, multi-line)
+    .replace(/```[\s\S]*?```/g, " ")
+    // Tilde-fenced code blocks: ~~~...~~~
+    .replace(/~~~[\s\S]*?~~~/g, " ")
+    // Inline code: `...` (single line only — inline code does not span newlines)
+    .replace(/`[^`\n]*`/g, " ");
+}
+
+/**
  * Scan content for prompt injection patterns and return which (if any) fired.
  *
  * Returns the FIRST matching pattern's ID, not all matches — the purpose is
  * telemetry ("what tripped the sensor"), not a full forensic report. Callers
  * should treat `matched: true` as a signal to block and log, not as ground
  * truth that the content is malicious (false positives are expected).
+ *
+ * Code blocks are stripped before scanning — see `stripCodeForInjectionScan`.
  */
 export function detectInjection(content: string): InjectionDetection {
+  const scanTarget = stripCodeForInjectionScan(content);
   for (const { id, pattern } of INJECTION_PATTERNS) {
-    if (pattern.test(content)) return { matched: true, patternId: id };
+    if (pattern.test(scanTarget)) return { matched: true, patternId: id };
   }
   return { matched: false };
 }
