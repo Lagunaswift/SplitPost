@@ -3,6 +3,7 @@ import { DM_Serif_Display, Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Analytics } from "@vercel/analytics/next"
+import { AnalyticsTracker } from "@/components/analytics-tracker";
 
 const dmSerif = DM_Serif_Display({
   variable: "--font-display",
@@ -75,6 +76,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
+        <AnalyticsTracker />
         <Analytics />
       </body>
     </html>
