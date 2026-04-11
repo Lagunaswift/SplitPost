@@ -61,7 +61,7 @@ export function SiteFooter() {
             <a href="/#pricing" className={navLink}>Pricing</a>
             <Link href="/blog" className={navLink}>Blog</Link>
             <Link href="/about" className={navLink}>About</Link>
-            <Link href="/changelog" className={navLink}>Changelog</Link>
+            <Link href="/roadmap" className={navLink}>Roadmap</Link>
             <Link href="/dashboard" className={navLink}>Dashboard</Link>
           </div>
         </div>

@@ -5,6 +5,16 @@ const nextConfig: NextConfig = {
 
   serverExternalPackages: ["firebase-admin", "@resvg/resvg-js"],
 
+  async redirects() {
+    return [
+      {
+        source: "/changelog",
+        destination: "/roadmap",
+        permanent: true,
+      },
+    ];
+  },
+
   async headers() {
     return [
       {
