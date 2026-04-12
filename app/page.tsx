@@ -71,7 +71,7 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
-                SplitPost&trade; takes your content and generates platform-native variants for every channel. A two-pass AI system enforces your voice rules on every output.
+                Paste one blog post. Get a week of posts across LinkedIn, Instagram, X, Threads, Reddit, TikTok, and Facebook. Every line checked against your voice rules before you see it.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
@@ -90,6 +90,54 @@ export default function HomePage() {
             </div>
             <div className="bg-[var(--white-deep)] rounded-3xl p-4">
               <LandingDemo />
+            </div>
+          </div>
+        </section>
+
+        {/* ── 2.5. WILL THIS WORK FOR YOU ── */}
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+            Will this work for you
+          </p>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            Built for one-person content operations.
+          </h2>
+          <div className="mt-12 grid md:grid-cols-3 gap-6">
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--rose)]" />
+              <div className="p-7">
+                <h3 className="font-display text-lg leading-snug">Solo founders</h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  You write one long-form piece a week and want it living on LinkedIn and X without spending Tuesday rewriting everything.
+                </p>
+                <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
+                  <p className="font-mono text-xs text-[var(--rose)]">You paste: a 1,200-word Substack post</p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--sage)]" />
+              <div className="p-7">
+                <h3 className="font-display text-lg leading-snug">Freelancers</h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  You&rsquo;re repurposing client newsletters into Instagram carousels and Threads. Their voice, not yours, and definitely not ChatGPT&rsquo;s.
+                </p>
+                <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
+                  <p className="font-mono text-xs text-[var(--rose)]">You paste: a client&rsquo;s weekly newsletter</p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--navy)]/40" />
+              <div className="p-7">
+                <h3 className="font-display text-lg leading-snug">Agency operators</h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  You&rsquo;re running five to ten distinct client voices and need them to stay separate. Voice profiles keep each brand from bleeding into the next.
+                </p>
+                <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
+                  <p className="font-mono text-xs text-[var(--rose)]">You paste: any client&rsquo;s blog post</p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -202,6 +250,17 @@ export default function HomePage() {
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Three steps. No prompt engineering.
           </h2>
+          <div className="mt-8 rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-7 max-w-2xl border-l-4 border-l-[var(--rose)]">
+            <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+              No training period
+            </p>
+            <h3 className="font-display text-2xl mt-3 leading-tight">
+              Define your rules once. The first generation respects them.
+            </h3>
+            <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+              No tuning cycle. No waiting for the model to learn your style. Voice enforcement is structural, not learned.
+            </p>
+          </div>
           <div className="mt-14 grid md:grid-cols-3 gap-10">
             {/* Step 1 */}
             <div>
@@ -252,6 +311,47 @@ export default function HomePage() {
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
                   Voice check passed
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5.5. A WEEK WITH SPLITPOST ── */}
+        <section className="py-28 bg-[var(--navy)] text-white">
+          <div className="max-w-[1400px] mx-auto px-12 max-md:px-6">
+            <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+              A week with SplitPost
+            </p>
+            <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5 text-white">
+              One piece in. Eleven variants out.
+            </h2>
+            <div className="mt-14 grid md:grid-cols-3 gap-10">
+              <div className="border-t border-white/20 pt-6">
+                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+                  Monday morning
+                </p>
+                <h3 className="font-display text-xl mt-4 text-white">Paste the long-form</h3>
+                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
+                  Drop in a blog post, newsletter, or article. Pick which platforms you&rsquo;re publishing to this week.
+                </p>
+              </div>
+              <div className="border-t border-white/20 pt-6">
+                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+                  Five minutes later
+                </p>
+                <h3 className="font-display text-xl mt-4 text-white">Review the output</h3>
+                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
+                  Platform-native variants, each validated against your voice rules. Violations are flagged and rewritten before you see them.
+                </p>
+              </div>
+              <div className="border-t border-white/20 pt-6">
+                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+                  Tuesday to Sunday
+                </p>
+                <h3 className="font-display text-xl mt-4 text-white">Queue without rewriting</h3>
+                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
+                  Copy into your scheduler of choice. No post-AI editing pass. No second-guessing whether it sounds like you.
+                </p>
               </div>
             </div>
           </div>
