@@ -30,7 +30,7 @@ const FAQ_DATA = [
   { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t validate output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost\u2019s second pass catches drift and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
   { q: "What happens to my content? Do you train on it?", a: "Your content is processed through Anthropic\u2019s API with zero data retention enabled. Anthropic does not store your inputs or outputs and does not use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
   { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. The validation pass catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read it before posting, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
-  { q: "What AI models does it use?", a: "Generation runs on Claude Opus, validation on Claude Sonnet. Both from Anthropic. These were picked over GPT-4 because they follow complex constraint sets more reliably." },
+  { q: "What AI models does it use?", a: "Generation and validation each run on a separate Anthropic model chosen for constraint adherence. The two-model architecture means the validator has no bias toward its own output." },
   { q: "Can I import content from a URL?", a: "Not yet. Paste your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
   { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
 ];
@@ -71,7 +71,7 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
-                Paste one blog post. Get a week of posts across LinkedIn, Instagram, X, Threads, Reddit, TikTok, and Facebook. Every line checked against your voice rules before you see it.
+                Paste one blog post. Get a week of posts across the platforms you publish on. Every line checked against your voice rules before you see it.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
@@ -175,7 +175,7 @@ export default function HomePage() {
         {/* ── 4. PAIN POINTS ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            Sound familiar?
+            You&rsquo;ve seen this before
           </p>
           <div className="mt-10 grid md:grid-cols-3 gap-6">
             {/* Card 1 */}
@@ -323,7 +323,7 @@ export default function HomePage() {
               A week with SplitPost
             </p>
             <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5 text-white">
-              One piece in. Eleven variants out.
+              One piece in. A week of variants out.
             </h2>
             <div className="mt-14 grid md:grid-cols-3 gap-10">
               <div className="border-t border-white/20 pt-6">
@@ -456,7 +456,7 @@ export default function HomePage() {
               },
               {
                 label: "Two-pass validation",
-                desc: "Opus generates. Sonnet validates against your full constraint set. Violations are caught and rewritten automatically.",
+                desc: "A generation model writes. A separate validation model checks every line against your rules. Violations are caught and rewritten automatically.",
                 visual: (
                   <div className="flex items-center gap-2 text-overline font-mono">
                     <span className="bg-[var(--rose-light)] text-[var(--rose)] rounded px-2 py-0.5">Generate</span>
@@ -608,7 +608,7 @@ export default function HomePage() {
                     <li>25,000 character input</li>
                     <li>Carousel image generation</li>
                     <li>Emotional intent selector</li>
-                    <li>Ad copy generation</li>
+                    <li>Ad copy (Meta Feed, Google Search)</li>
                     <li>Markdown export</li>
                     <li>90-day history</li>
                   </ul>
@@ -625,7 +625,7 @@ export default function HomePage() {
                     <li>20 projects</li>
                     <li>Everything in Pro</li>
                     <li>Full emotional trigger taxonomy</li>
-                    <li>Ad copy generation</li>
+                    <li>Ad copy (all 6 platforms)</li>
                     <li>Unlimited pillars</li>
                     <li>40 generations per month</li>
                     <li>Up to 5 platforms per generation</li>
