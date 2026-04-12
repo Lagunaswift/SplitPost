@@ -5,6 +5,7 @@ import { getUser } from "@/lib/db-admin";
 import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
+import { getPostHogServer } from "@/lib/posthog-server";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
@@ -46,6 +47,14 @@ export async function POST(request: NextRequest) {
       priceId,
       user.promoCode ? { promoCode: user.promoCode } : undefined
     );
+
+    // PostHog: upgrade.checkout_started
+    getPostHogServer()?.capture({
+      distinctId: userId,
+      event: "upgrade.checkout_started",
+      properties: { plan },
+    });
+
     return NextResponse.json({ url });
   } catch (error) {
     logError("stripe/checkout", "STRIPE.CHECKOUT_FAILED", error, { userId });

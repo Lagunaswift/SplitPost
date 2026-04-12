@@ -1,0 +1,79 @@
+name: Test Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  unit-and-integration:
+    runs-on: ubuntu-latest
+    needs: lint-and-build
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Integration tests
+        run: npm run test:integration
+
+  # TODO (phase 6/7): Enable E2E tests once auth setup and selector iteration are complete.
+  # Requires: FIREBASE_E2E_SERVICE_ACCOUNT and FIREBASE_E2E_API_KEY in GitHub Actions secrets,
+  # Playwright browser install, and verified spec selectors.
+  # e2e:
+  #   runs-on: ubuntu-latest
+  #   needs: unit-and-integration
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 20
+  #         cache: npm
+  #     - run: npm ci
+  #     - name: Install Playwright browsers
+  #       run: npx playwright install --with-deps chromium
+  #     - name: E2E tests
+  #       run: npm run test:e2e
+  #       env:
+  #         E2E_FIREBASE_PROJECT_ID: splitpost-e2e
+  #         E2E_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_E2E_SERVICE_ACCOUNT }}
+  #         NEXT_PUBLIC_FIREBASE_PROJECT_ID: splitpost-e2e
+  #         NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.FIREBASE_E2E_API_KEY }}
+  #         NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: splitpost-e2e.firebaseapp.com
+  #         FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_E2E_SERVICE_ACCOUNT }}
+  #         ANTHROPIC_API_BASE: http://localhost:4100
+  #         ANTHROPIC_API_KEY: sk-ant-e2e-not-real
+  #     - name: Upload Playwright report
+  #       uses: actions/upload-artifact@v4
+  #       if: failure()
+  #       with:
+  #         name: playwright-report
+  #         path: playwright-report/
+  #         retention-days: 7

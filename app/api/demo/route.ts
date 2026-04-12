@@ -7,7 +7,7 @@ import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { verifyRecaptcha } from "@/lib/recaptcha";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" } });
 
 const SYSTEM_PROMPT = `You produce social media content. Professional tone. No contractions. No em dashes. No filler phrases like "here is why", "let us dive in", "the truth is", "at the end of the day", "simply put". No correction patterns (never write "It is not X. It is Y." or "Not X, but Y."). No emoji. No exclamation marks.
 

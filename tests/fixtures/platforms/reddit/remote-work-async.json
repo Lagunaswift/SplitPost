@@ -1,0 +1,16 @@
+{
+  "input": {
+    "seedId": "remote-work-async",
+    "platformId": "reddit",
+    "masterContentLength": 1229
+  },
+  "output": {
+    "platform": "reddit",
+    "content": "[TITLE]\nProgressive overload has five variables most programmes ignore\n[BODY]\nI've been training for about 8 years now, and it took me way too long to figure out that progressive overload isn't just about adding weight to the bar.\n\nMost programmes I followed early on had one progression model: add 2.5kg when you hit all your reps. That works for the first year or two. After that, you're either grinding through ugly reps or getting hurt trying to force numbers up.\n\nThere are at least five other ways to create progressive overload: adding sets (volume), training more frequently, increasing time under tension (slower eccentrics), increasing range of motion, and manipulating rest periods.\n\nThe research actually backs this up. A study on trained lifters found that those who varied their overload strategy across multiple variables gained more lean mass over 12 weeks than those who only increased load.\n\nI'm not saying don't add weight. I'm saying it's one tool in a box of six, and most people only use that one until they plateau or get injured.\n\nTL;DR: Progressive overload isn't just \"add weight.\" Volume, frequency, tempo, ROM, and rest periods are all valid overload variables. Varying them produces better results for trained lifters.",
+    "characterCount": 1247,
+    "violations": []
+  },
+  "capturedAt": "2026-04-12T16:46:56.897Z",
+  "generationModel": "generation-primary",
+  "contractVersion": 1
+}

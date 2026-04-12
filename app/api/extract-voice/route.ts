@@ -5,7 +5,7 @@ import { VoiceSources } from "@/lib/types";
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, defaultHeaders: { "anthropic-no-log": "true" } });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" } });
 
 const EXTRACTION_PROMPT = `You are a voice profile extractor. Analyse the writing samples provided and extract a structured voice profile.
 

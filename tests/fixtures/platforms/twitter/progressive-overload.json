@@ -1,0 +1,16 @@
+{
+  "input": {
+    "seedId": "progressive-overload",
+    "platformId": "twitter",
+    "masterContentLength": 1049
+  },
+  "output": {
+    "platform": "twitter",
+    "content": "Progressive overload isn't \"add more weight every week.\" That's just a recipe for injury. There are five other variables most people ignore entirely.",
+    "characterCount": 149,
+    "violations": []
+  },
+  "capturedAt": "2026-04-12T16:46:56.886Z",
+  "generationModel": "generation-primary",
+  "contractVersion": 1
+}

@@ -1,0 +1,62 @@
+{
+  "input": {
+    "seedId": "sourdough-fermentation",
+    "platformId": "instagram",
+    "masterContentLength": 1123
+  },
+  "output": {
+    "platform": "instagram",
+    "content": "Most people hear \"progressive overload\" and think it means adding more weight every week. That works for beginners. For everyone else, it's a one-way ticket to plateaus and injuries.",
+    "characterCount": 182,
+    "violations": [],
+    "slides": [
+      {
+        "heading": "The Real Problem",
+        "body": "Most programmes stall because they only manipulate one variable: load."
+      },
+      {
+        "heading": "The Uncomfortable Truth",
+        "body": "Adding weight every week past your first year of training is a fast track to injury."
+      },
+      {
+        "heading": "Volume Matters",
+        "body": "Adding a set to each exercise creates progressive overload without touching the bar weight."
+      },
+      {
+        "heading": "Slow It Down",
+        "body": "A 4-second eccentric turns a light weight into a serious stimulus."
+      },
+      {
+        "heading": "Rest Less",
+        "body": "Cutting rest periods from 90 to 60 seconds increases metabolic demand significantly."
+      },
+      {
+        "heading": "The Missing Piece",
+        "body": "Range of motion is the most underused overload variable in most programmes."
+      },
+      {
+        "heading": "Frequency Shift",
+        "body": "Training a muscle three times per week at lower volume beats twice at higher volume."
+      },
+      {
+        "heading": "The Bottom Line",
+        "body": "Progressive overload is a principle with multiple levers, not a single instruction to add weight."
+      }
+    ],
+    "cover": {
+      "subtitle": "Training Myth Debunked",
+      "heading": "Your Overload Strategy Is Incomplete",
+      "description": "There are six ways to progress, and most people only use one"
+    },
+    "cta": {
+      "subtitle": "Free Protocol",
+      "heading": "Get the 12-week multi-variable overload protocol for over-40 lifters",
+      "button": "Download the protocol"
+    },
+    "caption": "Most people hear \"progressive overload\" and think it means adding more weight every week. That works for beginners. For everyone else, it's a one-way ticket to plateaus and injuries.",
+    "hashtags": "#progressiveoverload #strengthtraining #over40fitness"
+  },
+  "capturedAt": "2026-04-12T16:46:56.839Z",
+  "generationModel": "generation-primary",
+  "contractVersion": 1
+}

@@ -4,6 +4,7 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { grantBonusGenerations } from "@/lib/admin-actions";
 import Stripe from "stripe";
 import { User, PLAN_LIMITS } from "@/lib/types";
+import { getPostHogServer } from "@/lib/posthog-server";
 
 function planFromPriceId(priceId: string | null | undefined): User["plan"] | null {
   if (!priceId) return null;
@@ -89,6 +90,13 @@ export async function POST(request: NextRequest) {
         plan,
         stripeCustomerId: session.customer as string,
         stripeSubscriptionId: session.subscription as string,
+      });
+
+      // PostHog: upgrade.completed
+      getPostHogServer()?.capture({
+        distinctId: userId,
+        event: "upgrade.completed",
+        properties: { plan },
       });
 
       // Launch month double generations promo
