@@ -56,9 +56,9 @@ export function SiteFooter() {
             </div>
           </div>
           <div className="flex gap-6 flex-wrap">
-            <a href="/#how-it-works" className={navLink}>How it works</a>
-            <a href="/#features" className={navLink}>Features</a>
-            <a href="/#pricing" className={navLink}>Pricing</a>
+            <Link href="/#how-it-works" className={navLink}>How it works</Link>
+            <Link href="/#features" className={navLink}>Features</Link>
+            <Link href="/#pricing" className={navLink}>Pricing</Link>
             <Link href="/blog" className={navLink}>Blog</Link>
             <Link href="/about" className={navLink}>About</Link>
             <Link href="/roadmap" className={navLink}>Roadmap</Link>

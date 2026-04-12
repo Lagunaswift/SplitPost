@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
       jetbrainsPromise,
     ]);
 
-  const fonts: any[] = [];
+  const fonts: Array<{ name: string; data: ArrayBuffer; weight: number; style: string }> = [];
   if (dmSerifData) fonts.push({ name: "DM Serif Display", data: dmSerifData, weight: 400 as const, style: "normal" as const });
   if (outfitData) fonts.push({ name: "Outfit", data: outfitData, weight: 400 as const, style: "normal" as const });
   if (outfitLightData) fonts.push({ name: "Outfit", data: outfitLightData, weight: 300 as const, style: "normal" as const });
@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
               fontSize: "13px",
               color: SAGE,
               letterSpacing: "2px",
-              textTransform: "uppercase" as any,
+              textTransform: "uppercase" as const,
             }}
           >
             splitpost.io/blog
@@ -167,7 +167,7 @@ export async function GET(req: NextRequest) {
               fontWeight: 400,
             }}
           >
-            Your words, not the AI's.
+            Your words, not the AI&apos;s.
           </div>
         </div>
       </div>

@@ -44,6 +44,7 @@ Generation and validation outputs must be checked by `containsOutputLeakage()` b
 
 1. Run `npm run test:unit` and confirm it passes.
 2. Run `npm run build` and confirm it passes.
+3. Run `npm run lint` and confirm it passes.
 3. Verify that no item from `docs/agent-context/confidentiality.md` appears in your diff.
 
 ## Coding preferences

@@ -35,15 +35,15 @@ export function SiteNav() {
           </span>
         </Link>
         <div className="flex items-center gap-8">
-          <a href="/#how-it-works" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          <Link href="/#how-it-works" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             How it works
-          </a>
-          <a href="/#features" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          </Link>
+          <Link href="/#features" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Features
-          </a>
-          <a href="/#pricing" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          </Link>
+          <Link href="/#pricing" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Pricing
-          </a>
+          </Link>
           <Link href="/blog" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Blog
           </Link>

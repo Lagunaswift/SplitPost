@@ -40,6 +40,7 @@ export default function ArticlesPage(props: { params: Promise<{ id: string }> })
       setLoading(false);
     });
     fetchArticles();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, id]);
 
   const handleSave = async () => {

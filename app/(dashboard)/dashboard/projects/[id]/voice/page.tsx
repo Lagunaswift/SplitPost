@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { VoicePageSkeleton } from "@/components/ui/skeleton";
 import { getProject, updateProject } from "@/lib/db";
-import { Project, Voice, Pillar, SentencePattern, VoiceSources, CarouselBranding, PLAN_LIMITS } from "@/lib/types";
+import { Project, Voice, Pillar, SentencePattern, VoiceSources, CarouselBranding } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { getDefaultCarouselBranding } from "@/lib/carousel-branding";
 import { BrandingPanel } from "@/components/carousel/BrandingPanel";
@@ -82,6 +82,7 @@ export default function VoiceEditorPage() {
     setSaveError(null);
     const finalVoice = { ...voice };
     if (customAuthorityModel) finalVoice.authorityModel = customAuthorityModel;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const cleanedPillars = pillars.map(({ generatingStructure: _, ...p }) => p);
     try {
       await updateProject(project.id, {

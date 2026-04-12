@@ -51,7 +51,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   // Generation form state
   const [pillarId, setPillarId] = useState("");
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
-  const [variantChoices, setVariantChoices] = useState<Record<string, string>>({});
+  const [variantChoices] = useState<Record<string, string>>({});
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const platformSelectorRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -60,7 +60,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [results, setResults] = useState<PlatformResult[]>([]);
   const [leonardoPrompt, setLeonardoPrompt] = useState<string | undefined>();
   const [error, setError] = useState("");
-  const [usage, setUsage] = useState({ used: 0, limit: 0 });
+  const [usage] = useState({ used: 0, limit: 0 });
   const [simpleIntent, setSimpleIntent] = useState<SimpleIntent | null>(null);
   const [triggerSelection, setTriggerSelection] = useState<TriggerSelection | null>(null);
   const [lastGenerationId, setLastGenerationId] = useState<string | null>(null);
@@ -198,6 +198,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [generating, masterContent, selectedPlatforms, generationMode]);
 
   const getActiveVariantsForGroup = (groupKey: string): string[] => {

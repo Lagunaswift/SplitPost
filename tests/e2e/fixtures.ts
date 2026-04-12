@@ -19,7 +19,6 @@ type SplitPostFixtures = {
 };
 
 export const test = base.extend<SplitPostFixtures>({
-  // eslint-disable-next-line no-empty-pattern
   seededPage: async ({ page }, use) => {
     // Initialize E2E Firebase app (includes production safety guard)
     getE2eApp();

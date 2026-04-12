@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { getProject, getGenerations, deleteGeneration, toggleGenerationStar } from "@/lib/db";
+import { getProject, getGenerations, toggleGenerationStar } from "@/lib/db";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HistoryPageSkeleton } from "@/components/ui/skeleton";
 import { Project, Generation, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
@@ -11,8 +11,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { VoiceCheckPanel } from "@/components/results/VoiceCheckPanel";
-import { CarouselPreview } from "@/components/carousel/CarouselPreview";
-import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 
 export default function HistoryPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);

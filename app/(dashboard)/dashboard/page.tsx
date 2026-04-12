@@ -7,7 +7,6 @@ import { Project, PLAN_LIMITS, PLATFORMS, User } from "@/lib/types";
 import { ApiError, parseApiResponse } from "@/lib/api-error-client";
 import { isTrialActive, isTrialExpired, getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SectionHeader } from "@/components/ui/section-header";
 import { toast } from "sonner";
 
 function getEffectiveUsage(user: User): { used: number; limit: number; bonusGens: number } {
