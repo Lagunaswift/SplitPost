@@ -14,12 +14,12 @@ Heading: (the hook — a provocative or curiosity-driven claim drawn from the ma
 Description: (one sentence expanding the hook, max 15 words — give the reader a reason to swipe)
 
 [SLIDE 1]
-Heading: (2-5 word label for this slide's idea, e.g. "The Silent Decline")
-Body: (WHY IT MATTERS — set the stakes. Give the reader a reason to care before diving in. One sentence, max 25 words.)
+Heading: (2-5 word label, e.g. "The Uncomfortable Truth")
+Body: (RE-HOOK — a surprising, counterintuitive, or emotionally provocative standalone claim. This slide MUST work as an entry point — Instagram's algorithm re-serves carousels showing slide 2 to users who scrolled past the first time. One sentence, max 25 words. Do NOT make this a continuation of the cover.)
 
 [SLIDE 2]
-Heading: (2-5 word label, e.g. "The Uncomfortable Truth")
-Body: (RE-HOOK — a surprising, counterintuitive, or emotionally provocative standalone claim. This slide MUST work as an entry point — Instagram's algorithm re-serves carousels showing slide 2 to users who scrolled past the first time. One sentence, max 25 words. Do NOT make this a continuation of slide 1.)
+Heading: (2-5 word label for this slide's idea, e.g. "The Silent Decline")
+Body: (WHY IT MATTERS — set the stakes. Give the reader a reason to care before diving in. One sentence, max 25 words.)
 
 [SLIDE 3]
 Heading: (2-5 word label)

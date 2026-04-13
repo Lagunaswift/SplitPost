@@ -105,8 +105,8 @@ export function mapToVisualSlides(
 
   // Content slides
   const roleMap: Record<number, "stakes" | "rehook" | "insight" | "pivot" | "summary"> = {
-    0: "stakes",
-    1: "rehook",
+    0: "rehook",
+    1: "stakes",
     2: "insight",
     3: "insight",
     4: "insight",
