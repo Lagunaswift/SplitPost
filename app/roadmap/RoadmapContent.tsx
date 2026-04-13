@@ -48,7 +48,7 @@ const availableNow: Category[] = [
     items: [
       "Free: 3 generations a month, 1 project, 2 platforms per generation.",
       "Pro: 15 generations a month, 5 projects, unlimited platforms, carousel image export, voice extraction, article library, 90-day history, ad copy for Meta and Google Search, simple emotional intent.",
-      "Agency: 40 generations a month, 20 projects, team seats, voice audit, bulk import, priority queue, full ad platform set, full emotional trigger taxonomy, unlimited history.",
+      "Agency: 40 generations a month, 20 projects, team seats, priority queue, full ad platform set, full emotional trigger taxonomy, unlimited history.",
     ],
   },
   {
