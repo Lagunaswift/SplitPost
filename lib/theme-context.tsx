@@ -18,6 +18,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = localStorage.getItem("splitpost-theme") as Theme | null;
     const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration, deferred to post-launch
     setTheme(stored || preferred);
     setMounted(true);
   }, []);

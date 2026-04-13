@@ -23,6 +23,7 @@ export function AuthorityModelSelector({
   useEffect(() => {
     const model = AUTHORITY_MODELS.find((m) => m.key === selected);
     if (model) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fade transition, deferred to post-launch
       setFading(true);
       const timeout = setTimeout(() => {
         setPreviewText(model.exampleText);

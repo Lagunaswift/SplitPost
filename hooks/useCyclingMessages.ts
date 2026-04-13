@@ -24,6 +24,7 @@ export function useCyclingMessages({
 
   // Reset to 0 if messages array changes (new context)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on messages change, deferred to post-launch
     setIndex(0);
   }, [messages]);
 

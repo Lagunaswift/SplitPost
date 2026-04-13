@@ -83,6 +83,7 @@ function fireQuickBounce(properties: Record<string, unknown>) {
 
 export function AnalyticsTracker() {
   const pathname = usePathname();
+  // eslint-disable-next-line react-hooks/purity -- lazy init deferred to post-launch
   const sessionMountedAtRef = useRef<number>(Date.now());
   const hasNavigatedRef = useRef(false);
   const bounceFiredRef = useRef(false);

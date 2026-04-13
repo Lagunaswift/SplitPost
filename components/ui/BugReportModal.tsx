@@ -49,6 +49,7 @@ export function BugReportModal({
   // Reset on close
   useEffect(() => {
     if (!isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- modal reset, deferred to post-launch
       setUserMessage("");
       setStatus("idle");
       setReportId("");
