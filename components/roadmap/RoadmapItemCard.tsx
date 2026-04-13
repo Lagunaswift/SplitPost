@@ -24,6 +24,7 @@ export function RoadmapItemCard({ item, userTier, onVoteChange }: RoadmapItemCar
   const [modal, setModal] = useState<"upvote" | "unvote" | "upgrade" | null>(null);
   const [voting, setVoting] = useState(false);
   const isShipped = item.bucket === "shipped";
+  const isVotable = item.bucket === "planned" || item.bucket === "under_consideration";
   const isFree = userTier === "free";
   const badge = tierBadge[item.tier];
 
@@ -62,15 +63,9 @@ export function RoadmapItemCard({ item, userTier, onVoteChange }: RoadmapItemCar
   return (
     <>
       <div className="flex gap-3 rounded-xl px-3 py-3 hover:bg-[var(--white-deep)] transition-colors">
-        {/* Vote column */}
-        <div className="flex-shrink-0">
-          {isShipped ? (
-            <div className="flex flex-col items-center w-10 pt-0.5">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="var(--sage)" className="text-[var(--sage)]">
-                <path d="M10 3L14 9H6L10 3Z" stroke="var(--sage)" strokeWidth="1.5" strokeLinejoin="round" />
-              </svg>
-            </div>
-          ) : (
+        {/* Vote column — only for planned / under consideration */}
+        {isVotable && (
+          <div className="flex-shrink-0">
             <VoteButton
               hasVoted={item.hasUserVoted}
               interestLabel={item.interestLabel}
@@ -78,8 +73,8 @@ export function RoadmapItemCard({ item, userTier, onVoteChange }: RoadmapItemCar
               disabled={voting}
               onClick={handleVoteClick}
             />
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Content column */}
         <div className="min-w-0 flex-1">

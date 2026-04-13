@@ -145,13 +145,16 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       // Only admin writes (seeded via script, updated via admin tools)
       allow write: if false;
+    }
 
-      match /votes/{userId} {
-        // Users can read their own vote state
-        allow read: if isAuthenticated() && request.auth.uid == userId;
-        // Writes go through the API (tier check + transactional count)
-        allow write: if false;
-      }
+    // ── ROADMAP VOTES (flat collection, doc ID = userId_itemId) ──
+
+    match /roadmap_votes/{voteId} {
+      // Users can read their own votes
+      allow read: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+      // Writes go through the API (tier check + transactional count)
+      allow write: if false;
     }
 
     // ── DEFAULT DENY ──

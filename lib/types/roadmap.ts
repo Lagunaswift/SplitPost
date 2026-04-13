@@ -13,6 +13,7 @@ export type InterestLabel = "new" | "moderate" | "high" | "very_high";
 
 export interface RoadmapItem {
   id: string;
+  slug: string;
   title: string;
   description: string;
   bucket: RoadmapBucket;

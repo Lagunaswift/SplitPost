@@ -50,7 +50,7 @@ export function VoteButton({ hasVoted, interestLabel, userTier, disabled, onClic
           width="20"
           height="20"
           viewBox="0 0 20 20"
-          fill={hasVoted ? "var(--rose)" : "none"}
+          fill="none"
           className={`transition-colors ${
             hasVoted
               ? "text-[var(--rose)]"
@@ -58,15 +58,18 @@ export function VoteButton({ hasVoted, interestLabel, userTier, disabled, onClic
           }`}
         >
           <path
-            d="M10 3L14 9H6L10 3Z"
+            d="M10 4L5 10H8V16H12V10H15L10 4Z"
+            fill={hasVoted ? "currentColor" : "none"}
             stroke="currentColor"
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
         </svg>
       )}
-      <span className={`font-mono text-[9px] uppercase tracking-wider leading-none ${labelStyles[interestLabel]}`}>
-        {labelText[interestLabel]}
+      <span className={`font-mono text-[9px] uppercase tracking-wider leading-none ${
+        hasVoted ? "text-[var(--rose)]" : labelStyles[interestLabel]
+      }`}>
+        {hasVoted ? "Voted" : (interestLabel === "new" ? "Vote" : labelText[interestLabel])}
       </span>
     </button>
   );

@@ -38,15 +38,10 @@ async function clearCollection(collectionPath: string) {
 
   const batch = db.batch();
   for (const doc of snap.docs) {
-    // Delete votes subcollection first
-    const votes = await doc.ref.collection("votes").get();
-    for (const vote of votes.docs) {
-      batch.delete(vote.ref);
-    }
     batch.delete(doc.ref);
   }
   await batch.commit();
-  console.log(`Cleared ${snap.size} existing roadmap items`);
+  console.log(`Cleared ${snap.size} documents from ${collectionPath}`);
 }
 
 async function seed() {
@@ -58,6 +53,7 @@ async function seed() {
 
   const db = getAdminDb();
 
+  await clearCollection("roadmap_votes");
   await clearCollection("roadmap_items");
 
   const batch = db.batch();

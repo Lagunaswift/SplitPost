@@ -9,6 +9,11 @@ import { computePercentileThresholds, computeInterestLabel } from "@/lib/roadmap
 import { FieldValue } from "firebase-admin/firestore";
 import type { RoadmapItem } from "@/lib/types/roadmap";
 
+/** Compound doc ID for idempotent vote documents. */
+function voteDocId(userId: string, itemId: string): string {
+  return `${userId}_${itemId}`;
+}
+
 export async function POST(request: NextRequest) {
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
@@ -39,7 +44,7 @@ export async function POST(request: NextRequest) {
 
   const db = getAdminDb();
   const itemRef = db.collection("roadmap_items").doc(itemId);
-  const voteRef = itemRef.collection("votes").doc(userId);
+  const voteRef = db.collection("roadmap_votes").doc(voteDocId(userId, itemId));
 
   const result = await db.runTransaction(async (tx) => {
     const itemSnap = await tx.get(itemRef);
@@ -54,6 +59,7 @@ export async function POST(request: NextRequest) {
 
     tx.set(voteRef, {
       userId,
+      itemId,
       votedAt: FieldValue.serverTimestamp(),
       userTier,
     });
@@ -111,23 +117,22 @@ export async function DELETE(request: NextRequest) {
 
   const db = getAdminDb();
   const itemRef = db.collection("roadmap_items").doc(itemId);
-  const voteRef = itemRef.collection("votes").doc(userId);
+  const voteRef = db.collection("roadmap_votes").doc(voteDocId(userId, itemId));
 
   const result = await db.runTransaction(async (tx) => {
+    // All reads before any writes
     const voteSnap = await tx.get(voteRef);
+    const itemSnap = await tx.get(itemRef);
+    const data = itemSnap.data() as RoadmapItem | undefined;
+
     if (!voteSnap.exists) {
-      // Idempotent — no vote to remove
-      const itemSnap = await tx.get(itemRef);
-      const data = itemSnap.data() as RoadmapItem | undefined;
       return { alreadyRemoved: true, newCount: data?.upvoteCount ?? 0 };
     }
 
     tx.delete(voteRef);
     tx.update(itemRef, { upvoteCount: FieldValue.increment(-1) });
 
-    const itemSnap = await tx.get(itemRef);
-    const data = itemSnap.data() as RoadmapItem;
-    return { alreadyRemoved: false, newCount: Math.max(0, data.upvoteCount - 1) };
+    return { alreadyRemoved: false, newCount: Math.max(0, (data?.upvoteCount ?? 1) - 1) };
   });
 
   // Compute interest label from current distribution
