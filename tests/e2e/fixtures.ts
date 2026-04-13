@@ -29,6 +29,7 @@ export const test = base.extend<SplitPostFixtures>({
     // TODO: auth not yet wired — page is not authenticated.
     // When E2E auth is implemented, the page will start signed in
     // via Playwright storage state reuse.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     await use(page as unknown as SplitPostFixtures["seededPage"]);
 
     // Cleanup after the test

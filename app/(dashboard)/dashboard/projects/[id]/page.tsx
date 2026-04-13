@@ -60,7 +60,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [results, setResults] = useState<PlatformResult[]>([]);
   const [leonardoPrompt, setLeonardoPrompt] = useState<string | undefined>();
   const [error, setError] = useState("");
-  const [usage] = useState({ used: 0, limit: 0 });
+  const [usage, setUsage] = useState({ used: 0, limit: 0 });
   const [simpleIntent, setSimpleIntent] = useState<SimpleIntent | null>(null);
   const [triggerSelection, setTriggerSelection] = useState<TriggerSelection | null>(null);
   const [lastGenerationId, setLastGenerationId] = useState<string | null>(null);

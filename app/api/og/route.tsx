@@ -50,7 +50,8 @@ export async function GET(req: NextRequest) {
       jetbrainsPromise,
     ]);
 
-  const fonts: Array<{ name: string; data: ArrayBuffer; weight: number; style: string }> = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const fonts: any[] = [];
   if (dmSerifData) fonts.push({ name: "DM Serif Display", data: dmSerifData, weight: 400 as const, style: "normal" as const });
   if (outfitData) fonts.push({ name: "Outfit", data: outfitData, weight: 400 as const, style: "normal" as const });
   if (outfitLightData) fonts.push({ name: "Outfit", data: outfitLightData, weight: 300 as const, style: "normal" as const });
@@ -101,7 +102,8 @@ export async function GET(req: NextRequest) {
               fontSize: "13px",
               color: SAGE,
               letterSpacing: "2px",
-              textTransform: "uppercase" as const,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              textTransform: "uppercase" as any,
             }}
           >
             splitpost.io/blog

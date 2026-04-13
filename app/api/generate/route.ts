@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { assembleLeonardoPrompt } from "@/lib/prompt-assembly";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
 import { getProject, getUser } from "@/lib/db-admin";
-import { PlatformResult, PLATFORMS, PLATFORM_GROUPS, Generation } from "@/lib/types";
+import { PlatformResult, PLATFORM_GROUPS, Generation } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { detectInjection } from "@/lib/validate";
