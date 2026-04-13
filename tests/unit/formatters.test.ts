@@ -1,6 +1,7 @@
 // Tests for pure helper functions used in the generation/validation path:
 // validate.ts (injection detection, output leakage, URL validation),
-// parse.ts (parseViolations, parseRedditPost, parseThread, parseReelScript, parseStoryFrames),
+// parse.ts (parseRedditPost, parseThread, parseReelScript, parseStoryFrames),
+// section-tokenizer.ts (splitViolations),
 // pricing.ts (calculateCost).
 
 import { describe, it, expect } from "vitest";
@@ -11,12 +12,12 @@ import {
   stripCodeForInjectionScan,
 } from "@/lib/validate";
 import {
-  parseViolations,
   parseRedditPost,
   parseThread,
   parseReelScript,
   parseStoryFrames,
 } from "@/lib/parse";
+import { splitViolations } from "@/lib/section-tokenizer";
 import { calculateCost } from "@/lib/pricing";
 
 // ── Injection detection ────────────────────────────────────────────────
@@ -133,17 +134,17 @@ describe("isValidArticleUrl", () => {
   });
 });
 
-// ── parseViolations ────────────────────────────────────────────────────
+// ── splitViolations (replaced parseViolations) ───────────────────────
 
-describe("parseViolations", () => {
+describe("splitViolations", () => {
   it("returns content and empty violations when no [VIOLATIONS] block", () => {
-    const result = parseViolations("Just some content.");
+    const result = splitViolations("Just some content.");
     expect(result.content).toBe("Just some content.");
     expect(result.violations).toEqual([]);
   });
 
   it("returns empty violations for NONE", () => {
-    const result = parseViolations("Content here.\n\n[VIOLATIONS]\nNONE");
+    const result = splitViolations("Content here.\n\n[VIOLATIONS]\nNONE");
     expect(result.content).toBe("Content here.");
     expect(result.violations).toEqual([]);
   });
@@ -155,7 +156,7 @@ describe("parseViolations", () => {
 - ORIGINAL: "leveraged" → FIXED: "used" (RULE: banned phrase)
 - ORIGINAL: "em dash —" → FIXED: "em dash," (RULE: em dash)`;
 
-    const result = parseViolations(raw);
+    const result = splitViolations(raw);
     expect(result.content).toBe("Content here.");
     expect(result.violations).toHaveLength(2);
     expect(result.violations[0].original).toBe("leveraged");

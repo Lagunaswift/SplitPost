@@ -7,7 +7,7 @@ import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { AD_PLATFORMS, getAdPlatformInstructions } from "@/lib/ad-platforms";
 import { assembleAdSystemPrompt, assembleAdValidationPrompt } from "@/lib/ad-prompt-assembly";
 import { parseAdOutput } from "@/lib/ad-parse";
-import { parseViolations } from "@/lib/parse";
+import { splitViolations } from "@/lib/section-tokenizer";
 import { detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { GenerateAdRequestSchema, parseRequestBody } from "@/lib/schemas";
 import { apiError } from "@/lib/api-error";
@@ -205,7 +205,7 @@ export async function POST(request: NextRequest) {
         }));
       }
 
-      const { content: validatedContent, violations } = parseViolations(rawValidated);
+      const { content: validatedContent, violations } = splitViolations(rawValidated);
 
       const leakage = containsOutputLeakage(validatedContent);
       if (leakage.leaked) {
