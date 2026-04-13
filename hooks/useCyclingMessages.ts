@@ -11,6 +11,14 @@ export function useCyclingMessages({
   intervalMs = 1800,
 }: UseCyclingMessagesOptions): string {
   const [index, setIndex] = useState(0);
+  const [prevMessages, setPrevMessages] = useState(messages);
+
+  // Reset index when messages array reference changes. Setting state during
+  // render is the canonical pattern for "derive state from props".
+  if (prevMessages !== messages) {
+    setPrevMessages(messages);
+    setIndex(0);
+  }
 
   useEffect(() => {
     if (messages.length <= 1) return;
@@ -21,12 +29,6 @@ export function useCyclingMessages({
 
     return () => clearInterval(interval);
   }, [messages, intervalMs]);
-
-  // Reset to 0 if messages array changes (new context)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on messages change, deferred to post-launch
-    setIndex(0);
-  }, [messages]);
 
   return messages[index] ?? "";
 }

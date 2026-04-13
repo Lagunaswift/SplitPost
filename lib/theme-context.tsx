@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, ReactNode, useCallback } from "react";
 
 type Theme = "light" | "dark";
 
@@ -11,17 +11,43 @@ interface ThemeState {
 
 const ThemeContext = createContext<ThemeState | null>(null);
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
+const STORAGE_KEY = "splitpost-theme";
+const THEME_CHANGE_EVENT = "splitpost-theme-change";
 
-  useEffect(() => {
-    const stored = localStorage.getItem("splitpost-theme") as Theme | null;
-    const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration, deferred to post-launch
-    setTheme(stored || preferred);
-    setMounted(true);
-  }, []);
+function getSnapshot(): Theme {
+  const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
+  if (stored === "light" || stored === "dark") return stored;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function getServerSnapshot(): Theme {
+  return "light";
+}
+
+function subscribe(callback: () => void): () => void {
+  const mql = window.matchMedia("(prefers-color-scheme: dark)");
+  const onCustomChange = () => callback();
+  const onStorageChange = (e: StorageEvent) => {
+    if (e.key === STORAGE_KEY) callback();
+  };
+  mql.addEventListener("change", callback);
+  window.addEventListener("storage", onStorageChange);
+  window.addEventListener(THEME_CHANGE_EVENT, onCustomChange);
+  return () => {
+    mql.removeEventListener("change", callback);
+    window.removeEventListener("storage", onStorageChange);
+    window.removeEventListener(THEME_CHANGE_EVENT, onCustomChange);
+  };
+}
+
+// Hydration guard: returns false on server, true on client.
+const subscribeMounted = () => () => {};
+const getMounted = () => true;
+const getServerMounted = () => false;
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const mounted = useSyncExternalStore(subscribeMounted, getMounted, getServerMounted);
 
   useEffect(() => {
     if (!mounted) return;
@@ -31,12 +57,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove("dark");
     }
-    localStorage.setItem("splitpost-theme", theme);
   }, [theme, mounted]);
 
-  const toggle = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
+  const toggle = useCallback(() => {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    localStorage.setItem(STORAGE_KEY, next);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+  }, [theme]);
 
-  // Prevent flash — render children only after mount
   if (!mounted) {
     return <div className="min-h-screen" />;
   }

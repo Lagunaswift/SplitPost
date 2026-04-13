@@ -38,29 +38,26 @@ export function BugReportModal({
     }
   }, [isOpen, status]);
 
-  // Auto-close on success
-  useEffect(() => {
-    if (status === "success") {
-      autoCloseRef.current = setTimeout(onClose, 3000);
-      return () => clearTimeout(autoCloseRef.current);
-    }
-  }, [status, onClose]);
-
-  // Reset on close
-  useEffect(() => {
-    if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- modal reset, deferred to post-launch
-      setUserMessage("");
-      setStatus("idle");
-      setReportId("");
-      setSubmitError("");
-    }
-  }, [isOpen]);
+  const resetState = useCallback(() => {
+    setUserMessage("");
+    setStatus("idle");
+    setReportId("");
+    setSubmitError("");
+  }, []);
 
   const handleClose = useCallback(() => {
     if (status === "submitting") return;
+    resetState();
     onClose();
-  }, [status, onClose]);
+  }, [status, onClose, resetState]);
+
+  // Auto-close on success
+  useEffect(() => {
+    if (status === "success") {
+      autoCloseRef.current = setTimeout(handleClose, 3000);
+      return () => clearTimeout(autoCloseRef.current);
+    }
+  }, [status, handleClose]);
 
   // Escape key
   useEffect(() => {

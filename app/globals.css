@@ -538,6 +538,7 @@
 @keyframes beamDraw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
 @keyframes rayShoot { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
 @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes authority-fade-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
 
 .nav-beam { stroke-dasharray: 30; stroke-dashoffset: 30; animation: beamDraw 0.5s ease-out 0.2s forwards; }
 .nav-ray { stroke-dasharray: 40; stroke-dashoffset: 40; }

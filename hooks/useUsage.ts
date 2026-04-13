@@ -12,10 +12,18 @@ export function useUsage(userId: string | undefined) {
     setUsage({ used: u.used, limit: u.limit });
   }, [userId]);
 
+  // Initial fetch on mount or when userId changes. Inlined here (rather than
+  // calling refresh()) so the lint rule can see the async/cleanup boundary.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch, deferred to post-launch
-    refresh();
-  }, [refresh]);
+    if (!userId) return;
+    let cancelled = false;
+    checkUsageLimit(userId).then((u) => {
+      if (!cancelled) setUsage({ used: u.used, limit: u.limit });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   return { usage, refresh };
 }

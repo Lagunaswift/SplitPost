@@ -83,12 +83,16 @@ function fireQuickBounce(properties: Record<string, unknown>) {
 
 export function AnalyticsTracker() {
   const pathname = usePathname();
-  // eslint-disable-next-line react-hooks/purity -- lazy init deferred to post-launch
-  const sessionMountedAtRef = useRef<number>(Date.now());
+  const sessionMountedAtRef = useRef<number | null>(null);
   const hasNavigatedRef = useRef(false);
   const bounceFiredRef = useRef(false);
   const firedDepthsRef = useRef<Set<number>>(new Set());
   const isInitialPathnameEffectRef = useRef(true);
+
+  // Capture session start timestamp on mount.
+  useEffect(() => {
+    sessionMountedAtRef.current = Date.now();
+  }, []);
 
   // Reset per-page state on App Router SPA navigations.
   // The first effect run is the initial mount, not a navigation — skip it.
@@ -247,7 +251,9 @@ export function AnalyticsTracker() {
   useEffect(() => {
     const onPagehide = () => {
       if (bounceFiredRef.current) return;
-      const elapsed = Date.now() - sessionMountedAtRef.current;
+      const startedAt = sessionMountedAtRef.current;
+      if (startedAt === null) return;
+      const elapsed = Date.now() - startedAt;
       if (elapsed >= BOUNCE_THRESHOLD_MS) return;
       if (hasNavigatedRef.current) return;
       bounceFiredRef.current = true;
