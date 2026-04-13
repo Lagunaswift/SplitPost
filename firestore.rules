@@ -138,6 +138,22 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── ROADMAP ITEMS ──
+
+    match /roadmap_items/{itemId} {
+      // Any authenticated user can read items (tier gating in UI/API)
+      allow read: if isAuthenticated();
+      // Only admin writes (seeded via script, updated via admin tools)
+      allow write: if false;
+
+      match /votes/{userId} {
+        // Users can read their own vote state
+        allow read: if isAuthenticated() && request.auth.uid == userId;
+        // Writes go through the API (tier check + transactional count)
+        allow write: if false;
+      }
+    }
+
     // ── DEFAULT DENY ──
 
     match /{document=**} {

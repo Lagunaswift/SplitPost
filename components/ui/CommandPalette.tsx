@@ -11,7 +11,7 @@ import type { Project } from "@/lib/types";
 const STATIC_ROUTES = [
   { label: "Dashboard", path: "/dashboard" },
   { label: "Settings", path: "/dashboard/settings" },
-  { label: "Roadmap", path: "/roadmap" },
+  { label: "Roadmap", path: "/dashboard/roadmap" },
 ];
 
 export function CommandPalette() {
