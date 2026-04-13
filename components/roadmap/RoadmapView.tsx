@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
+import posthog from "posthog-js";
 import { RoadmapItemCard } from "./RoadmapItemCard";
 import { EmailWatermark } from "./EmailWatermark";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
@@ -82,6 +83,21 @@ export function RoadmapView({ initialData }: RoadmapViewProps) {
     },
     [getIdToken],
   );
+
+  useEffect(() => {
+    if (!user) return;
+    const bucketCounts: Record<string, number> = {};
+    let itemCount = 0;
+    for (const [bucket, items] of Object.entries(data.buckets)) {
+      bucketCounts[bucket] = (items as RoadmapItemWithVote[]).length;
+      itemCount += (items as RoadmapItemWithVote[]).length;
+    }
+    posthog.capture("roadmap.viewed", {
+      userTier: data.userTier,
+      itemCount,
+      bucketCounts,
+    });
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps -- fire once on mount
 
   if (!user) {
     return (

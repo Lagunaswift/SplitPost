@@ -1,16 +1,35 @@
 /**
- * Seed roadmap items into Firestore.
+ * DESTRUCTIVE: Reset roadmap items in Firestore.
  *
- * Run with: npx tsx scripts/seed-roadmap.ts
+ * Run with: npx tsx scripts/reset-roadmap.ts
  *
- * Idempotent: clears existing roadmap_items before writing.
- * Does NOT touch votes — run only on a fresh collection or when you're OK
- * resetting vote counts.
+ * This script DELETES all existing roadmap items and their votes,
+ * then reseeds from data/roadmap-items.ts. All user votes are lost.
+ *
+ * Only run this on a fresh collection or when you explicitly want
+ * to reset all vote data. For post-launch item updates, edit items
+ * directly in the Firebase console or write a migration script.
  */
 
+import { config } from "dotenv";
+config({ path: ".env.local" });
+import { createInterface } from "readline";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { roadmapItems } from "@/data/roadmap-items";
+
+async function confirm(): Promise<boolean> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => {
+    rl.question(
+      "\n⚠️  This will DELETE all roadmap items and votes.\n   Type RESET to continue: ",
+      (answer) => {
+        rl.close();
+        resolve(answer.trim() === "RESET");
+      },
+    );
+  });
+}
 
 async function clearCollection(collectionPath: string) {
   const db = getAdminDb();
@@ -31,6 +50,12 @@ async function clearCollection(collectionPath: string) {
 }
 
 async function seed() {
+  const confirmed = await confirm();
+  if (!confirmed) {
+    console.log("Aborted.");
+    process.exit(0);
+  }
+
   const db = getAdminDb();
 
   await clearCollection("roadmap_items");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import posthog from "posthog-js";
 import type { RoadmapItemWithVote } from "@/lib/types/roadmap";
 import { VoteButton } from "./VoteButton";
 import { VoteConfirmModal } from "./VoteConfirmModal";
@@ -29,6 +30,11 @@ export function RoadmapItemCard({ item, userTier, onVoteChange }: RoadmapItemCar
   function handleVoteClick() {
     if (isShipped) return;
     if (isFree) {
+      posthog.capture("roadmap.upgrade_cta_shown", {
+        itemId: item.id,
+        itemTitle: item.title,
+        userTier,
+      });
       setModal("upgrade");
       return;
     }
@@ -38,8 +44,15 @@ export function RoadmapItemCard({ item, userTier, onVoteChange }: RoadmapItemCar
   async function handleConfirm() {
     if (voting) return;
     setVoting(true);
+    const willVote = !item.hasUserVoted;
     try {
-      onVoteChange(item.id, !item.hasUserVoted);
+      onVoteChange(item.id, willVote);
+      posthog.capture(willVote ? "roadmap.voted" : "roadmap.unvoted", {
+        itemId: item.id,
+        itemTitle: item.title,
+        bucket: item.bucket,
+        userTier,
+      });
     } finally {
       setVoting(false);
       setModal(null);
@@ -105,7 +118,7 @@ export function RoadmapItemCard({ item, userTier, onVoteChange }: RoadmapItemCar
         onCancel={() => setModal(null)}
         loading={voting}
       />
-      <UpgradeCtaModal isOpen={modal === "upgrade"} onClose={() => setModal(null)} />
+      <UpgradeCtaModal isOpen={modal === "upgrade"} onClose={() => setModal(null)} itemId={item.id} userTier={userTier} />
     </>
   );
 }
