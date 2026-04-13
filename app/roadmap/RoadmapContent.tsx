@@ -48,7 +48,7 @@ const availableNow: Category[] = [
     items: [
       "Free: 3 generations a month, 1 project, 2 platforms per generation.",
       "Pro: 15 generations a month, 5 projects, unlimited platforms, carousel image export, voice extraction, article library, 90-day history, ad copy for Meta and Google Search, simple emotional intent.",
-      "Agency: 40 generations a month, 20 projects, team seats, voice audit, bulk import, priority queue, full ad platform set, full emotional trigger taxonomy, unlimited history.",
+      "Agency: 40 generations a month, 20 projects, team seats, priority queue, full ad platform set, full emotional trigger taxonomy, unlimited history.",
     ],
   },
   {
@@ -62,15 +62,15 @@ const availableNow: Category[] = [
 ];
 
 const inProgress: string[] = [
-  "Building a voice audit report that scores your existing content against your rules and flags drift over time.",
-  "Improving the validation pass to surface violation explanations inline in the output rather than only in a separate panel.",
-  "Building bulk import so Agency customers can queue a folder of source articles and generate across platforms in one run.",
+  "Voice audit scoring for Agency customers.",
+  "Bulk import for Agency customers.",
+  "Ongoing refinements to the validator pass and output presentation.",
 ];
 
 const next: string[] = [
-  "Coming soon: a browser extension for capturing source content from any page into your article library with one click.",
-  "Planned next: Buffer and Hypefury integrations so you can push generated content to your scheduler without the copy-paste step.",
-  "Planned next: multi-language voice profiles so a single project can enforce distinct rules for English, Spanish, and French output.",
+  "Integrations with publishing and scheduling tools.",
+  "Additional input capture methods beyond paste.",
+  "Broader language support for voice profiles.",
 ];
 
 export function RoadmapContent() {

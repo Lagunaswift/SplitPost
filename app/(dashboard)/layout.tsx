@@ -63,6 +63,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </span>
             )}
             <Link
+              href="/dashboard/roadmap"
+              className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+            >
+              Roadmap
+            </Link>
+            <Link
               href="/dashboard/settings"
               className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
             >

@@ -1,0 +1,143 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { RoadmapItemCard } from "./RoadmapItemCard";
+import { EmailWatermark } from "./EmailWatermark";
+import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import type { RoadmapResponse, RoadmapItemWithVote, RoadmapBucket, InterestLabel } from "@/lib/types/roadmap";
+
+const BUCKET_CONFIG: { key: RoadmapBucket; heading: string; description: string }[] = [
+  {
+    key: "shipped",
+    heading: "Recently shipped",
+    description: "Launched in the last two weeks.",
+  },
+  {
+    key: "shipping_next",
+    heading: "Shipping next",
+    description: "In final testing. These ship within days.",
+  },
+  {
+    key: "in_development",
+    heading: "In development",
+    description: "Actively being built right now.",
+  },
+  {
+    key: "planned",
+    heading: "Planned",
+    description: "Committed and designed. Build order is set.",
+  },
+  {
+    key: "under_consideration",
+    heading: "Under consideration",
+    description: "Exploring whether to build these. Your votes shape the decision.",
+  },
+];
+
+interface RoadmapViewProps {
+  initialData: RoadmapResponse;
+}
+
+export function RoadmapView({ initialData }: RoadmapViewProps) {
+  const { user, getIdToken } = useAuth();
+  const [data, setData] = useState(initialData);
+
+  const handleVoteChange = useCallback(
+    async (itemId: string, voted: boolean) => {
+      const token = await getIdToken();
+      if (!token) return;
+
+      const method = voted ? "POST" : "DELETE";
+      const res = await fetch("/api/roadmap/vote", {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ itemId }),
+      });
+
+      if (!res.ok) return;
+
+      const result = await res.json();
+
+      // Optimistically update the local state
+      setData((prev) => {
+        const updated = { ...prev, buckets: { ...prev.buckets } };
+        for (const bucket of Object.keys(updated.buckets) as RoadmapBucket[]) {
+          updated.buckets[bucket] = updated.buckets[bucket].map((item: RoadmapItemWithVote) =>
+            item.id === itemId
+              ? {
+                  ...item,
+                  hasUserVoted: result.hasUserVoted,
+                  upvoteCount: result.newCount,
+                  interestLabel: result.interestLabel as InterestLabel,
+                }
+              : item,
+          );
+        }
+        return updated;
+      });
+    },
+    [getIdToken],
+  );
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <LoadingLogo messages={["Loading..."]} size={40} />
+      </div>
+    );
+  }
+
+  const visibleBuckets = BUCKET_CONFIG.filter(
+    (b) => data.buckets[b.key].length > 0,
+  );
+
+  return (
+    <div className="max-w-[720px] mx-auto">
+      <header className="mb-10">
+        <h1 className="font-display text-3xl tracking-tight text-[var(--navy)] mb-2">
+          Roadmap
+        </h1>
+        <p className="text-body-sm text-[var(--navy-faint)] font-light">
+          What&apos;s shipped, what we&apos;re building, what&apos;s next. Vote to shape our priorities.
+        </p>
+      </header>
+
+      {visibleBuckets.length === 0 ? (
+        <p className="text-center text-[var(--navy-hint)] py-20">
+          No roadmap items yet. Check back soon.
+        </p>
+      ) : (
+        <div className="space-y-12">
+          {visibleBuckets.map((bucket) => (
+            <section key={bucket.key}>
+              <div className="mb-4">
+                <h2 className="font-display text-xl tracking-tight text-[var(--navy)]">
+                  {bucket.heading}
+                </h2>
+                <p className="text-[0.82rem] text-[var(--navy-hint)] font-light mt-0.5">
+                  {bucket.description}
+                </p>
+              </div>
+              <div className="space-y-0.5">
+                {data.buckets[bucket.key].map((item: RoadmapItemWithVote) => (
+                  <RoadmapItemCard
+                    key={item.id}
+                    item={item}
+                    userTier={data.userTier}
+                    onVoteChange={handleVoteChange}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <EmailWatermark email={user.email} />
+    </div>
+  );
+}

@@ -631,7 +631,6 @@ export default function HomePage() {
                     <li>Up to 5 platforms per generation</li>
                     <li>50,000 character input</li>
                     <li>Team seats (up to 3)</li>
-                    <li>Voice audit</li>
                     <li>Unlimited history</li>
                   </ul>
                   <Link href="/signup" className="mt-8 block border-[1.5px] border-[var(--border)] text-[var(--navy-soft)] rounded-3xl py-3 text-center text-sm font-medium hover:border-[var(--navy-soft)] transition-colors">

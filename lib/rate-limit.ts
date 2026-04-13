@@ -75,6 +75,13 @@ export const rateLimiters = {
     prefix: "ratelimit:data-export",
     analytics: false,
   }),
+
+  roadmapVote: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(20, "60 s"),
+    prefix: "ratelimit:roadmap-vote",
+    analytics: false,
+  }),
 };
 
 export function rateLimitExceededResponse(reset: number) {
