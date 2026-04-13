@@ -672,21 +672,29 @@ export default function VoiceEditorPage() {
           className="mb-4"
         />
       )}
-      <div className="sticky bottom-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6 -mx-6 flex items-center justify-end gap-3">
-        {saving && <span className="text-body-sm text-[var(--navy-hint)]">Saving...</span>}
-        {!saving && saveState === "saved" && savedAgoText && (
-          <span className="text-body-sm text-[var(--sage)]">{savedAgoText}</span>
-        )}
-        {!saving && saveState === "error" && (
-          <span className="text-body-sm text-[var(--rose-deep)]">Save failed</span>
-        )}
+      <div className="sticky bottom-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6 -mx-6 flex items-center justify-between">
         <button
-          onClick={handleSave}
-          disabled={saving}
-          className="px-8 py-2.5 rounded-3xl text-h6 bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
+          onClick={() => router.push(`/dashboard/projects/${id}`)}
+          className="px-6 py-2.5 rounded-3xl text-h6 text-[var(--navy)] border border-[var(--border)] hover:translate-y-[-1px] hover:bg-[var(--cream)] transition-transform"
         >
-          {saving ? "Saving..." : "Save changes"}
+          Back to project
         </button>
+        <div className="flex items-center gap-3">
+          {saving && <span className="text-body-sm text-[var(--navy-hint)]">Saving...</span>}
+          {!saving && saveState === "saved" && savedAgoText && (
+            <span className="text-body-sm text-[var(--sage)]">{savedAgoText}</span>
+          )}
+          {!saving && saveState === "error" && (
+            <span className="text-body-sm text-[var(--rose-deep)]">Save failed</span>
+          )}
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="px-8 py-2.5 rounded-3xl text-h6 bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
+          >
+            {saving ? "Saving..." : "Save changes"}
+          </button>
+        </div>
       </div>
     </div>
   );

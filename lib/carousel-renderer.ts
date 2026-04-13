@@ -9,35 +9,45 @@ import { join } from "path";
 
 // ── Font registry ────────────────────────────────────────────────────────
 
-interface FontFiles { regular: string; bold: string }
+interface FontFiles { regular: string; bold: string; black?: string }
 
 const FONT_REGISTRY: Record<string, FontFiles> = {
-  "Inter":               { regular: "Inter-Regular.ttf",           bold: "Inter-Bold.ttf" },
-  "Plus Jakarta Sans":   { regular: "PlusJakartaSans-Regular.woff", bold: "PlusJakartaSans-Bold.woff" },
-  "DM Sans":             { regular: "DMSans-Regular.woff",          bold: "DMSans-Bold.woff" },
-  "Outfit":              { regular: "Outfit-Regular.woff",          bold: "Outfit-Bold.woff" },
+  "Inter":               { regular: "Inter-Regular.ttf",           bold: "Inter-Bold.ttf",           black: "Inter-Black.ttf" },
+  "Plus Jakarta Sans":   { regular: "PlusJakartaSans-Regular.woff", bold: "PlusJakartaSans-Bold.woff", black: "PlusJakartaSans-ExtraBold.woff" },
+  "DM Sans":             { regular: "DMSans-Regular.woff",          bold: "DMSans-Bold.woff",          black: "DMSans-Black.woff" },
+  "Outfit":              { regular: "Outfit-Regular.woff",          bold: "Outfit-Bold.woff",          black: "Outfit-Black.woff" },
   "Space Grotesk":       { regular: "SpaceGrotesk-Regular.woff",    bold: "SpaceGrotesk-Bold.woff" },
-  "Playfair Display":    { regular: "PlayfairDisplay-Regular.woff", bold: "PlayfairDisplay-Bold.woff" },
+  "Playfair Display":    { regular: "PlayfairDisplay-Regular.woff", bold: "PlayfairDisplay-Bold.woff", black: "PlayfairDisplay-Black.woff" },
   "Lora":                { regular: "Lora-Regular.woff",            bold: "Lora-Bold.woff" },
-  "Montserrat":          { regular: "Montserrat-Regular.woff",      bold: "Montserrat-Bold.woff" },
-  "Poppins":             { regular: "Poppins-Regular.woff",         bold: "Poppins-Bold.woff" },
+  "Montserrat":          { regular: "Montserrat-Regular.woff",      bold: "Montserrat-Bold.woff",      black: "Montserrat-Black.woff" },
+  "Poppins":             { regular: "Poppins-Regular.woff",         bold: "Poppins-Bold.woff",         black: "Poppins-Black.woff" },
 };
 
-const fontCache = new Map<string, { regular: ArrayBuffer; bold: ArrayBuffer }>();
+interface LoadedFonts {
+  regular: ArrayBuffer;
+  bold: ArrayBuffer;
+  black: ArrayBuffer | null;
+}
 
-async function loadFonts(fontName: string) {
+const fontCache = new Map<string, LoadedFonts>();
+
+async function loadFonts(fontName: string): Promise<LoadedFonts> {
   const cached = fontCache.get(fontName);
   if (cached) return cached;
 
   const files = FONT_REGISTRY[fontName] || FONT_REGISTRY["Inter"];
   const fontsDir = join(process.cwd(), "public", "fonts");
-  const [regular, bold] = await Promise.all([
+  const [regular, bold, black] = await Promise.all([
     readFile(join(fontsDir, files.regular)),
     readFile(join(fontsDir, files.bold)),
+    files.black
+      ? readFile(join(fontsDir, files.black)).catch(() => null)
+      : Promise.resolve(null),
   ]);
-  const result = {
+  const result: LoadedFonts = {
     regular: regular.buffer as ArrayBuffer,
     bold: bold.buffer as ArrayBuffer,
+    black: black ? (black.buffer as ArrayBuffer) : null,
   };
   fontCache.set(fontName, result);
   return result;
@@ -122,7 +132,7 @@ export function mapToVisualSlides(
       body: slide.body,
       slideNumber: i + 1,
       slideRole: roleMap[i] || "insight",
-      variant: i % 2 === 0 ? "light" : "brand",
+      variant: "brand",
       accentWord: getAccentWord(slide.heading),
     });
   });
@@ -176,13 +186,18 @@ export async function renderSlideToSvg(
   const { width, height } = getSlideDimensions(branding);
   const element = getSlideComponent(slide, branding);
 
+  const fontConfig: { name: string; data: ArrayBuffer; weight: 400 | 700 | 900; style: "normal" }[] = [
+    { name: fontName, data: fonts.regular, weight: 400, style: "normal" },
+    { name: fontName, data: fonts.bold, weight: 700, style: "normal" },
+  ];
+  if (fonts.black) {
+    fontConfig.push({ name: fontName, data: fonts.black, weight: 900, style: "normal" });
+  }
+
   const svg = await satori(element, {
     width,
     height,
-    fonts: [
-      { name: fontName, data: fonts.regular, weight: 400, style: "normal" as const },
-      { name: fontName, data: fonts.bold, weight: 700, style: "normal" as const },
-    ],
+    fonts: fontConfig,
   });
 
   return svg;

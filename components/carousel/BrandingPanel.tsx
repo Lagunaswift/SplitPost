@@ -61,19 +61,25 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
   const update = (partial: Partial<CarouselBranding>) =>
     onChange({ ...branding, ...partial });
 
+  const accentHex = branding.accentColor || branding.primaryColor;
+
   return (
     <div className="space-y-5">
-      {/* Contrast ratios */}
+      {/* Contrast ratio — accent readability on primary bg */}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        <ContrastBadge fg="#FFFFFF" bg={branding.primaryColor} label="White on brand bg" tooltip="Checks if white text is readable on your primary colour. This affects cover, CTA, and dark content slides." />
-        <ContrastBadge fg={branding.darkText} bg={branding.secondaryColor} label="Text on alternate bg" tooltip="Checks if your dark text is readable on the alternate slide background. This affects the light content slides." />
+        <ContrastBadge
+          fg={accentHex}
+          bg={branding.primaryColor}
+          label="Accent on brand bg"
+          tooltip="Checks if your accent colour is readable on your primary slide background."
+        />
       </div>
 
-      {/* Colors */}
-      <div className="grid grid-cols-3 gap-4">
+      {/* Colors — 2-column grid: Primary + Accent (no Alternate) */}
+      <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="text-sm font-medium mb-1 block">Primary</label>
-          <p className="text-overline text-[var(--navy-hint)] mb-1.5">Cover, CTA & dark slides</p>
+          <p className="text-overline text-[var(--navy-hint)] mb-1.5">Slide background</p>
           <div className="flex items-center gap-2">
             <input
               type="color"
@@ -85,25 +91,6 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
               type="text"
               value={branding.primaryColor}
               onChange={(e) => update({ primaryColor: e.target.value })}
-              className="flex-1 px-2.5 py-1.5 rounded-xl border-[1.5px] border-[var(--border)] text-xs text-[var(--navy)] bg-[var(--card-bg)] font-mono focus:border-[var(--rose)] focus:outline-none"
-              maxLength={7}
-            />
-          </div>
-        </div>
-        <div>
-          <label className="text-sm font-medium mb-1 block">Alternate</label>
-          <p className="text-overline text-[var(--navy-hint)] mb-1.5">Alternating slide backgrounds</p>
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              value={branding.secondaryColor}
-              onChange={(e) => update({ secondaryColor: e.target.value })}
-              className="w-9 h-9 rounded-lg border border-[var(--border)] cursor-pointer"
-            />
-            <input
-              type="text"
-              value={branding.secondaryColor}
-              onChange={(e) => update({ secondaryColor: e.target.value })}
               className="flex-1 px-2.5 py-1.5 rounded-xl border-[1.5px] border-[var(--border)] text-xs text-[var(--navy)] bg-[var(--card-bg)] font-mono focus:border-[var(--rose)] focus:outline-none"
               maxLength={7}
             />
@@ -115,13 +102,13 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
           <div className="flex items-center gap-2">
             <input
               type="color"
-              value={branding.accentColor || branding.primaryColor}
+              value={accentHex}
               onChange={(e) => update({ accentColor: e.target.value })}
               className="w-9 h-9 rounded-lg border border-[var(--border)] cursor-pointer"
             />
             <input
               type="text"
-              value={branding.accentColor || branding.primaryColor}
+              value={accentHex}
               onChange={(e) => update({ accentColor: e.target.value })}
               className="flex-1 px-2.5 py-1.5 rounded-xl border-[1.5px] border-[var(--border)] text-xs text-[var(--navy)] bg-[var(--card-bg)] font-mono focus:border-[var(--rose)] focus:outline-none"
               maxLength={7}
@@ -192,20 +179,6 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
             <span className="text-xs text-error hidden">Image failed to load — check the URL is a direct image link</span>
           </div>
         )}
-      </div>
-
-      {/* Template selector */}
-      <div>
-        <label className="text-sm font-medium mb-1.5 block">Template</label>
-        <SingleSelectRow
-          options={["Modern", "Bold"]}
-          selected={branding.templateId === "bold" ? "Bold" : "Modern"}
-          onChange={(v) => update({ templateId: v.toLowerCase() as "modern" | "bold" })}
-        />
-        <p className="text-xs text-[var(--navy-hint)] mt-1.5 leading-relaxed">
-          Modern: clean hierarchy, alternating light and brand backgrounds, generous white space.
-          Bold: full-bleed brand colour, large flush-left typography, billboard style.
-        </p>
       </div>
 
       {/* Slide ratio */}

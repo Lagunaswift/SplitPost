@@ -1,14 +1,58 @@
 import type { VisualSlide, CarouselBranding } from "@/lib/types";
-import { hexToRgba, isLightHex, renderAccentedText } from "./slide-utils";
+import { hexToRgba, renderAccentedText } from "./slide-utils";
 
 // ── Bold Template ────────────────────────────────────────────────────────
 // Design principles:
-// - Full-bleed brand colour backgrounds (no light cream variant)
-// - Large flush-left typography at billboard scale
-// - Tighter 48px padding vs. Modern's 100px
-// - No avatar on cover or CTA — brand identity via typography
-//
-// Shares renderAccentedText / hexToRgba / isLightHex with SlideModern via slide-utils.
+// - Near-black (#0A0A0A) backgrounds on every slide — no light/brand alternation
+// - Billboard-scale heading on cover (180px+, weight 900)
+// - Top-anchored layout: heading starts 270px from top on all slide types
+// - No avatar — brand identity via oversized typography
+// - Accent word on its own line where possible (cover)
+
+// ── Heading utilities ───────────────────────────────────────────────────
+
+function getBoldCoverFontSize(heading: string): number {
+  const charCount = heading.length;
+  if (charCount <= 15) return 200;
+  if (charCount <= 25) return 190;
+  if (charCount <= 40) return 160;
+  if (charCount <= 55) return 130;
+  return 110;
+}
+
+function splitHeadingForBold(heading: string, accentWord: string): string[] {
+  const words = heading.trim().split(/\s+/);
+
+  const accentIdx = words.findIndex(
+    (w) => w.replace(/[.,!?]$/, "").toLowerCase() === accentWord.toLowerCase(),
+  );
+  const accentOnLastLine = accentIdx === words.length - 1;
+
+  if (words.length <= 2) {
+    return [heading];
+  }
+
+  if (words.length === 3) {
+    return accentOnLastLine
+      ? [words.slice(0, -1).join(" "), words[words.length - 1]]
+      : [heading];
+  }
+
+  if (words.length === 4) {
+    return accentOnLastLine
+      ? [words[0], words.slice(1, -1).join(" "), words[words.length - 1]]
+      : [words.slice(0, 2).join(" "), words.slice(2).join(" ")];
+  }
+
+  if (words.length === 5) {
+    return accentOnLastLine
+      ? [words[0], words[1], words.slice(2, -1).join(" "), words[words.length - 1]]
+      : [words.slice(0, 2).join(" "), words.slice(2, 4).join(" "), words.slice(4).join(" ")];
+  }
+
+  // 6+ words: render as single block, let Satori handle wrapping
+  return [heading];
+}
 
 // ── Cover Slide ──────────────────────────────────────────────────────────
 
@@ -19,77 +63,86 @@ export function CoverSlide({
   slide: VisualSlide;
   branding: CarouselBranding;
 }) {
+  const fontSize = getBoldCoverFontSize(slide.heading);
+  const lines = splitHeadingForBold(slide.heading, slide.accentWord || "");
+  const accentColor = branding.accentColor || branding.primaryColor;
+
+  const isAccentLine = (line: string) =>
+    slide.accentWord &&
+    line.replace(/[.,!?]$/, "").toLowerCase() === slide.accentWord.toLowerCase();
+
+  // 6+ word fallback: single flex-wrap container
+  const isFallback = lines.length === 1 && slide.heading.trim().split(/\s+/).length >= 6;
+
   return (
     <div
       style={{
+        width: 1080,
+        height: 1350,
+        background: "#0A0A0A",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "flex-start",
-        width: "100%",
-        height: "100%",
-        backgroundColor: branding.primaryColor,
-        padding: "48px 48px",
+        justifyContent: "space-between",
+        padding: "270px 80px 80px 80px",
         fontFamily: branding.headingFont || "Inter",
-        position: "relative",
       }}
     >
-      {/* Top block: subtitle label above heading */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          marginTop: 120,
-        }}
-      >
-        {slide.subtitle && (
+      {/* Heading block */}
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {isFallback ? (
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              fontSize: 24,
-              fontWeight: 700,
-              color: hexToRgba("#ffffff", 0.75),
-              textTransform: "uppercase",
-              letterSpacing: 6,
-              marginBottom: 32,
+              flexWrap: "wrap",
+              maxWidth: 920,
+              fontSize,
+              fontWeight: 900,
+              letterSpacing: "-0.04em",
+              lineHeight: 1.0,
+              color: "#FFFFFF",
             }}
           >
-            {slide.subtitle}
+            {renderAccentedText(
+              slide.heading,
+              slide.accentWord,
+              "#FFFFFF",
+              accentColor,
+              fontSize,
+              900,
+              1.0,
+              "left",
+            )}
           </div>
+        ) : (
+          lines.map((line, i) => (
+            <div
+              key={i}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                fontSize,
+                fontWeight: 900,
+                letterSpacing: "-0.04em",
+                lineHeight: 1.0,
+                color: isAccentLine(line) ? accentColor : "#FFFFFF",
+              }}
+            >
+              {line}
+            </div>
+          ))
         )}
-
-        <div style={{ display: "flex", flexDirection: "column", maxWidth: 960 }}>
-          {renderAccentedText(
-            slide.heading,
-            slide.accentWord,
-            "#FFFFFF",
-            (branding.accentColor && branding.accentColor !== branding.primaryColor)
-              ? branding.accentColor
-              : hexToRgba("#ffffff", 0.65),
-            96,
-            700,
-            1.05,
-            "left",
-          )}
-        </div>
       </div>
 
-      {/* Footer: author name + handle bottom-left */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 48,
-          left: 48,
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
-          {branding.authorName}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 20, color: hexToRgba("#ffffff", 0.6) }}>
-          {branding.authorHandle}
+      {/* Footer: accent bar + author */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+        <div style={{ width: 48, height: 4, background: accentColor }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>
+            {branding.authorName}
+          </span>
+          <span style={{ fontSize: 22, fontWeight: 400, color: "#888888" }}>
+            {branding.authorHandle}
+          </span>
         </div>
       </div>
     </div>
@@ -105,108 +158,85 @@ export function ContentSlide({
   slide: VisualSlide;
   branding: CarouselBranding;
 }) {
-  // Bold alternates primary/secondary — no cream light variant.
-  const isSecondary = slide.variant === "light";
-  const bgColor = isSecondary ? branding.secondaryColor : branding.primaryColor;
-  const needsDarkText = isSecondary ? isLightHex(branding.secondaryColor) : isLightHex(branding.primaryColor);
-  const textColor = needsDarkText ? branding.darkText : "#FFFFFF";
-  const bodyColor = needsDarkText ? hexToRgba(branding.darkText, 0.8) : hexToRgba("#ffffff", 0.85);
-  const badgeBg = needsDarkText ? branding.darkText : "#FFFFFF";
-  const badgeText = needsDarkText ? "#FFFFFF" : branding.primaryColor;
   const accent = branding.accentColor || branding.primaryColor;
-  const accentColor = needsDarkText
-    ? (accent !== branding.secondaryColor ? accent : branding.darkText)
-    : (accent !== branding.primaryColor ? accent : hexToRgba("#ffffff", 0.65));
 
   return (
     <div
       style={{
+        width: 1080,
+        height: 1350,
+        background: "#0A0A0A",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
-        width: "100%",
-        height: "100%",
-        backgroundColor: bgColor,
-        padding: "48px 48px",
+        justifyContent: "space-between",
+        padding: "270px 80px 80px 80px",
         fontFamily: branding.headingFont || "Inter",
-        position: "relative",
       }}
     >
-      {/* Slide number badge top-left */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "absolute",
-          top: 48,
-          left: 48,
-          width: 56,
-          height: 56,
-          borderRadius: "50%",
-          backgroundColor: badgeBg,
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 24, fontWeight: 700, color: badgeText }}>
-          {slide.slideNumber}
-        </div>
-      </div>
-
-      {/* Heading */}
-      {slide.heading && (
+      {/* Top block: slide number + heading + body */}
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {/* Slide number — monospace style top-left in accent */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            marginBottom: 28,
-            maxWidth: 960,
+            fontSize: 28,
+            fontWeight: 700,
+            color: accent,
+            letterSpacing: "0.05em",
+            marginBottom: 40,
           }}
         >
-          {renderAccentedText(
-            slide.heading,
-            slide.accentWord,
-            textColor,
-            accentColor,
-            72,
-            700,
-            1.1,
-            "left",
-          )}
+          {String(slide.slideNumber || 1).padStart(2, "0")}
         </div>
-      )}
 
-      {/* Body */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          fontSize: 32,
-          fontWeight: 400,
-          color: bodyColor,
-          lineHeight: 1.5,
-          maxWidth: 960,
-        }}
-      >
-        {slide.body}
+        {/* Heading */}
+        {slide.heading && (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              marginBottom: 28,
+              maxWidth: 920,
+            }}
+          >
+            {renderAccentedText(
+              slide.heading,
+              slide.accentWord,
+              "#FFFFFF",
+              accent,
+              130,
+              900,
+              1.05,
+              "left",
+            )}
+          </div>
+        )}
+
+        {/* Body */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            fontSize: 44,
+            fontWeight: 400,
+            color: "#E5E5E5",
+            lineHeight: 1.3,
+            maxWidth: 920,
+          }}
+        >
+          {slide.body}
+        </div>
       </div>
 
-      {/* Footer — name/handle bottom-left */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 48,
-          left: 48,
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 18, fontWeight: 700, color: needsDarkText ? branding.darkText : "#FFFFFF" }}>
+      {/* Footer — author name/handle */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <span style={{ fontSize: 20, fontWeight: 600, color: "#FFFFFF" }}>
           {branding.authorName}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 18, color: needsDarkText ? hexToRgba(branding.darkText, 0.5) : hexToRgba("#ffffff", 0.5) }}>
+        </span>
+        <span style={{ fontSize: 20, fontWeight: 400, color: "#888888" }}>
           {branding.authorHandle}
-        </div>
+        </span>
       </div>
     </div>
   );
@@ -221,91 +251,87 @@ export function CtaSlide({
   slide: VisualSlide;
   branding: CarouselBranding;
 }) {
+  const accent = branding.accentColor || branding.primaryColor;
+
   return (
     <div
       style={{
+        width: 1080,
+        height: 1350,
+        background: "#0A0A0A",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
-        width: "100%",
-        height: "100%",
-        backgroundColor: branding.primaryColor,
-        padding: "48px 48px",
+        justifyContent: "space-between",
+        padding: "270px 80px 80px 80px",
         fontFamily: branding.headingFont || "Inter",
-        position: "relative",
       }}
     >
-      {/* Subtitle label */}
-      {slide.subtitle && (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            fontSize: 24,
-            fontWeight: 700,
-            color: hexToRgba("#ffffff", 0.75),
-            textTransform: "uppercase",
-            letterSpacing: 6,
-            marginBottom: 28,
-          }}
-        >
-          {slide.subtitle}
-        </div>
-      )}
-
-      {/* Heading */}
-      <div style={{ display: "flex", flexDirection: "column", maxWidth: 960, marginBottom: 44 }}>
-        {renderAccentedText(
-          slide.heading,
-          slide.accentWord,
-          "#FFFFFF",
-          (branding.accentColor && branding.accentColor !== branding.primaryColor)
-            ? branding.accentColor
-            : hexToRgba("#ffffff", 0.65),
-          80,
-          700,
-          1.1,
-          "left",
-        )}
-      </div>
-
-      {/* Button pill — flush-left */}
-      {slide.buttonText && (
-        <div style={{ display: "flex" }}>
+      {/* Top block: eyebrow + heading + button */}
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {/* Subtitle label / eyebrow */}
+        {slide.subtitle && (
           <div
             style={{
               display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "#FFFFFF",
-              color: branding.primaryColor,
-              fontSize: 30,
+              flexDirection: "column",
+              fontSize: 24,
               fontWeight: 700,
-              padding: "24px 48px",
-              borderRadius: 50,
+              color: hexToRgba("#ffffff", 0.75),
+              textTransform: "uppercase",
+              letterSpacing: "6px",
+              marginBottom: 28,
             }}
           >
-            {slide.buttonText}
+            {slide.subtitle}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Footer — name/handle bottom-left */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 48,
-          left: 48,
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
-          {branding.authorName}
+        {/* Heading */}
+        <div style={{ display: "flex", flexDirection: "column", maxWidth: 920, marginBottom: 44 }}>
+          {renderAccentedText(
+            slide.heading,
+            slide.accentWord,
+            "#FFFFFF",
+            accent,
+            80,
+            900,
+            1.1,
+            "left",
+          )}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 20, color: hexToRgba("#ffffff", 0.6) }}>
-          {branding.authorHandle}
+
+        {/* Button pill — flush-left */}
+        {slide.buttonText && (
+          <div style={{ display: "flex" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: "#FFFFFF",
+                color: "#0A0A0A",
+                fontSize: 30,
+                fontWeight: 700,
+                padding: "24px 48px",
+                borderRadius: 50,
+              }}
+            >
+              {slide.buttonText}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Footer — accent bar + author */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+        <div style={{ width: 48, height: 4, background: accent }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>
+            {branding.authorName}
+          </span>
+          <span style={{ fontSize: 22, fontWeight: 400, color: "#888888" }}>
+            {branding.authorHandle}
+          </span>
         </div>
       </div>
     </div>
