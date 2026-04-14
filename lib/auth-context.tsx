@@ -22,8 +22,8 @@ interface AuthState {
   clearSessionExpired: () => void;
   getIdToken: () => Promise<string | null>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => Promise<void>;
-  signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => Promise<void>;
+  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<void>;
+  signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<{ created: boolean }>;
   signOut: () => Promise<void>;
 }
 
@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(getAuthInstance(), email, password);
   };
 
-  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => {
+  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => {
     const cred = await createUserWithEmailAndPassword(getAuthInstance(), email, password);
     const token = await cred.user.getIdToken();
     const res = await fetch("/api/auth/create-user", {
@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ name, agreedTermsAt, acquisitionSource, ...(promoCode ? { promoCode } : {}) }),
+      body: JSON.stringify({ name, agreedTermsAt, acquisitionSource, ...(promoCode ? { promoCode } : {}), ...(firstBlogPost ? { firstBlogPost } : {}) }),
     });
     if (!res.ok) {
       await cred.user.delete();
@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null) => {
+  const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null): Promise<{ created: boolean }> => {
     const provider = new GoogleAuthProvider();
     const cred = await signInWithPopup(getAuthInstance(), provider);
 
@@ -124,16 +124,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           agreedTermsAt,
           acquisitionSource: acquisitionSource || new URLSearchParams(window.location.search).get("utm_source") || "direct",
           ...(promoCode ? { promoCode } : {}),
+          ...(firstBlogPost ? { firstBlogPost } : {}),
         }),
       });
       if (!res.ok) {
         await fbSignOut(getAuthInstance());
         throw new Error("Account creation failed");
       }
+      return { created: true };
     } else if (agreedTermsAt) {
       await updateUser(cred.user.uid, { agreedTermsAt });
     }
     // onAuthStateChanged will fire and set user state
+    return { created: false };
   };
 
   const getIdToken = async (): Promise<string | null> => {

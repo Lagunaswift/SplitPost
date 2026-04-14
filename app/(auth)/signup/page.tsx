@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import posthog from "posthog-js";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export default function SignupPage() {
   const referralCode = searchParams.get("ref") || "";
   const [acquisitionSource, setAcquisitionSource] = useState("direct");
   const [promoCode, setPromoCode] = useState<string | null>(null);
+  const [firstBlogPost, setFirstBlogPost] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -50,6 +52,9 @@ export default function SignupPage() {
       setPromoCode(code);
       document.cookie = `promo_code=${code};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
     }
+
+    const blogTouch = getCookie("first_blog_post");
+    if (blogTouch) setFirstBlogPost(blogTouch);
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -76,7 +81,8 @@ export default function SignupPage() {
         setLoading(false);
         return;
       }
-      await signUp(email, password, name, new Date().toISOString(), acquisitionSource, promoCode);
+      await signUp(email, password, name, new Date().toISOString(), acquisitionSource, promoCode, firstBlogPost);
+      posthog.capture("signup", { method: "password", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
 
       // Process referral if present (fire-and-forget — don't block signup)
       if (referralCode) {
@@ -118,7 +124,10 @@ export default function SignupPage() {
         setError("reCAPTCHA verification failed. Please try again.");
         return;
       }
-      await signInWithGoogle(new Date().toISOString(), acquisitionSource, promoCode);
+      const { created } = await signInWithGoogle(new Date().toISOString(), acquisitionSource, promoCode, firstBlogPost);
+      if (created) {
+        posthog.capture("signup", { method: "google", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
+      }
 
       // Process referral if present
       if (referralCode) {

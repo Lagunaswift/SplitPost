@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { FirstBlogTouch } from "@/components/blog/FirstBlogTouch";
 import { escapeJsonLd } from "@/lib/json-ld";
 
 const mdxComponents = {};
@@ -61,6 +62,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
 
   return (
     <div className="min-h-screen bg-[var(--white)] text-[var(--navy)]">
+      <FirstBlogTouch slug={post.slug} />
       <SiteNav />
 
       <main className="pt-[120px] pb-28 max-w-3xl mx-auto px-12 max-md:px-6">

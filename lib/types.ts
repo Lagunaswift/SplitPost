@@ -12,6 +12,7 @@ export interface User {
   defaultWorkspaceId?: string; // auto-created on signup
   acquisitionSource?: string; // utm_source value at signup, defaults to "direct"
   promoCode?: string;         // e.g. "PRODUCTHUNT" — stored at signup, read by Stripe webhook
+  firstBlogPost?: string;     // slug of first /blog/[slug] visited before signup, for SEO attribution
 
   // ── Promotional fields ──
   trial?: {
