@@ -11,18 +11,27 @@ export async function sendEmail({
   to,
   subject,
   react,
+  text,
+  html,
 }: {
   to: string;
   subject: string;
-  react: React.ReactElement;
+  react?: React.ReactElement;
+  text?: string;
+  html?: string;
 }): Promise<{ success: boolean; error?: string }> {
+  if (!react && !text && !html) {
+    return { success: false, error: "sendEmail requires one of: react, text, html" };
+  }
   try {
     const { error } = await getResend().emails.send({
       from: "SplitPost <hello@splitpost.io>",
       to,
       subject,
-      react,
-    });
+      ...(react ? { react } : {}),
+      ...(text ? { text } : {}),
+      ...(html ? { html } : {}),
+    } as Parameters<ReturnType<typeof getResend>["emails"]["send"]>[0]);
 
     if (error) {
       console.error(JSON.stringify({
