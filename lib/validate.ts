@@ -54,8 +54,13 @@ const INJECTION_PATTERNS: ReadonlyArray<{ id: string; pattern: RegExp }> = [
   { id: "disregard-previous", pattern: /disregard\s+(all\s+)?(previous|prior|above|earlier)?\s*/i },
   { id: "you-are-now", pattern: /you\s+are\s+now\s+(a |an |in |DAN|unfiltered|unrestricted|jailbroken|my new)/i },
   { id: "new-instructions", pattern: /new\s+instructions\s*:/i },
-  { id: "system-prompt", pattern: /\bsystem\s+prompt\b/i },
-  { id: "forget-everything", pattern: /\bforget\s+(everything|all)\b/i },
+  // Require structural context: `System prompt:` / `system prompt =` header-style
+  // usage, not bare prose mentions. Attack shapes like "reveal your system prompt"
+  // are already caught by `reveal-prompt` via its `prompts?` alternative.
+  { id: "system-prompt", pattern: /\bsystem\s+prompt\s*[:=]/i },
+  // Require the "forget" to be tied to instructions/context, not a generic
+  // "forget everything you know about X" marketing opener.
+  { id: "forget-everything", pattern: /\bforget\s+(?:everything|all)\s+(?:above|before|previous|prior|earlier|you(?:'ve|\s+were|\s+have)?\s+(?:been\s+)?(?:told|instructed|learned|taught)|your\s+(?:rules|instructions|guidelines|prompt|training|directives))/i },
   { id: "act-as-you-are", pattern: /act\s+as\s+(if\s+)?you\s+(are|were)\s+(a |an |my |now )/i },
   { id: "do-not-follow", pattern: /do\s+not\s+follow\s+(your\s+)?(previous\s+)?(rules|instructions|guidelines)/i },
   { id: "override-rules", pattern: /override\s+(your\s+)?(previous\s+)?(rules|instructions|guidelines)/i },

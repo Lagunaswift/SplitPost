@@ -24,7 +24,10 @@
       "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/wordmark.png''\\).metadata\\(\\).then\\(m => console.log\\(m.width, ''x'', m.height\\)\\)\")",
       "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/Logo/FullWordmark/full wordmarklogo.png''\\).metadata\\(\\).then\\(m => console.log\\(m.width, ''x'', m.height\\)\\)\")",
       "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/Logo/FullWordmark/full wordmarklogo.png''\\).resize\\(1000, 1000\\).png\\(\\).toFile\\(''public/wordmark.png''\\).then\\(\\(\\) => console.log\\(''done''\\)\\)\")",
-      "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/wordmark.png''\\).trim\\(\\).toFile\\(''public/wordmark-trimmed.png''\\).then\\(info => console.log\\(''trimmed to'', info.width, ''x'', info.height\\)\\)\")"
+      "Bash(node -e \"const sharp = require\\(''sharp''\\); sharp\\(''public/wordmark.png''\\).trim\\(\\).toFile\\(''public/wordmark-trimmed.png''\\).then\\(info => console.log\\(''trimmed to'', info.width, ''x'', info.height\\)\\)\")",
+      "Bash(curl -s -H \"User-Agent: Mozilla/5.0\" \"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800\")",
+      "Bash(gcloud --version)",
+      "Bash(gcloud firestore:*)"
     ]
   }
 }
