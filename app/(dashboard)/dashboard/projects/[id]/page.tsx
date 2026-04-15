@@ -1025,7 +1025,7 @@ function CarouselMiniPreview({
   templateId,
 }: {
   type: "cover" | "content" | "cta";
-  branding: { primaryColor: string; secondaryColor: string; lightBg: string; darkText: string; authorName: string; authorHandle: string; slideRatio?: string };
+  branding: { primaryColor: string; secondaryColor: string; lightBg: string; darkText: string; authorName: string; authorHandle: string; slideRatio?: string; accentColor?: string };
   cover?: { subtitle: string; heading: string; description: string };
   slideHeading?: string;
   slideBody?: string;
@@ -1049,161 +1049,194 @@ function CarouselMiniPreview({
   const textColor = isSecondary ? branding.darkText : "#fff";
   const mutedColor = isSecondary ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
 
-  // Bold: flush-left, larger text, tighter padding
+  // Bold: near-black background, billboard typography, top-anchored — mirrors SlideBold.tsx
   if (isBold) {
+    const boldAccent = branding.accentColor || branding.primaryColor;
     return (
       <div
         className="hidden sm:flex flex-col flex-shrink-0 rounded-lg overflow-hidden"
-        style={{ width: 120, height, backgroundColor: bg, padding: 8, position: "relative", fontFamily: "Inter, sans-serif" }}
+        style={{
+          width: 120,
+          height,
+          backgroundColor: "#0A0A0A",
+          padding: "30px 9px 9px 9px",
+          justifyContent: "space-between",
+          position: "relative",
+          fontFamily: "Inter, sans-serif",
+        }}
       >
         {type === "cover" && cover && (
-          <div className="flex flex-col justify-start h-full" style={{ paddingTop: 20 }}>
-            {cover.subtitle && (
-              <div style={{ fontSize: 4, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 1.2, lineHeight: 1.2, marginBottom: 4 }}>
-                {cover.subtitle}
-              </div>
-            )}
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#fff", lineHeight: 1.05 }}>
+          <>
+            <div style={{ fontSize: 16, fontWeight: 900, color: "#fff", lineHeight: 1.0, letterSpacing: "-0.04em" }}>
               {cover.heading || "Heading"}
             </div>
-            <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
-              <div style={{ fontSize: 4, fontWeight: 700, color: "#fff" }}>{branding.authorName}</div>
-              <div style={{ fontSize: 4, color: "rgba(255,255,255,0.6)" }}>{branding.authorHandle}</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ width: 12, height: 1.5, backgroundColor: boldAccent }} />
+              <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+                <span style={{ fontSize: 3, fontWeight: 600, color: "#fff" }}>{branding.authorName}</span>
+                <span style={{ fontSize: 3, fontWeight: 400, color: "#888" }}>{branding.authorHandle}</span>
+              </div>
             </div>
-          </div>
+          </>
         )}
 
         {type === "content" && (slideBody !== undefined || slideHeading !== undefined) && (
-          <div className="flex flex-col justify-center h-full">
-            {slideIndex !== undefined && (
-              <div
-                style={{
-                  position: "absolute", top: 6, left: 8,
-                  width: 14, height: 14, borderRadius: "50%",
-                  backgroundColor: isLight ? branding.darkText : "#fff",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 6, fontWeight: 700, color: isLight ? "#fff" : branding.primaryColor,
-                }}
-              >
-                {slideIndex + 1}
+          <>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div style={{ fontSize: 3, fontWeight: 700, color: boldAccent, letterSpacing: 0.3, marginBottom: 4 }}>
+                {String((slideIndex ?? 0) + 1).padStart(2, "0")}
               </div>
-            )}
-            {slideHeading && (
-              <div style={{ fontSize: 9, fontWeight: 700, color: textColor, lineHeight: 1.1, marginBottom: 3 }}>
-                {slideHeading}
+              {slideHeading && (
+                <div style={{ fontSize: 11, fontWeight: 900, color: "#fff", lineHeight: 1.05, letterSpacing: "-0.03em", marginBottom: 3 }}>
+                  {slideHeading}
+                </div>
+              )}
+              <div style={{ fontSize: 4, fontWeight: 400, color: "#E5E5E5", lineHeight: 1.3 }}>
+                {slideBody || "Slide text"}
               </div>
-            )}
-            <div style={{ fontSize: 6, fontWeight: slideHeading ? 400 : 700, color: slideHeading ? mutedColor : textColor, lineHeight: 1.4 }}>
-              {slideBody || "Slide text"}
             </div>
-            <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
-              <div style={{ fontSize: 4, fontWeight: 700, color: mutedColor }}>{branding.authorName}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <span style={{ fontSize: 3, fontWeight: 600, color: "#fff" }}>{branding.authorName}</span>
+              <span style={{ fontSize: 3, fontWeight: 400, color: "#888" }}>{branding.authorHandle}</span>
             </div>
-          </div>
+          </>
         )}
 
         {type === "cta" && cta && (
-          <div className="flex flex-col justify-center h-full">
-            {cta.subtitle && (
-              <div style={{ fontSize: 4, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 1.2, lineHeight: 1.2, marginBottom: 3 }}>
-                {cta.subtitle}
+          <>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {cta.subtitle && (
+                <div style={{ fontSize: 3, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 0.7, lineHeight: 1.2, marginBottom: 3 }}>
+                  {cta.subtitle}
+                </div>
+              )}
+              <div style={{ fontSize: 9, fontWeight: 900, color: "#fff", lineHeight: 1.1, letterSpacing: "-0.03em", marginBottom: 5 }}>
+                {cta.heading || "Heading"}
               </div>
-            )}
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#fff", lineHeight: 1.1, marginBottom: 6 }}>
-              {cta.heading || "Heading"}
+              {cta.buttonText && (
+                <div style={{ display: "flex" }}>
+                  <div style={{
+                    alignSelf: "flex-start",
+                    fontSize: 4, fontWeight: 700, color: "#0A0A0A",
+                    backgroundColor: "#fff",
+                    padding: "3px 8px", borderRadius: 10,
+                  }}>
+                    {cta.buttonText}
+                  </div>
+                </div>
+              )}
             </div>
-            {cta.buttonText && (
-              <div style={{
-                alignSelf: "flex-start",
-                fontSize: 5, fontWeight: 700, color: branding.primaryColor,
-                backgroundColor: "#fff",
-                padding: "3px 8px", borderRadius: 10,
-              }}>
-                {cta.buttonText}
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ width: 12, height: 1.5, backgroundColor: boldAccent }} />
+              <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+                <span style={{ fontSize: 3, fontWeight: 600, color: "#fff" }}>{branding.authorName}</span>
+                <span style={{ fontSize: 3, fontWeight: 400, color: "#888" }}>{branding.authorHandle}</span>
               </div>
-            )}
-          </div>
+            </div>
+          </>
         )}
       </div>
     );
   }
 
-  // Modern: centered composition with avatar placeholders
+  // Modern: left-aligned editorial layout — mirrors SlideModern.tsx
+  // Cover + CTA are top-anchored statements; content slides vertically centre heading + body.
+  const modernAccent =
+    branding.accentColor && branding.accentColor !== branding.primaryColor
+      ? branding.accentColor
+      : "rgba(255,255,255,0.7)";
+
   return (
     <div
       className="hidden sm:flex flex-col flex-shrink-0 rounded-lg overflow-hidden"
-      style={{ width: 120, height, backgroundColor: bg, padding: 12, position: "relative", fontFamily: "Inter, sans-serif" }}
+      style={{
+        width: 120,
+        height,
+        backgroundColor: branding.primaryColor,
+        position: "relative",
+        fontFamily: "Inter, sans-serif",
+      }}
     >
       {type === "cover" && cover && (
-        <div className="flex flex-col items-center justify-center h-full gap-1 text-center">
-          <div style={{ width: 16, height: 16, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.25)", border: "1px solid rgba(255,255,255,0.3)", flexShrink: 0 }} />
-          {cover.subtitle && (
-            <div style={{ fontSize: 5, fontWeight: 700, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: 1, lineHeight: 1.2 }}>
-              {cover.subtitle}
+        <div
+          className="flex flex-col h-full"
+          style={{ padding: "30px 9px 9px 9px", justifyContent: "space-between" }}
+        >
+          <div className="flex flex-col">
+            {cover.subtitle && (
+              <div style={{ fontSize: 3, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 0.5, lineHeight: 1.2, marginBottom: 3 }}>
+                {cover.subtitle}
+              </div>
+            )}
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#fff", lineHeight: 1.1, marginBottom: 3 }}>
+              {cover.heading || "Heading"}
             </div>
-          )}
-          <div style={{ fontSize: 8, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>
-            {cover.heading || "Heading"}
+            {cover.description && (
+              <div style={{ fontSize: 4, fontWeight: 400, color: "rgba(255,255,255,0.75)", lineHeight: 1.45 }}>
+                {cover.description}
+              </div>
+            )}
           </div>
-          {cover.description && (
-            <div style={{ fontSize: 5, color: "rgba(255,255,255,0.65)", lineHeight: 1.3 }}>
-              {cover.description}
-            </div>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <span style={{ fontSize: 3, fontWeight: 700, color: "#fff" }}>{branding.authorName}</span>
+            <span style={{ fontSize: 3, fontWeight: 400, color: "rgba(255,255,255,0.6)" }}>{branding.authorHandle}</span>
+          </div>
         </div>
       )}
 
       {type === "content" && (slideBody !== undefined || slideHeading !== undefined) && (
-        <div className="flex flex-col justify-center h-full">
-          {slideIndex !== undefined && (
-            <div
-              style={{
-                position: "absolute", top: 8, left: 8,
-                width: 14, height: 14, borderRadius: "50%",
-                backgroundColor: isLight ? branding.primaryColor : branding.darkText,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 6, fontWeight: 700, color: "#fff",
-              }}
-            >
-              {slideIndex + 1}
-            </div>
-          )}
-          {slideHeading && (
-            <div style={{ fontSize: 7, fontWeight: 700, color: textColor, lineHeight: 1.3, marginBottom: 2 }}>
-              {slideHeading}
-            </div>
-          )}
-          <div style={{ fontSize: 6, fontWeight: slideHeading ? 400 : 700, color: slideHeading ? mutedColor : textColor, lineHeight: 1.3 }}>
-            {slideBody || "Slide text"}
+        <div className="flex flex-col h-full" style={{ padding: 9 }}>
+          <div style={{ fontSize: 3, fontWeight: 700, color: modernAccent, letterSpacing: 0.3 }}>
+            {String((slideIndex ?? 0) + 1).padStart(2, "0")}
           </div>
-          <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: isLight ? `${branding.darkText}15` : "rgba(255,255,255,0.2)" }} />
-            <div style={{ fontSize: 4, fontWeight: 700, color: mutedColor }}>{branding.authorName}</div>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            {slideHeading && (
+              <div style={{ fontSize: 6, fontWeight: 700, color: "#fff", lineHeight: 1.15, marginBottom: 3 }}>
+                {slideHeading}
+              </div>
+            )}
+            <div style={{ fontSize: 4, fontWeight: slideHeading ? 400 : 700, color: "rgba(255,255,255,0.85)", lineHeight: 1.5 }}>
+              {slideBody || "Slide text"}
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <span style={{ fontSize: 3, fontWeight: 700, color: "#fff" }}>{branding.authorName}</span>
+            <span style={{ fontSize: 3, fontWeight: 400, color: "rgba(255,255,255,0.5)" }}>{branding.authorHandle}</span>
           </div>
         </div>
       )}
 
       {type === "cta" && cta && (
-        <div className="flex flex-col items-center justify-center h-full gap-1 text-center">
-          <div style={{ width: 16, height: 16, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.25)", border: "1px solid rgba(255,255,255,0.3)", flexShrink: 0 }} />
-          {cta.subtitle && (
-            <div style={{ fontSize: 5, fontWeight: 700, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: 1, lineHeight: 1.2 }}>
-              {cta.subtitle}
+        <div
+          className="flex flex-col h-full"
+          style={{ padding: "30px 9px 9px 9px", justifyContent: "space-between" }}
+        >
+          <div className="flex flex-col">
+            {cta.subtitle && (
+              <div style={{ fontSize: 3, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 0.5, lineHeight: 1.2, marginBottom: 3 }}>
+                {cta.subtitle}
+              </div>
+            )}
+            <div style={{ fontSize: 7, fontWeight: 700, color: "#fff", lineHeight: 1.2, marginBottom: 5 }}>
+              {cta.heading || "Heading"}
             </div>
-          )}
-          <div style={{ fontSize: 7, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>
-            {cta.heading || "Heading"}
+            {cta.buttonText && (
+              <div style={{ display: "flex" }}>
+                <div style={{
+                  alignSelf: "flex-start",
+                  fontSize: 4, fontWeight: 700, color: branding.primaryColor,
+                  backgroundColor: "#fff",
+                  padding: "2px 6px", borderRadius: 8,
+                }}>
+                  {cta.buttonText}
+                </div>
+              </div>
+            )}
           </div>
-          {cta.buttonText && (
-            <div style={{
-              fontSize: 5, fontWeight: 700, color: "#fff",
-              backgroundColor: branding.secondaryColor,
-              padding: "2px 8px", borderRadius: 10, marginTop: 2,
-              border: "1px solid rgba(255,255,255,0.3)",
-            }}>
-              {cta.buttonText}
-            </div>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <span style={{ fontSize: 3, fontWeight: 700, color: "#fff" }}>{branding.authorName}</span>
+            <span style={{ fontSize: 3, fontWeight: 400, color: "rgba(255,255,255,0.6)" }}>{branding.authorHandle}</span>
+          </div>
         </div>
       )}
     </div>

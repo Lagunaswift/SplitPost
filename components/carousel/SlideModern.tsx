@@ -5,7 +5,8 @@ import { hexToRgba, renderAccentedText } from "./slide-utils";
 // Design principles:
 // - Brand-colour backgrounds (primaryColor) on all slides — no alternation
 // - Left-aligned editorial layout with 80px margin
-// - Top-anchored content (270px top padding) across all slide types
+// - Cover + CTA are top-anchored statements (270px top padding)
+// - Content slides vertically centre heading + body between eyebrow and footer
 // - No avatar or logo — footer (authorName + @handle) is the only branding mark
 // - Cover renders heading + subtitle + description; content renders heading + body
 
@@ -122,29 +123,33 @@ export function ContentSlide({
         backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "270px 80px 80px 80px",
+        padding: "80px",
         fontFamily: branding.headingFont || "Inter",
       }}
     >
-      {/* Top block: slide number + heading + body */}
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        {/* Slide number — mono numeral */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            fontSize: 26,
-            fontWeight: 700,
-            color: accentColor,
-            letterSpacing: "0.05em",
-            marginBottom: 36,
-          }}
-        >
-          {String(slide.slideNumber || 1).padStart(2, "0")}
-        </div>
+      {/* Eyebrow — top-anchored */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          fontSize: 26,
+          fontWeight: 700,
+          color: accentColor,
+          letterSpacing: "0.05em",
+        }}
+      >
+        {String(slide.slideNumber || 1).padStart(2, "0")}
+      </div>
 
-        {/* Heading */}
+      {/* Heading + body — vertically centred in remaining space */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
         {slide.heading && (
           <div
             style={{
