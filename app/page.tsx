@@ -84,7 +84,7 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
-                Paste one blog post. Get a week of posts across the platforms you publish on. Every line checked against your voice rules before you see it.
+                Paste your content. Get a week of posts across the platforms you publish on. Every line checked against your voice rules before you see it.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
