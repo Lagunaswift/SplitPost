@@ -12,7 +12,6 @@ const availableNow: Category[] = [
   {
     heading: "Core generation",
     items: [
-      "Two-pass generation: Opus writes, Sonnet validates every line against your voice rules and rewrites violations before you see them.",
       "Voice extraction from a URL: paste your website or a blog post and SplitPost pulls out how you write into a structured voice profile.",
       "Pillar-based generation with custom content structures per pillar (Myth-Bust, Case Study, Behind the Scenes, and your own).",
       "Master content library: save source articles and reuse them across generations without re-pasting.",
