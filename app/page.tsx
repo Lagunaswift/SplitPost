@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { LandingDemo } from "@/components/LandingDemo";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { escapeJsonLd } from "@/lib/json-ld";
 
 type Currency = "GBP" | "USD" | "EUR";
 
@@ -23,7 +24,7 @@ const FAQ_DATA = [
   { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
   { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
   { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That\u2019s it." },
-  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and Twitter \u2014 that\u2019s one generation, not three. Each plan has a per-generation platform limit (Free: 2, Pro: 4, Agency: 5)." },
+  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and Twitter. That\u2019s one generation, not three. Each plan has a per-generation platform limit (Free: 2, Pro: 4, Agency: 5)." },
   { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost\u2122 frames the output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it\u2019s copy and paste." },
   { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 15 generations with up to 4 platforms per generation. Upgrade or cancel any time." },
@@ -34,6 +35,97 @@ const FAQ_DATA = [
   { q: "Can I import content from a URL?", a: "Not yet. Paste your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
   { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
 ];
+
+const softwareAppSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "SplitPost",
+  description:
+    "Voice-enforced content repurposing. Turn blog posts into platform-native social media content that sounds like you.",
+  url: "https://splitpost.io",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  offers: {
+    "@type": "AggregateOffer",
+    priceCurrency: "GBP",
+    lowPrice: "0",
+    highPrice: "59",
+    offerCount: "3",
+    offers: [
+      {
+        "@type": "Offer",
+        name: "Free",
+        price: "0",
+        priceCurrency: "GBP",
+        description:
+          "3 generations per month, 1 project, 2 platforms, 3 content pillars, 10,000 character input",
+      },
+      {
+        "@type": "Offer",
+        name: "Pro",
+        price: "15",
+        priceCurrency: "GBP",
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: "15",
+          priceCurrency: "GBP",
+          referenceQuantity: {
+            "@type": "QuantitativeValue",
+            value: "1",
+            unitCode: "MON",
+          },
+        },
+        description:
+          "15 generations per month, 5 projects, all platforms, 7 content pillars, up to 4 platforms per generation, carousel image generation, 90-day history",
+      },
+      {
+        "@type": "Offer",
+        name: "Agency",
+        price: "59",
+        priceCurrency: "GBP",
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: "59",
+          priceCurrency: "GBP",
+          referenceQuantity: {
+            "@type": "QuantitativeValue",
+            value: "1",
+            unitCode: "MON",
+          },
+        },
+        description:
+          "40 generations per month, 20 projects, unlimited pillars, up to 5 platforms per generation, team seats, voice audit, ad copy generation",
+      },
+    ],
+  },
+  featureList: [
+    "Two-pass voice validation",
+    "Platform-native content generation",
+    "Voice rule enforcement with banned phrases and sentence pattern rewriting",
+    "Output for Instagram carousel, Instagram post, Instagram reel, Instagram story, LinkedIn, Twitter/X, Threads, Reddit, Facebook, TikTok",
+    "Content pillars per project",
+    "Carousel image generation",
+    "Ad copy generation for Meta, Google Search, Google Display, YouTube, TikTok",
+  ],
+  creator: {
+    "@type": "Organization",
+    name: "SplitPost",
+    url: "https://splitpost.io",
+  },
+};
+
+const faqPageSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ_DATA.map((item) => ({
+    "@type": "Question",
+    name: item.q.replace(/&#8482;/g, "\u2122"),
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a.replace(/&#8482;/g, "\u2122"),
+    },
+  })),
+};
 
 export default function HomePage() {
   const { user, loading } = useAuth();
@@ -62,6 +154,14 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[var(--white)] text-[var(--navy)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: escapeJsonLd(softwareAppSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: escapeJsonLd(faqPageSchema) }}
+      />
 
       {/* ── 1. NAV ── */}
       <SiteNav />
