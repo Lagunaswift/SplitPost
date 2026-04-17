@@ -4,6 +4,8 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { Analytics } from "@vercel/analytics/next"
 import { AnalyticsTracker } from "@/components/analytics-tracker";
+import { buildSoftwareApplicationSchema } from "@/lib/blog-schema";
+import { escapeJsonLd } from "@/lib/json-ld";
 
 const dmSerif = DM_Serif_Display({
   variable: "--font-display",
@@ -73,6 +75,10 @@ export default function RootLayout({
     >
       <head>
         <script src="https://www.google.com/recaptcha/api.js?render=6LcycZ8sAAAAAPyxs_ZmkboamgqO7yfj1g3UDeyG" async defer />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: escapeJsonLd(buildSoftwareApplicationSchema()) }}
+        />
       </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
