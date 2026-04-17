@@ -53,7 +53,7 @@ export default function HomePage() {
     if (promo) {
       document.cookie = `promo_code=${promo.toUpperCase()};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
     }
-    if (ref && ref.toLowerCase() === "betalist") {
+    if ((ref && ref.toLowerCase() === "betalist") || (source && source.toLowerCase() === "betalist")) {
       document.cookie = `acq_source=betalist;path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
       document.cookie = `ref_betalist=1;path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
       setIsBetalist(true);
