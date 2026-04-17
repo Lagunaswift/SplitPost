@@ -8,11 +8,11 @@ tags: ["brand voice", "AI content", "voice enforcement", "tone matching"]
 ogImage: "/blog/og/voice-enforcement-vs-tone-matching.png"
 faqSchema:
   - question: "What is the difference between tone matching and voice enforcement in AI content tools?"
-    answer: "Tone matching analyses surface patterns in your writing samples and nudges the AI toward similar output. Voice enforcement defines explicit constraints, including banned phrases, banned sentence patterns with BAD and GOOD examples, and vocabulary rules, then validates every line of output against them after generation. Matching approximates your voice. Enforcement checks it."
+    answer: "Tone matching analyses surface patterns in your writing samples and nudges the AI toward similar output. Voice enforcement defines explicit constraints, including banned phrases, banned sentence patterns with BAD and GOOD examples, and vocabulary rules, then checks every line of output against them. Matching approximates your voice. Enforcement checks it."
   - question: "Why does AI brand voice drift over time?"
     answer: "The AI model's training data includes billions of words of marketing copy, creating a statistical prior far larger than your writing samples. Over weeks, the prior dominates. Filler phrases, generic structures, and common transitions appear because they're the most probable tokens in the training distribution, not because they match your voice."
   - question: "What should I look for in an AI brand voice tool?"
-    answer: "Banned phrase support (not just preferred vocabulary), banned sentence patterns with specific BAD and GOOD examples, post-generation validation that checks output against your rules, visibility into which lines were flagged and rewritten, and per-platform voice rules that maintain core constraints across different registers."
+    answer: "Banned phrase support (not just preferred vocabulary), banned sentence patterns with specific BAD and GOOD examples, line-by-line rule checking that runs on every output, visibility into which lines were flagged and rewritten, and per-platform voice rules that maintain core constraints across different registers."
   - question: "Why is 80% on-brand AI content worse than obviously wrong content?"
     answer: "Obviously off-brand content gets caught and rewritten. Content that's 80% on-brand passes review because nothing is technically wrong. Over months, these near-miss posts flatten your distinctive patterns, average out the voice that made your content recognisable, and erode engagement. The slightly-off-brand content compounds because it never gets corrected."
 ---
@@ -21,7 +21,7 @@ Every major AI content tool now offers a brand voice feature. Jasper calls it Br
 
 They match your tone. They don't enforce your voice. The difference matters more than the feature name suggests.
 
-**Tone matching analyses surface patterns in your writing samples, such as sentence length, vocabulary frequency, and formality level, then nudges the model toward similar output. Voice enforcement defines explicit constraints, including phrases you never use, sentence structures you ban, and vocabulary rules with specific BAD and GOOD examples, then validates every line against them. Matching approximates. Enforcement checks.**
+**Tone matching analyses surface patterns in your writing samples, such as sentence length, vocabulary frequency, and formality level, then nudges the model toward similar output. Voice enforcement defines explicit constraints, including phrases you never use, sentence structures you ban, and vocabulary rules with specific BAD and GOOD examples, then checks every line of output against them. Matching approximates. Enforcement checks.**
 
 ## How tone matching works (and where it breaks)
 
@@ -39,9 +39,9 @@ Voice enforcement treats your brand voice as a set of testable rules rather than
 
 Instead of "professional, conversational tone," you define banned phrases (with the specific phrases listed), banned sentence patterns (each with a BAD example showing what to catch and a GOOD example showing the replacement), vocabulary to always use, vocabulary to never use, contraction rules, emoji rules, formatting rules, and per-platform register notes.
 
-A two-pass system then uses these rules in sequence. The first pass generates content with the rules in the system prompt. The second pass reads every line of the generated output and checks it against the full constraint set. Anything that violates a rule gets rewritten before you see it.
+A system with enforcement applies your rules during generation and then checks the generated output against them line by line. Anything that violates a rule gets rewritten before you see it.
 
-The second pass exists because the first pass, even with detailed constraints in the system prompt, drifts. A system prompt that says "never use em dashes" works 95% of the time. The second pass catches the other 5%. Over hundreds of generations, that 5% failure rate compounds into noticeable voice erosion. The validation layer absorbs it.
+Enforcement exists because generation alone, even with detailed constraints in the system prompt, drifts. A system prompt that says "never use em dashes" works 95% of the time. Enforcement catches the other 5%. Over hundreds of generations, that 5% failure rate compounds into noticeable voice erosion. The enforcement layer absorbs it.
 
 ## The comparison in practice
 
@@ -53,7 +53,7 @@ That single sentence violates four rules. The tone-matching system has no mechan
 
 **Voice enforcement output:** "Your content falls flat because most AI tools approximate your voice instead of enforcing it."
 
-Same idea. Zero violations. The generation pass produced the first version. The validation pass caught the rhetorical question, the em dash, the filler phrase, and rewrote the line.
+Same idea. Zero violations. Generation produced the first version. Enforcement caught the rhetorical question, the em dash, the filler phrase, and rewrote the line.
 
 ## Why 80%-on-brand content is worse than obviously wrong content
 
