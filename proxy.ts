@@ -16,7 +16,7 @@ const securityHeaders = {
     "img-src 'self' data: blob: https:",
     "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebase.com https://api.anthropic.com https://api.stripe.com https://*.upstash.io wss://*.firebaseio.com https://www.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com",
     "worker-src 'self' blob:",
-    "frame-src https://js.stripe.com https://hooks.stripe.com https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://www.gstatic.com https://www.youtube-nocookie.com",
+    "frame-src https://js.stripe.com https://hooks.stripe.com https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://www.gstatic.com https://www.youtube-nocookie.com https://demo.arcade.software",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
