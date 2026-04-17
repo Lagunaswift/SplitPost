@@ -22,6 +22,7 @@ export { GOOGLE_SEARCH } from "./google-search";
 export { GOOGLE_DISPLAY } from "./google-display";
 export { YOUTUBE_PREROLL } from "./youtube-preroll";
 export { TIKTOK_ADS } from "./tiktok-ads";
+export { REDDIT_ADS } from "./reddit-ads";
 
 // Re-import for the PLATFORMS map
 import { INSTAGRAM } from "./instagram";
@@ -43,6 +44,7 @@ import { GOOGLE_SEARCH } from "./google-search";
 import { GOOGLE_DISPLAY } from "./google-display";
 import { YOUTUBE_PREROLL } from "./youtube-preroll";
 import { TIKTOK_ADS } from "./tiktok-ads";
+import { REDDIT_ADS } from "./reddit-ads";
 
 /**
  * All platform contracts keyed by platform ID.
@@ -68,4 +70,5 @@ export const PLATFORM_CONTRACTS: Record<string, PlatformContract> = {
   "google-display": GOOGLE_DISPLAY,
   "youtube-preroll": YOUTUBE_PREROLL,
   "tiktok-ads": TIKTOK_ADS,
+  "reddit-ads": REDDIT_ADS,
 };

@@ -14,6 +14,7 @@ const PLATFORM_ICONS: Record<string, string> = {
   google: "G",
   youtube: "Y",
   tiktok: "T",
+  reddit: "R",
 };
 
 export function AdPlatformSelector({ selected, onChange, allowedPlatforms, maxVariants }: AdPlatformSelectorProps) {

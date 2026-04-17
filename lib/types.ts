@@ -355,7 +355,7 @@ export const PLAN_LIMITS = {
     priorityQueue: false,
     emotionalIntent: "simple" as const,
     adCopyGeneration: true,
-    adPlatforms: ["meta-feed", "google-search"] as readonly string[],
+    adPlatforms: ["meta-feed", "google-search", "reddit-ads"] as readonly string[],
   },
   agency: {
     generations: 40,
@@ -377,7 +377,7 @@ export const PLAN_LIMITS = {
     priorityQueue: true,
     emotionalIntent: "full" as const,
     adCopyGeneration: true,
-    adPlatforms: ["meta-feed", "meta-stories", "google-search", "google-display", "youtube-preroll", "tiktok-ads"] as readonly string[],
+    adPlatforms: ["meta-feed", "meta-stories", "google-search", "google-display", "youtube-preroll", "tiktok-ads", "reddit-ads"] as readonly string[],
   },
 } as const;
 
