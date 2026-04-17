@@ -547,13 +547,16 @@ export default function HomePage() {
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             From voice rules to published content
           </h2>
-          <div className="mt-12 relative w-full overflow-hidden rounded-2xl border border-[var(--border)]/50 bg-[var(--navy)]" style={{ paddingBottom: "56.25%" }}>
+          <div className="mt-12 relative w-full overflow-hidden rounded-2xl border border-[var(--border)]/50" style={{ paddingBottom: "calc(47.8646% + 41px)" }}>
             <iframe
-              src="https://www.youtube-nocookie.com/embed/H0CV8fWdUlE?rel=0"
-              title="SplitPost — voice-enforced content repurposing"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              src="https://demo.arcade.software/1E8QMJuVJaxNEHb4YeUn?embed&embed_mobile=inline&embed_desktop=inline&show_copy_link=true"
+              title="Repurpose Content for Multiple Social Platforms"
+              frameBorder="0"
+              loading="lazy"
               allowFullScreen
+              allow="clipboard-write"
               className="absolute inset-0 h-full w-full"
+              style={{ colorScheme: "light" }}
             />
           </div>
         </section>

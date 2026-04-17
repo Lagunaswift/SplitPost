@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { LogoSvg } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -10,6 +11,8 @@ export function SiteNav() {
   const [visible, setVisible] = useState(true);
   const lastY = useRef(0);
   const { user, loading } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
     const onScroll = () => {
@@ -20,6 +23,14 @@ export function SiteNav() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  const scrollTo = useCallback((e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (pathname === "/") {
+      e.preventDefault();
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      window.history.replaceState(null, "", `#${id}`);
+    }
+  }, [pathname]);
 
   return (
     <nav
@@ -35,15 +46,15 @@ export function SiteNav() {
           </span>
         </Link>
         <div className="flex items-center gap-8">
-          <Link href="/#how-it-works" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          <a href="/#how-it-works" onClick={(e) => scrollTo(e, "how-it-works")} className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             How it works
-          </Link>
-          <Link href="/#features" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          </a>
+          <a href="/#features" onClick={(e) => scrollTo(e, "features")} className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Features
-          </Link>
-          <Link href="/#pricing" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
+          </a>
+          <a href="/#pricing" onClick={(e) => scrollTo(e, "pricing")} className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Pricing
-          </Link>
+          </a>
           <Link href="/blog" className="hidden md:block font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors">
             Blog
           </Link>
