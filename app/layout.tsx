@@ -4,7 +4,6 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { Analytics } from "@vercel/analytics/next"
 import { AnalyticsTracker } from "@/components/analytics-tracker";
-import { buildSoftwareApplicationSchema } from "@/lib/blog-schema";
 import { escapeJsonLd } from "@/lib/json-ld";
 
 const dmSerif = DM_Serif_Display({
@@ -26,6 +25,33 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const BASE_URL = "https://splitpost.io";
+
+const organisationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "SplitPost",
+  url: "https://splitpost.io",
+  logo: "https://splitpost.io/Logo/Icon/splitpost-app-icon-192.png",
+  description:
+    "Voice-enforced content repurposing tool that turns blog posts into platform-native social media content.",
+  sameAs: [
+    "https://x.com/SplitPostIO",
+    "https://www.reddit.com/r/SplitPost/",
+    "https://youtu.be/KyRzk0FtqNc",
+  ],
+};
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "SplitPost",
+  url: "https://splitpost.io",
+  publisher: {
+    "@type": "Organization",
+    name: "SplitPost",
+    url: "https://splitpost.io",
+  },
+};
 
 export const metadata: Metadata = {
   title: "SplitPost — Your words, not the AI's",
@@ -77,7 +103,11 @@ export default function RootLayout({
         <script src="https://www.google.com/recaptcha/api.js?render=6LcycZ8sAAAAAPyxs_ZmkboamgqO7yfj1g3UDeyG" async defer />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: escapeJsonLd(buildSoftwareApplicationSchema()) }}
+          dangerouslySetInnerHTML={{ __html: escapeJsonLd(organisationSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: escapeJsonLd(websiteSchema) }}
         />
       </head>
       <body className="min-h-full flex flex-col">
