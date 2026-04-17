@@ -40,16 +40,23 @@ export default function HomePage() {
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
 
-  // Capture UTM source and promo code into cookies so they survive navigation to /signup
+  // Capture UTM source, promo code, and ref into cookies so they survive navigation to /signup
+  const [isBetalist, setIsBetalist] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const source = params.get("utm_source");
     const promo = params.get("promo");
+    const ref = params.get("ref");
     if (source) {
       document.cookie = `acq_source=${source};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
     }
     if (promo) {
       document.cookie = `promo_code=${promo.toUpperCase()};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+    }
+    if (ref && ref.toLowerCase() === "betalist") {
+      document.cookie = `acq_source=betalist;path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+      document.cookie = `ref_betalist=1;path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+      setIsBetalist(true);
     }
   }, []);
 
@@ -58,6 +65,12 @@ export default function HomePage() {
 
       {/* ── 1. NAV ── */}
       <SiteNav />
+
+      {isBetalist && (
+        <div className="bg-[var(--rose)] text-white text-center text-sm py-2.5 px-4 font-medium">
+          Thanks for joining the beta from BetaList — sign up to get 2 bonus generations free
+        </div>
+      )}
 
       <main>
         {/* ── 2. HERO ── */}

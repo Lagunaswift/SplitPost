@@ -26,7 +26,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const googleNeedsSignup = searchParams.get("reason") === "google-needs-signup";
   const rawRef = searchParams.get("ref") || "";
-  const isBetalist = rawRef.toLowerCase() === "betalist";
+  const isBetalist = rawRef.toLowerCase() === "betalist" || getCookie("ref_betalist") === "1";
   const referralCode = isBetalist ? "" : rawRef;
   const [acquisitionSource, setAcquisitionSource] = useState(isBetalist ? "betalist" : "direct");
   const [promoCode, setPromoCode] = useState<string | null>(null);
