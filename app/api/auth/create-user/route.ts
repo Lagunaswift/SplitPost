@@ -112,6 +112,21 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // 9b. BetaList promo — 2 bonus generations (5 total free)
+  if (acquisitionSource === "betalist") {
+    try {
+      const expiry = new Date();
+      expiry.setDate(expiry.getDate() + 30);
+      await db.collection("users").doc(userId).update({
+        bonusGenerations: 2,
+        bonusExpiry: expiry.toISOString(),
+        bonusReason: "betalist",
+      });
+    } catch (err) {
+      logError("auth/create-user", "PROMO.BONUS_FAILED", err, { userId, acquisitionSource });
+    }
+  }
+
   // 10. Send welcome email (fire and forget)
   try {
     const { sendEmail } = await import("@/lib/email");
