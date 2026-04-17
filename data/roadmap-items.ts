@@ -39,7 +39,7 @@ export const roadmapItems: RoadmapSeedItem[] = [
   },
   {
     slug: "inline-violations",
-    title: "See validator changes in context",
+    title: "See voice rule changes in context",
     description:
       "Inline markers show which parts of your output the voice check rewrote, not just a list underneath. Hover to see the original, the rewrite, and the rule that fired.",
     bucket: "planned",
@@ -120,7 +120,7 @@ export const roadmapItems: RoadmapSeedItem[] = [
     slug: "performance-feedback",
     title: "Performance feedback loop",
     description:
-      "Tag the posts that actually performed. The validator learns from your winners and deprioritises patterns from posts that flopped. Your voice rules become partly learned, not just declared.",
+      "Tag the posts that actually performed. SplitPost learns from your winners and deprioritises patterns from posts that flopped. Your voice rules become partly learned, not just declared.",
     bucket: "under_consideration",
     tier: "agency",
     order: 1,
