@@ -13,18 +13,32 @@ export async function checkUsageLimit(
     if (!snap.exists()) return { allowed: false, used: 0, limit: 0 };
 
     const data = snap.data() as User;
+    const now = new Date();
+
+    // Active trial: trial cap/usage overrides base plan limit
+    if (data.trial && !data.trial.converted) {
+      const trialExpiry = new Date(data.trial.expiresAt);
+      if (now < trialExpiry && data.trial.generationsUsed < data.trial.generationsCap) {
+        return {
+          allowed: true,
+          used: data.trial.generationsUsed,
+          limit: data.trial.generationsCap,
+        };
+      }
+      // Expired/exhausted — fall through to base plan
+    }
+
     let limit = PLAN_LIMITS[data.plan].generations;
 
     // Add active bonus generations to limit
     if (data.bonusGenerations && data.bonusGenerations > 0) {
-      const bonusExpired = data.bonusExpiry && new Date(data.bonusExpiry) < new Date();
+      const bonusExpired = data.bonusExpiry && new Date(data.bonusExpiry) < now;
       if (!bonusExpired) {
         limit += data.bonusGenerations;
       }
     }
 
     const periodStart = new Date(data.billingPeriodStart);
-    const now = new Date();
     const daysSinceStart = (now.getTime() - periodStart.getTime()) / (1000 * 60 * 60 * 24);
 
     if (daysSinceStart >= 30) {
