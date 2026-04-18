@@ -82,6 +82,7 @@ export function CoverSlide({
               color: hexToRgba("#ffffff", 0.75),
               lineHeight: 1.45,
               maxWidth: 860,
+              fontFamily: branding.bodyFont || branding.headingFont || "Inter",
             }}
           >
             {slide.description}
@@ -91,6 +92,15 @@ export function CoverSlide({
 
       {/* Footer */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {branding.logoUrl && (
+          <img
+            src={branding.logoUrl}
+            alt=""
+            width={80}
+            height={80}
+            style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+          />
+        )}
         <span style={{ fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
@@ -182,6 +192,7 @@ export function ContentSlide({
             color: hexToRgba("#ffffff", 0.85),
             lineHeight: 1.5,
             maxWidth: 900,
+            fontFamily: branding.bodyFont || branding.headingFont || "Inter",
           }}
         >
           {slide.body}
@@ -190,6 +201,15 @@ export function ContentSlide({
 
       {/* Footer */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {branding.logoUrl && (
+          <img
+            src={branding.logoUrl}
+            alt=""
+            width={72}
+            height={72}
+            style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover" }}
+          />
+        )}
         <span style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
@@ -283,6 +303,15 @@ export function CtaSlide({
 
       {/* Footer */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {branding.logoUrl && (
+          <img
+            src={branding.logoUrl}
+            alt=""
+            width={80}
+            height={80}
+            style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+          />
+        )}
         <span style={{ fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>

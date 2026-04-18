@@ -21,7 +21,8 @@ import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
-import { GENERATION_MESSAGES, buildGenerationMessages } from "@/lib/loading-messages";
+import { GENERATION_MESSAGES, buildGenerationMessages, BLOG_OUTLINE_MESSAGES, BLOG_DRAFT_MESSAGES, BLOG_VALIDATION_MESSAGES } from "@/lib/loading-messages";
+import type { BlogOutlineSection } from "@/lib/types";
 import { GenerationCardSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProjectPageSkeleton } from "@/components/ui/skeleton";
@@ -67,7 +68,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [retryingPlatform, setRetryingPlatform] = useState<string | null>(null);
 
   // Ad mode state
-  const [generationMode, setGenerationMode] = useState<"organic" | "ads">("organic");
+  const [generationMode, setGenerationMode] = useState<"organic" | "ads" | "blog">("organic");
   const [selectedAdPlatforms, setSelectedAdPlatforms] = useState<string[]>([]);
   const [adAwareness, setAdAwareness] = useState<AdAwarenessPhase | null>(null);
   const [offerDetails, setOfferDetails] = useState("");
@@ -75,9 +76,26 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [targetKeyword, setTargetKeyword] = useState("");
   const [adResults, setAdResults] = useState<AdResult[]>([]);
 
+  // Blog mode state
+  const [blogTopic, setBlogTopic] = useState("");
+  const [blogKeyword, setBlogKeyword] = useState("");
+  const [blogLength, setBlogLength] = useState<"short" | "medium" | "long">("medium");
+  const [blogFormat, setBlogFormat] = useState<"html" | "markdown">("html");
+  const [blogOutline, setBlogOutline] = useState<BlogOutlineSection[] | null>(null);
+  const [blogArticle, setBlogArticle] = useState<string | null>(null);
+  const [blogMetaTitle, setBlogMetaTitle] = useState<string | undefined>();
+  const [blogMetaDescription, setBlogMetaDescription] = useState<string | undefined>();
+  const [blogViolations, setBlogViolations] = useState<string | undefined>();
+  const [blogPhase, setBlogPhase] = useState<"idle" | "outline" | "draft">("idle");
+
   // Context-aware loading messages — rebuilt when generation starts
   const generationMessages = useMemo(() => {
     if (!generating) return GENERATION_MESSAGES;
+    if (generationMode === "blog") {
+      return blogPhase === "outline"
+        ? BLOG_OUTLINE_MESSAGES
+        : [...BLOG_DRAFT_MESSAGES, ...BLOG_VALIDATION_MESSAGES];
+    }
     const pillar = project?.pillars.find((p) => p.id === pillarId);
     return buildGenerationMessages({
       pillarLabel: pillar?.label,
@@ -85,7 +103,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       masterContentSnippet: masterContent.slice(0, 100),
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [generating]);
+  }, [generating, blogPhase]);
 
   const handleTrashProject = async () => {
     if (!project) return;
@@ -309,6 +327,123 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     }
   };
 
+  const handleGenerateBlogOutline = async () => {
+    if (!user || !project || !pillarId || !blogTopic.trim()) return;
+    setGenerating(true);
+    setBlogPhase("outline");
+    setError("");
+    setBlogOutline(null);
+    setBlogArticle(null);
+    setBlogMetaTitle(undefined);
+    setBlogMetaDescription(undefined);
+    setBlogViolations(undefined);
+
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/generate-blog", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          step: "outline",
+          pillarId,
+          topic: blogTopic,
+          targetKeyword: blogKeyword || undefined,
+          targetLength: blogLength,
+          outputFormat: blogFormat,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Outline generation failed");
+        return;
+      }
+
+      setBlogOutline(data.outline);
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } catch (err) {
+      if (err instanceof TypeError && err.message.includes("fetch")) {
+        setError("Network error. Check your connection and try again.");
+      } else {
+        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
+    } finally {
+      setGenerating(false);
+      setBlogPhase("idle");
+    }
+  };
+
+  const handleGenerateBlogDraft = async () => {
+    if (!user || !project || !pillarId || !blogTopic.trim() || !blogOutline?.length) return;
+    setGenerating(true);
+    setBlogPhase("draft");
+    setError("");
+    setBlogArticle(null);
+
+    if (shouldRequestPermission) requestPermission();
+
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/generate-blog", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          step: "draft",
+          pillarId,
+          topic: blogTopic,
+          targetKeyword: blogKeyword || undefined,
+          targetLength: blogLength,
+          outputFormat: blogFormat,
+          outline: blogOutline,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Blog generation failed");
+        return;
+      }
+
+      setBlogArticle(data.article);
+      setBlogMetaTitle(data.metaTitle);
+      setBlogMetaDescription(data.metaDescription);
+      setBlogViolations(data.violations);
+      if (project) notify(project.name);
+      setUsage((prev) => ({ ...prev, used: prev.used + (effectiveLimits.blogGenCost ?? 2) }));
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } catch (err) {
+      if (err instanceof TypeError && err.message.includes("fetch")) {
+        setError("Network error. Check your connection and try again.");
+      } else {
+        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
+    } finally {
+      setGenerating(false);
+      setBlogPhase("idle");
+    }
+  };
+
+  const handleRepurposeToSocial = () => {
+    if (!blogArticle) return;
+    const plainText = blogFormat === "html"
+      ? blogArticle.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      : blogArticle;
+    setMasterContent(plainText);
+    setGenerationMode("organic");
+  };
+
   const handleRetryPlatform = async (platformId: string) => {
     if (!user || !project || !pillarId || !masterContent.trim() || !lastGenerationId) return;
     setRetryingPlatform(platformId);
@@ -513,8 +648,25 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       <div className="mt-section grid gap-default lg:grid-cols-3 lg:items-start">
         <div className="lg:col-span-1 lg:sticky lg:top-8 space-y-snug">
           {/* Mode toggle — only show for Pro+ */}
-          {user && effectiveLimits.adCopyGeneration && (
+          {user && (effectiveLimits.adCopyGeneration || effectiveLimits.blogEnabled) && (
             <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
+              {effectiveLimits.blogEnabled ? (
+                <button
+                  onClick={() => setGenerationMode("blog")}
+                  className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
+                    generationMode === "blog"
+                      ? "bg-white text-[var(--navy)] shadow-sm"
+                      : "text-[var(--navy-hint)]"
+                  }`}
+                >
+                  Blog Post
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-caption text-[var(--navy-hint)]">
+                  Blog Post
+                  <span className="rounded bg-[var(--rose-light)] px-1 text-overline text-[var(--rose-deep)]">PRO</span>
+                </span>
+              )}
               <button
                 onClick={() => setGenerationMode("organic")}
                 className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
@@ -523,18 +675,20 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     : "text-[var(--navy-hint)]"
                 }`}
               >
-                Organic Social
+                Social Post
               </button>
-              <button
-                onClick={() => setGenerationMode("ads")}
-                className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
-                  generationMode === "ads"
-                    ? "bg-white text-[var(--navy)] shadow-sm"
-                    : "text-[var(--navy-hint)]"
-                }`}
-              >
-                Paid Ads
-              </button>
+              {effectiveLimits.adCopyGeneration && (
+                <button
+                  onClick={() => setGenerationMode("ads")}
+                  className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
+                    generationMode === "ads"
+                      ? "bg-white text-[var(--navy)] shadow-sm"
+                      : "text-[var(--navy-hint)]"
+                  }`}
+                >
+                  Paid Ads
+                </button>
+              )}
             </div>
           )}
 
@@ -820,8 +974,93 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             </>
           )}
 
+          {/* ── BLOG MODE INPUTS ── */}
+          {generationMode === "blog" && (
+            <>
+              <div>
+                <label className="block text-h6 text-[var(--navy)]">Content Pillar</label>
+                {(() => {
+                  const pillarLimit = user ? effectiveLimits.pillars : 3;
+                  const unlocked = project.pillars.slice(0, pillarLimit);
+                  return (
+                    <select value={pillarId} onChange={(e) => setPillarId(e.target.value)} className={inputClass}>
+                      {unlocked.map((p) => (
+                        <option key={p.id} value={p.id}>{p.label}</option>
+                      ))}
+                    </select>
+                  );
+                })()}
+              </div>
+
+              <div>
+                <label className="block text-h6 text-[var(--navy)]">Topic</label>
+                <textarea
+                  value={blogTopic}
+                  onChange={(e) => setBlogTopic(e.target.value)}
+                  rows={3}
+                  maxLength={1000}
+                  placeholder="What's this post about?"
+                  className={inputClass}
+                />
+                <p className="mt-1 text-caption text-[var(--navy-hint)]">{blogTopic.length}/1,000</p>
+              </div>
+
+              <div>
+                <label className="block text-h6 text-[var(--navy)]">
+                  Target Keyword <span className="font-normal text-[var(--navy-hint)]">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={blogKeyword}
+                  onChange={(e) => setBlogKeyword(e.target.value)}
+                  maxLength={200}
+                  placeholder="e.g. content repurposing strategy"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <label className="block text-overline uppercase text-[var(--navy-hint)]">Length</label>
+                  <div className="mt-1.5">
+                    <SingleSelectRow
+                      options={["Short", "Medium", "Long"]}
+                      selected={blogLength.charAt(0).toUpperCase() + blogLength.slice(1)}
+                      onChange={(v) => setBlogLength(v.toLowerCase() as "short" | "medium" | "long")}
+                    />
+                  </div>
+                  <p className="mt-1 text-overline text-[var(--navy-hint)]">
+                    {blogLength === "short" ? "~500 words" : blogLength === "medium" ? "~1,000 words" : "~1,500 words"}
+                  </p>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-overline uppercase text-[var(--navy-hint)]">Format</label>
+                  <div className="mt-1.5">
+                    <SingleSelectRow
+                      options={["HTML", "Markdown"]}
+                      selected={blogFormat === "html" ? "HTML" : "Markdown"}
+                      onChange={(v) => setBlogFormat(v === "HTML" ? "html" : "markdown")}
+                    />
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
           {/* Generate button — mode-aware */}
-          {generationMode === "organic" ? (
+          {generationMode === "blog" ? (
+            <button
+              onClick={blogOutline && !blogArticle ? handleGenerateBlogDraft : handleGenerateBlogOutline}
+              disabled={generating || !blogTopic.trim()}
+              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-h6 text-white hover:shadow-md disabled:opacity-50 transition-shadow"
+            >
+              {generating
+                ? blogPhase === "outline" ? "Generating Outline..." : "Writing Draft..."
+                : blogOutline && !blogArticle
+                  ? `Generate Draft (${effectiveLimits.blogGenCost ?? 2} gens)`
+                  : "Generate Outline"}
+            </button>
+          ) : generationMode === "organic" ? (
             <button
               onClick={handleGenerate}
               disabled={
@@ -857,13 +1096,15 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           {generating && (
             <div className="space-y-6">
               <div className="flex justify-center py-4">
-                <LoadingLogo messages={generationMessages} size={72} intervalMs={3500} />
+                <LoadingLogo messages={generationMessages} size={72} intervalMs={blogPhase === "outline" ? 2500 : 3500} />
               </div>
-              <div className="space-y-4">
-                {(generationMode === "organic" ? selectedPlatforms : selectedAdPlatforms).map((pid) => (
-                  <GenerationCardSkeleton key={pid} mode={generationMode === "ads" ? "ads" : "organic"} />
-                ))}
-              </div>
+              {generationMode !== "blog" && (
+                <div className="space-y-4">
+                  {(generationMode === "organic" ? selectedPlatforms : selectedAdPlatforms).map((pid) => (
+                    <GenerationCardSkeleton key={pid} mode={generationMode === "ads" ? "ads" : "organic"} />
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -873,6 +1114,167 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               {adResults.map((result) => (
                 <AdResultCard key={result.adPlatformId} result={result} />
               ))}
+            </div>
+          )}
+
+          {/* Blog outline review */}
+          {!generating && blogOutline && !blogArticle && generationMode === "blog" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-h5 text-[var(--navy)]">Outline</h3>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleGenerateBlogOutline}
+                    disabled={generating}
+                    className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+                  >
+                    Regenerate
+                  </button>
+                </div>
+              </div>
+              <p className="text-caption text-[var(--navy-hint)]">
+                Edit the outline below, then click Generate Draft when ready. Outline generation does not consume generations.
+              </p>
+              {blogOutline.map((section, i) => (
+                <div key={i} className="rounded-xl bg-[var(--card-bg)] border border-[var(--border)] p-4 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-overline text-[var(--navy-hint)] uppercase">
+                      {section.headingLevel.toUpperCase()}
+                    </span>
+                    <button
+                      onClick={() => {
+                        setBlogOutline((prev) => {
+                          if (!prev) return prev;
+                          const updated = [...prev];
+                          updated[i] = {
+                            ...updated[i],
+                            headingLevel: updated[i].headingLevel === "h2" ? "h3" : "h2",
+                          };
+                          return updated;
+                        });
+                      }}
+                      className="text-overline text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+                    >
+                      Toggle
+                    </button>
+                    <div className="flex-1" />
+                    <button
+                      onClick={() => {
+                        setBlogOutline((prev) => prev ? prev.filter((_, j) => j !== i) : prev);
+                      }}
+                      className="text-caption text-[var(--navy-hint)] hover:text-[var(--rose-deep)] transition-colors"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <input
+                    value={section.heading}
+                    onChange={(e) => {
+                      setBlogOutline((prev) => {
+                        if (!prev) return prev;
+                        const updated = [...prev];
+                        updated[i] = { ...updated[i], heading: e.target.value };
+                        return updated;
+                      });
+                    }}
+                    className="w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-h6 text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+                    placeholder="Section heading"
+                  />
+                  <textarea
+                    value={section.description}
+                    onChange={(e) => {
+                      setBlogOutline((prev) => {
+                        if (!prev) return prev;
+                        const updated = [...prev];
+                        updated[i] = { ...updated[i], description: e.target.value };
+                        return updated;
+                      });
+                    }}
+                    rows={2}
+                    className="w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-body-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
+                    placeholder="What this section covers"
+                  />
+                </div>
+              ))}
+              <button
+                onClick={() => {
+                  setBlogOutline((prev) => prev ? [...prev, { heading: "", description: "", headingLevel: "h2" }] : prev);
+                }}
+                className="w-full rounded-xl border border-dashed border-[var(--border)] py-3 text-body-sm text-[var(--navy-hint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+              >
+                + Add Section
+              </button>
+            </div>
+          )}
+
+          {/* Blog article result */}
+          {!generating && blogArticle && generationMode === "blog" && (
+            <div className="space-y-4">
+              {/* SEO metadata */}
+              {(blogMetaTitle || blogMetaDescription) && (
+                <div className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4 space-y-2">
+                  <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">SEO Metadata</p>
+                  {blogMetaTitle && (
+                    <div>
+                      <label className="text-overline text-[var(--navy-hint)]">Meta Title</label>
+                      <input
+                        value={blogMetaTitle}
+                        onChange={(e) => setBlogMetaTitle(e.target.value)}
+                        className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-white px-3 py-1.5 text-body-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+                      />
+                      <p className="mt-0.5 text-overline text-[var(--navy-hint)]">{blogMetaTitle.length}/60 characters</p>
+                    </div>
+                  )}
+                  {blogMetaDescription && (
+                    <div>
+                      <label className="text-overline text-[var(--navy-hint)]">Meta Description</label>
+                      <textarea
+                        value={blogMetaDescription}
+                        onChange={(e) => setBlogMetaDescription(e.target.value)}
+                        rows={2}
+                        className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-white px-3 py-1.5 text-body-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
+                      />
+                      <p className="mt-0.5 text-overline text-[var(--navy-hint)]">{blogMetaDescription.length}/155 characters</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Article preview */}
+              <BlogArticlePreview article={blogArticle} format={blogFormat} />
+
+              {/* Violations */}
+              {blogViolations && blogViolations !== "NONE" && (
+                <details className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4">
+                  <summary className="font-mono text-overline uppercase text-[var(--navy-hint)] cursor-pointer">
+                    Voice Violations
+                  </summary>
+                  <pre className="mt-2 text-caption text-[var(--navy-faint)] whitespace-pre-wrap">{blogViolations}</pre>
+                </details>
+              )}
+
+              {/* Actions */}
+              <div className="flex gap-2 flex-wrap">
+                <BlogCopyButton article={blogArticle} format={blogFormat} />
+                <button
+                  onClick={handleRepurposeToSocial}
+                  className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-h6 text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+                >
+                  Repurpose to Social
+                </button>
+                <button
+                  onClick={() => {
+                    setBlogArticle(null);
+                    setBlogOutline(null);
+                    setBlogMetaTitle(undefined);
+                    setBlogMetaDescription(undefined);
+                    setBlogViolations(undefined);
+                  }}
+                  className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-h6 text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+                >
+                  Start New
+                </button>
+              </div>
             </div>
           )}
 
@@ -925,7 +1327,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             </div>
           )}
 
-          {!generating && results.length === 0 && adResults.length === 0 && (
+          {!generating && results.length === 0 && adResults.length === 0 && !blogOutline && !blogArticle && (
             <EmptyState title="Results will appear here after generation." />
           )}
         </div>
@@ -1049,7 +1451,7 @@ function CarouselMiniPreview({
   const textColor = isSecondary ? branding.darkText : "#fff";
   const mutedColor = isSecondary ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
 
-  // Bold: near-black background, billboard typography, top-anchored — mirrors SlideBold.tsx
+  // Bold: brand-colour background, billboard typography, top-anchored — mirrors SlideBold.tsx
   if (isBold) {
     const boldAccent = branding.accentColor || branding.primaryColor;
     return (
@@ -1058,7 +1460,7 @@ function CarouselMiniPreview({
         style={{
           width: 120,
           height,
-          backgroundColor: "#0A0A0A",
+          backgroundColor: branding.primaryColor,
           padding: "30px 9px 9px 9px",
           justifyContent: "space-between",
           position: "relative",
@@ -1117,7 +1519,7 @@ function CarouselMiniPreview({
                 <div style={{ display: "flex" }}>
                   <div style={{
                     alignSelf: "flex-start",
-                    fontSize: 4, fontWeight: 700, color: "#0A0A0A",
+                    fontSize: 4, fontWeight: 700, color: branding.primaryColor,
                     backgroundColor: "#fff",
                     padding: "3px 8px", borderRadius: 10,
                   }}>
@@ -1347,10 +1749,18 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
     );
   }
 
-  const canRenderCarousel = result.slides?.length &&
-    result.platform === "instagram" &&
+  const hasCarouselSlides = !!(result.slides?.length && result.platform === "instagram");
+  const canRenderCarousel = hasCarouselSlides &&
     project.carouselBranding &&
     isCarouselBrandingReady(project.carouselBranding);
+
+  const missingBrandingFields = hasCarouselSlides && !canRenderCarousel
+    ? [
+        ...(!project.carouselBranding?.authorName ? ["Author name"] : []),
+        ...(!project.carouselBranding?.authorHandle ? ["Handle"] : []),
+        ...(!project.carouselBranding?.primaryColor ? ["Primary colour"] : []),
+      ]
+    : [];
 
   const handleTemplateChange = async (templateId: "modern" | "bold") => {
     if (!project.carouselBranding) return;
@@ -1640,6 +2050,21 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
             </div>
           )}
 
+          {/* Missing branding nudge */}
+          {hasCarouselSlides && !canRenderCarousel && (
+            <div className="mt-3 px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--white-deep)]">
+              <p className="text-caption text-[var(--navy-soft)]">
+                To render carousel images, complete your{" "}
+                <a href={`/dashboard/projects/${project.id}/voice`} className="underline text-[var(--rose)] font-medium">
+                  carousel branding
+                </a>
+                {missingBrandingFields.length > 0 && (
+                  <> — missing: {missingBrandingFields.join(", ")}</>
+                )}
+              </p>
+            </div>
+          )}
+
           {/* Render / Re-render button */}
           {canRenderCarousel && (
             <div className="mt-3 flex items-center gap-3 flex-wrap">
@@ -1810,6 +2235,61 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
       )}
 
     </div>
+  );
+}
+
+function BlogArticlePreview({ article, format }: { article: string; format: "html" | "markdown" }) {
+  const [showRaw, setShowRaw] = useState(false);
+
+  return (
+    <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-h6 text-[var(--navy)]">Article</h3>
+        <button
+          onClick={() => setShowRaw((s) => !s)}
+          className="rounded-3xl border border-[var(--border)] px-3 py-1 text-caption text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
+        >
+          {showRaw ? "Preview" : `View ${format === "html" ? "HTML" : "Markdown"}`}
+        </button>
+      </div>
+      {showRaw ? (
+        <pre className="whitespace-pre-wrap text-caption text-[var(--navy-soft)] font-mono bg-[var(--white-deep)] rounded-lg p-4 overflow-x-auto">
+          {article}
+        </pre>
+      ) : format === "html" ? (
+        <div
+          className="prose prose-sm max-w-none text-[var(--navy-soft)]"
+          dangerouslySetInnerHTML={{ __html: article }}
+        />
+      ) : (
+        <div className="whitespace-pre-wrap text-body-sm text-[var(--navy-soft)]">
+          {article}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BlogCopyButton({ article, format }: { article: string; format: "html" | "markdown" }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(article);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`rounded-3xl border px-4 py-1.5 text-h6 transition-colors ${
+        copied
+          ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+          : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+      }`}
+    >
+      {copied ? "Copied" : `Copy ${format === "html" ? "HTML" : "Markdown"}`}
+    </button>
   );
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useRef, useEffect } from "react";
 import { CarouselBranding } from "@/lib/types";
 import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
 
@@ -50,7 +51,66 @@ const FONT_OPTIONS = [
   "Poppins",
   "Playfair Display",
   "Lora",
+  "Roboto Slab",
+  "Arvo",
+  "Zilla Slab",
+  "Slabo 27px",
 ];
+
+const GOOGLE_FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=" +
+  FONT_OPTIONS.map((f) => f.replace(/ /g, "+")).join("&family=") +
+  "&display=swap";
+
+function FontPicker({ label, value, onChange }: { label: string; value: string; onChange: (font: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <label className="text-sm font-medium mb-1.5 block">{label}</label>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="w-full px-4 py-2.5 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] focus:border-[var(--rose)] focus:outline-none text-left flex items-center justify-between"
+      >
+        <span className="flex items-center gap-3">
+          <span>{value}</span>
+          <span className="text-lg text-[var(--navy-hint)]" style={{ fontFamily: `"${value}", sans-serif` }}>Split Post</span>
+        </span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className={`transition-transform ${open ? "rotate-180" : ""}`}>
+          <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] shadow-lg">
+          {FONT_OPTIONS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => { onChange(f); setOpen(false); }}
+              className={`w-full px-4 py-2.5 text-left text-sm hover:bg-[var(--rose)]/10 transition-colors flex items-center justify-between gap-3 ${
+                f === value ? "bg-[var(--rose)]/5 text-[var(--rose)]" : "text-[var(--navy)]"
+              }`}
+            >
+              <span className="flex-shrink-0">{f}</span>
+              <span className="text-lg text-[var(--navy)] truncate" style={{ fontFamily: `"${f}", sans-serif` }}>Split Post</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface BrandingPanelProps {
   branding: CarouselBranding;
@@ -117,19 +177,21 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         </div>
       </div>
 
+      {/* Google Fonts stylesheet for preview */}
+      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+      <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
+
       {/* Typography */}
-      <div>
-        <label className="text-sm font-medium mb-1.5 block">Font</label>
-        <select
-          value={branding.headingFont}
-          onChange={(e) => update({ headingFont: e.target.value, bodyFont: e.target.value })}
-          className="w-full px-4 py-2.5 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] focus:border-[var(--rose)] focus:outline-none"
-        >
-          {FONT_OPTIONS.map((f) => (
-            <option key={f} value={f}>{f}</option>
-          ))}
-        </select>
-      </div>
+      <FontPicker
+        label="Heading font"
+        value={branding.headingFont}
+        onChange={(f) => update({ headingFont: f })}
+      />
+      <FontPicker
+        label="Body font"
+        value={branding.bodyFont || branding.headingFont}
+        onChange={(f) => update({ bodyFont: f })}
+      />
 
       {/* Author info */}
       <div className="grid grid-cols-2 gap-4">
@@ -155,22 +217,23 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         </div>
       </div>
 
-      {/* Avatar URL */}
+      {/* Logo URL */}
       <div>
-        <label className="text-sm font-medium mb-1.5 block">Avatar URL</label>
+        <label className="text-sm font-medium mb-1.5 block">Logo</label>
+        <p className="text-overline text-[var(--navy-hint)] mb-1.5">Shown in slide footers next to your name</p>
         <input
           type="text"
-          value={branding.avatarUrl}
-          onChange={(e) => update({ avatarUrl: e.target.value })}
-          placeholder="https://example.com/avatar.jpg"
+          value={branding.logoUrl}
+          onChange={(e) => update({ logoUrl: e.target.value })}
+          placeholder="https://example.com/logo.png"
           className="w-full px-4 py-2.5 rounded-xl border-[1.5px] border-[var(--border)] text-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
         />
-        {branding.avatarUrl && (
+        {branding.logoUrl && (
           <div className="mt-2 flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={branding.avatarUrl}
-              alt="Avatar preview"
+              src={branding.logoUrl}
+              alt="Logo preview"
               className="w-12 h-12 rounded-full object-cover border border-[var(--border)]"
               onLoad={(e) => { (e.target as HTMLImageElement).dataset.loaded = "true"; (e.target as HTMLImageElement).nextElementSibling?.classList.add("hidden"); }}
               onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; (e.target as HTMLImageElement).nextElementSibling?.classList.remove("hidden"); }}

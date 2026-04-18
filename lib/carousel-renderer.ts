@@ -21,6 +21,10 @@ const FONT_REGISTRY: Record<string, FontFiles> = {
   "Lora":                { regular: "Lora-Regular.woff",            bold: "Lora-Bold.woff" },
   "Montserrat":          { regular: "Montserrat-Regular.woff",      bold: "Montserrat-Bold.woff",      black: "Montserrat-Black.woff" },
   "Poppins":             { regular: "Poppins-Regular.woff",         bold: "Poppins-Bold.woff",         black: "Poppins-Black.woff" },
+  "Roboto Slab":         { regular: "RobotoSlab-Regular.woff",     bold: "RobotoSlab-Bold.woff",      black: "RobotoSlab-Black.woff" },
+  "Arvo":                { regular: "Arvo-Regular.woff",            bold: "Arvo-Bold.woff" },
+  "Zilla Slab":          { regular: "ZillaSlab-Regular.woff",       bold: "ZillaSlab-Bold.woff" },
+  "Slabo 27px":          { regular: "Slabo27px-Regular.woff",       bold: "Slabo27px-Regular.woff" },
 };
 
 interface LoadedFonts {
@@ -55,11 +59,11 @@ async function loadFonts(fontName: string): Promise<LoadedFonts> {
 
 // ── Avatar resolution ────────────────────────────────────────────────────
 
-const avatarCache = new Map<string, string>();
+const logoCache = new Map<string, string>();
 
-async function resolveAvatarUrl(url: string): Promise<string> {
+async function resolveLogoUrl(url: string): Promise<string> {
   if (!url || url.startsWith("data:")) return url;
-  const cached = avatarCache.get(url);
+  const cached = logoCache.get(url);
   if (cached) return cached;
   try {
     const res = await fetch(url, { redirect: "follow" });
@@ -69,10 +73,10 @@ async function resolveAvatarUrl(url: string): Promise<string> {
     if (!contentType.startsWith("image/")) return "";
     const buffer = Buffer.from(await res.arrayBuffer());
     const dataUri = `data:${contentType};base64,${buffer.toString("base64")}`;
-    avatarCache.set(url, dataUri);
+    logoCache.set(url, dataUri);
     return dataUri;
   } catch {
-    return ""; // skip avatar if fetch fails — renders placeholder circle instead
+    return "";
   }
 }
 
@@ -181,17 +185,24 @@ export async function renderSlideToSvg(
   slide: VisualSlide,
   branding: CarouselBranding,
 ): Promise<string> {
-  const fontName = branding.headingFont || "Inter";
-  const fonts = await loadFonts(fontName);
+  const headingName = branding.headingFont || "Inter";
+  const bodyName = branding.bodyFont || headingName;
+  const headingFonts = await loadFonts(headingName);
   const { width, height } = getSlideDimensions(branding);
   const element = getSlideComponent(slide, branding);
 
   const fontConfig: { name: string; data: ArrayBuffer; weight: 400 | 700 | 900; style: "normal" }[] = [
-    { name: fontName, data: fonts.regular, weight: 400, style: "normal" },
-    { name: fontName, data: fonts.bold, weight: 700, style: "normal" },
+    { name: headingName, data: headingFonts.regular, weight: 400, style: "normal" },
+    { name: headingName, data: headingFonts.bold, weight: 700, style: "normal" },
   ];
-  if (fonts.black) {
-    fontConfig.push({ name: fontName, data: fonts.black, weight: 900, style: "normal" });
+  if (headingFonts.black) {
+    fontConfig.push({ name: headingName, data: headingFonts.black, weight: 900, style: "normal" });
+  }
+
+  if (bodyName !== headingName) {
+    const bodyFonts = await loadFonts(bodyName);
+    fontConfig.push({ name: bodyName, data: bodyFonts.regular, weight: 400, style: "normal" });
+    fontConfig.push({ name: bodyName, data: bodyFonts.bold, weight: 700, style: "normal" });
   }
 
   const svg = await satori(element, {
@@ -219,9 +230,8 @@ export async function renderCarousel(
   parsed: CarouselParsed,
   branding: CarouselBranding,
 ): Promise<Buffer[]> {
-  // Resolve avatar to data URI so Satori doesn't need to fetch remote URLs
-  const resolvedBranding = branding.avatarUrl
-    ? { ...branding, avatarUrl: await resolveAvatarUrl(branding.avatarUrl) }
+  const resolvedBranding = branding.logoUrl
+    ? { ...branding, logoUrl: await resolveLogoUrl(branding.logoUrl) }
     : branding;
 
   const visualSlides = mapToVisualSlides(parsed, resolvedBranding);
@@ -241,8 +251,8 @@ export async function renderCarouselToPdf(
   parsed: CarouselParsed,
   branding: CarouselBranding,
 ): Promise<Buffer> {
-  const resolvedBranding = branding.avatarUrl
-    ? { ...branding, avatarUrl: await resolveAvatarUrl(branding.avatarUrl) }
+  const resolvedBranding = branding.logoUrl
+    ? { ...branding, logoUrl: await resolveLogoUrl(branding.logoUrl) }
     : branding;
 
   const visualSlides = mapToVisualSlides(parsed, resolvedBranding);

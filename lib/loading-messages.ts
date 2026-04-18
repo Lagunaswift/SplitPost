@@ -346,6 +346,28 @@ export const PILLAR_SUGGESTIONS_MESSAGES = [
   "Tailoring to your voice...",
 ];
 
+// ── Blog generation ──────────────────────────────────────────────────────
+
+export const BLOG_OUTLINE_MESSAGES = [
+  "Planning the structure...",
+  "Mapping the argument...",
+  "Building the outline...",
+];
+
+export const BLOG_DRAFT_MESSAGES = [
+  "Writing the first draft...",
+  "Building each section...",
+  "Working through the argument...",
+  "Getting the voice right...",
+  "Nearly there...",
+];
+
+export const BLOG_VALIDATION_MESSAGES = [
+  "Checking voice rules...",
+  "Catching violations...",
+  "Cleaning up the draft...",
+];
+
 // ── Voice audit ───────────────────────────────────────────────────────────
 
 export const VOICE_AUDIT_MESSAGES = [

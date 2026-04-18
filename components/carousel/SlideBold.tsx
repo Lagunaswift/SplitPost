@@ -3,7 +3,7 @@ import { hexToRgba, renderAccentedText } from "./slide-utils";
 
 // ── Bold Template ────────────────────────────────────────────────────────
 // Design principles:
-// - Near-black (#0A0A0A) backgrounds on every slide — no light/brand alternation
+// - Brand primaryColor backgrounds on every slide — no light/brand alternation
 // - Billboard-scale heading on cover (180px+, weight 900)
 // - Top-anchored layout: heading starts 270px from top on all slide types
 // - No avatar — brand identity via oversized typography
@@ -79,7 +79,7 @@ export function CoverSlide({
       style={{
         width: 1080,
         height: 1350,
-        background: "#0A0A0A",
+        backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -137,6 +137,15 @@ export function CoverSlide({
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         <div style={{ width: 48, height: 4, background: accentColor }} />
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {branding.logoUrl && (
+            <img
+              src={branding.logoUrl}
+              alt=""
+              width={80}
+              height={80}
+              style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+            />
+          )}
           <span style={{ fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>
             {branding.authorName}
           </span>
@@ -165,7 +174,7 @@ export function ContentSlide({
       style={{
         width: 1080,
         height: 1350,
-        background: "#0A0A0A",
+        backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -223,6 +232,7 @@ export function ContentSlide({
             color: "#E5E5E5",
             lineHeight: 1.3,
             maxWidth: 920,
+            fontFamily: branding.bodyFont || branding.headingFont || "Inter",
           }}
         >
           {slide.body}
@@ -231,6 +241,15 @@ export function ContentSlide({
 
       {/* Footer — author name/handle */}
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        {branding.logoUrl && (
+          <img
+            src={branding.logoUrl}
+            alt=""
+            width={44}
+            height={44}
+            style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover" }}
+          />
+        )}
         <span style={{ fontSize: 20, fontWeight: 600, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
@@ -258,7 +277,7 @@ export function CtaSlide({
       style={{
         width: 1080,
         height: 1350,
-        background: "#0A0A0A",
+        backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
@@ -309,7 +328,7 @@ export function CtaSlide({
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: "#FFFFFF",
-                color: "#0A0A0A",
+                color: branding.primaryColor,
                 fontSize: 30,
                 fontWeight: 700,
                 padding: "24px 48px",
@@ -326,6 +345,15 @@ export function CtaSlide({
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         <div style={{ width: 48, height: 4, background: accent }} />
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {branding.logoUrl && (
+            <img
+              src={branding.logoUrl}
+              alt=""
+              width={80}
+              height={80}
+              style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+            />
+          )}
           <span style={{ fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>
             {branding.authorName}
           </span>
