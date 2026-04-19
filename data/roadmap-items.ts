@@ -12,19 +12,6 @@ export interface RoadmapSeedItem {
 }
 
 export const roadmapItems: RoadmapSeedItem[] = [
-  // ── Shipping next ─────────────────────────────────────────────────────
-  {
-    slug: "voice-drift",
-    title: "Voice drift detection",
-    description:
-      "Flags lines in your master content that break your own voice rules before you generate. Catches the bug in your own writing you didn't know was there.",
-    bucket: "shipping_next",
-    tier: "both",
-    order: 0,
-    shippedAt: null,
-    releasePostUrl: null,
-  },
-
   // ── Planned (7 items) ─────────────────────────────────────────────────
   {
     slug: "voice-memo",
