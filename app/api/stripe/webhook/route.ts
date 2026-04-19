@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       });
 
       // Launch month double generations promo
-      const isLaunchMonth = new Date() < new Date("2026-05-15");
+      const isLaunchMonth = new Date() < new Date("2026-05-29");
       if (isLaunchMonth) {
         const bonusCount = plan === "agency" ? 40 : 15;
         try {
