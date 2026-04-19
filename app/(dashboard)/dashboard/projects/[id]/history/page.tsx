@@ -11,6 +11,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { VoiceCheckPanel } from "@/components/results/VoiceCheckPanel";
+import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
+import { CarouselPreview } from "@/components/carousel/CarouselPreview";
+import { isCarouselBrandingReady } from "@/lib/carousel-branding";
+import { updateProject } from "@/lib/db";
 
 function isBlog(entry: HistoryEntry): entry is BlogGeneration {
   return (entry as BlogGeneration).generationType === "blog";
@@ -18,13 +22,29 @@ function isBlog(entry: HistoryEntry): entry is BlogGeneration {
 
 export default function HistoryPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
-  const { user } = useAuth();
+  const { user, getIdToken } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
   const [generations, setGenerations] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedGen, setSelectedGen] = useState<HistoryEntry | null>(null);
   const [showStarredOnly, setShowStarredOnly] = useState(false);
+  const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null>(null);
+  const [renderingCarousel, setRenderingCarousel] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<"modern" | "bold">("modern");
   const router = useRouter();
+
+  useEffect(() => {
+    setCarouselImages(null);
+    setRenderingCarousel(false);
+    setRenderError(null);
+  }, [selectedGen?.id]);
+
+  useEffect(() => {
+    if (project?.carouselBranding?.templateId) {
+      setSelectedTemplate(project.carouselBranding.templateId);
+    }
+  }, [project?.carouselBranding?.templateId]);
 
   useEffect(() => {
     if (!user) return;
@@ -43,6 +63,97 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
     await toggleGenerationStar(gen.id, newVal);
     setGenerations((prev) => prev.map((g) => g.id === gen.id ? ({ ...g, starred: newVal } as HistoryEntry) : g));
     if (selectedGen?.id === gen.id) setSelectedGen({ ...gen, starred: newVal } as HistoryEntry);
+  };
+
+  const handleTemplateChange = async (templateId: "modern" | "bold") => {
+    if (!project?.carouselBranding) return;
+    if (project.carouselBranding.templateId === templateId) return;
+    setSelectedTemplate(templateId);
+    const updated = { ...project.carouselBranding, templateId };
+    setProject({ ...project, carouselBranding: updated });
+    try {
+      await updateProject(project.id, { carouselBranding: updated });
+    } catch (err) {
+      console.error("Failed to update template", err);
+    }
+  };
+
+  const handleRenderCarousel = async (result: PlatformResult) => {
+    if (!project?.carouselBranding) return;
+    setRenderingCarousel(true);
+    setRenderError(null);
+    setCarouselImages(null);
+    try {
+      const token = await getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const res = await fetch("/api/carousel/render", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          cover: result.cover?.heading
+            ? { subtitle: result.cover.subtitle, heading: result.cover.heading, description: result.cover.description }
+            : null,
+          slides: result.slides!.map((s) => ({ heading: s.heading, body: s.body })),
+          cta: result.cta?.heading
+            ? { subtitle: result.cta.subtitle, heading: result.cta.heading, button: result.cta.button }
+            : null,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Render failed");
+      }
+      const data = await res.json();
+      setCarouselImages(data.images);
+    } catch (err) {
+      setRenderError(err instanceof Error ? err.message : "Render failed");
+    } finally {
+      setRenderingCarousel(false);
+    }
+  };
+
+  const handleDownloadPdf = async (result: PlatformResult) => {
+    if (!project?.carouselBranding) return;
+    setRenderingCarousel(true);
+    setRenderError(null);
+    try {
+      const token = await getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const res = await fetch("/api/carousel/render", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          cover: result.cover?.heading
+            ? { subtitle: result.cover.subtitle, heading: result.cover.heading, description: result.cover.description }
+            : null,
+          slides: result.slides!.map((s) => ({ heading: s.heading, body: s.body })),
+          cta: result.cta?.heading
+            ? { subtitle: result.cta.subtitle, heading: result.cta.heading, button: result.cta.button }
+            : null,
+          format: "pdf",
+        }),
+      });
+      if (!res.ok) throw new Error("PDF render failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "carousel.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setRenderError(err instanceof Error ? err.message : "PDF render failed");
+    } finally {
+      setRenderingCarousel(false);
+    }
   };
 
   if (loading) {
@@ -165,7 +276,18 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         ) : (
           <div className="space-y-4">
             {selectedGen.results.map((result) => (
-              <HistoryResultCard key={result.platform} result={result} />
+              <HistoryResultCard
+                key={result.platform}
+                result={result}
+                project={project}
+                selectedTemplate={selectedTemplate}
+                onTemplateChange={handleTemplateChange}
+                onRenderCarousel={handleRenderCarousel}
+                onDownloadPdf={handleDownloadPdf}
+                carouselImages={carouselImages}
+                renderingCarousel={renderingCarousel}
+                renderError={renderError}
+              />
             ))}
           </div>
         )}
@@ -387,10 +509,25 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
   );
 }
 
-function HistoryResultCard({ result }: { result: PlatformResult }) {
+function HistoryResultCard({ result, project, selectedTemplate, onTemplateChange, onRenderCarousel, onDownloadPdf, carouselImages, renderingCarousel, renderError }: {
+  result: PlatformResult;
+  project: Project;
+  selectedTemplate: "modern" | "bold";
+  onTemplateChange: (t: "modern" | "bold") => void;
+  onRenderCarousel: (r: PlatformResult) => void;
+  onDownloadPdf: (r: PlatformResult) => void;
+  carouselImages: Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null;
+  renderingCarousel: boolean;
+  renderError: string | null;
+}) {
   const [copied, setCopied] = useState(false);
   const platformDef = PLATFORMS.find((p) => p.id === result.platform);
   const label = platformDef?.label ?? result.platform;
+
+  const hasCarouselSlides = !!(result.slides?.length && result.platform === "instagram");
+  const canRenderCarousel = hasCarouselSlides &&
+    project.carouselBranding &&
+    isCarouselBrandingReady(project.carouselBranding);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(result.content);
@@ -447,6 +584,42 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
               <p className="text-caption font-medium text-[var(--navy-hint)] mb-1">Caption</p>
               <p className="text-body-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
             </div>
+          )}
+
+          {canRenderCarousel && (
+            <div className="mt-3 flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2">
+                <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">
+                  Template
+                </span>
+                <SingleSelectRow
+                  options={["Modern", "Bold"]}
+                  selected={selectedTemplate === "bold" ? "Bold" : "Modern"}
+                  onChange={(v) => onTemplateChange(v.toLowerCase() as "modern" | "bold")}
+                />
+              </div>
+              <button
+                onClick={() => onRenderCarousel(result)}
+                disabled={renderingCarousel}
+                className="px-5 py-2.5 rounded-xl text-h6 bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
+              >
+                {renderingCarousel ? "Rendering..." : carouselImages ? "Re-render Images" : "Generate Carousel Images"}
+              </button>
+              <button
+                onClick={() => onDownloadPdf(result)}
+                disabled={renderingCarousel}
+                className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-caption font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-50 transition-colors"
+              >
+                Download PDF (LinkedIn)
+              </button>
+              {renderError && (
+                <p className="mt-2 text-caption text-[var(--rose-deep)]">{renderError}</p>
+              )}
+            </div>
+          )}
+
+          {carouselImages && hasCarouselSlides && (
+            <CarouselPreview images={carouselImages} />
           )}
         </div>
       )}
