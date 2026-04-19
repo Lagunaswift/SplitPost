@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createRequest } from "../helpers/route-caller";
 import { createMockDb, resetStore, seedDoc } from "../helpers/mock-firestore";
-import { findConfidentialLeak, CONFIDENTIAL_STRINGS } from "../helpers/confidentiality";
+import { findConfidentialLeak } from "../helpers/confidentiality";
 import { PLATFORM_CONTRACTS } from "@/specs/platforms";
 import { getCapturedEvents, resetCapturedEvents, posthogMockFactory } from "../helpers/mock-posthog";
 

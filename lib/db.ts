@@ -11,7 +11,6 @@ import {
   orderBy,
   limit as firestoreLimit,
   writeBatch,
-  Timestamp,
 } from "firebase/firestore";
 import { getDbInstance } from "./firebase";
 import { User, Project, Generation, Article, Workspace, BlogGeneration } from "./types";

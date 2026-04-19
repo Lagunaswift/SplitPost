@@ -35,6 +35,7 @@ export function Layout({ preview, children, promotional, userId }: LayoutProps) 
   return (
     <Html>
       <Head>
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@300;400;500&display=swap"
           rel="stylesheet"

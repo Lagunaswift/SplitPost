@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useAuth } from "@/lib/auth-context";
 import { LandingDemo } from "@/components/LandingDemo";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -127,7 +126,6 @@ const faqPageSchema = {
 };
 
 export default function HomePage() {
-  const { user, loading } = useAuth();
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
 
@@ -147,7 +145,7 @@ export default function HomePage() {
     if ((ref && ref.toLowerCase() === "betalist") || (source && source.toLowerCase() === "betalist")) {
       document.cookie = `acq_source=betalist;path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
       document.cookie = `ref_betalist=1;path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
-      setIsBetalist(true);
+      queueMicrotask(() => setIsBetalist(true));
     }
   }, []);
 

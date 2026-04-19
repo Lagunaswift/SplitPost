@@ -178,7 +178,6 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
       </div>
 
       {/* Google Fonts stylesheet for preview */}
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
 
       {/* Typography */}

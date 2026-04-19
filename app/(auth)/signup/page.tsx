@@ -59,7 +59,7 @@ export default function SignupPage() {
 
     const blogTouch = getCookie("first_blog_post");
     if (blogTouch) setFirstBlogPost(blogTouch);
-  }, []);
+  }, [isBetalist]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

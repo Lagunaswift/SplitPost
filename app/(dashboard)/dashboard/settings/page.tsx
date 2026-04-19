@@ -1,7 +1,6 @@
 "use client";
 
 import { useAuth } from "@/lib/auth-context";
-import { PLAN_LIMITS } from "@/lib/types";
 import { getDisplayPlan, isTrialActive, getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { ManageSubscriptionButton } from "@/components/settings/ManageSubscriptionButton";
 import { DataExportButton } from "@/components/settings/DataExportButton";
