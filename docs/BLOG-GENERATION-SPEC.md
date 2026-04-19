@@ -795,7 +795,117 @@ At 2 generations consumed:
 
 ---
 
-## 8. Future Considerations (Not in This Build)
+## 8. AEO Additions (Answer Engine Optimization)
+
+Five changes layer on top of the base pipeline described above. They target LLM-driven answer engines (ChatGPT, Perplexity, Google AI Overviews) without compromising the reader experience.
+
+### 8a. Outline step — answer-intent queries
+
+Alongside the section list, the outline pass emits 2–3 natural-language questions a reader would ask an AI assistant, each with a 40–60 word draft answer and a target section index. Example: for the keyword `coffee roastery Neston`, queries include *"is there a coffee roastery in Neston?"*, *"where can I buy freshly roasted coffee beans near Neston?"*.
+
+Outline response shape:
+
+```typescript
+interface BlogOutline {
+  sections: BlogOutlineSection[];
+  answerIntentQueries: {
+    query: string;        // natural-language question
+    answer: string;       // 40-60 word direct answer
+    targetSection: number; // 1-indexed section the answer belongs to
+  }[];
+}
+```
+
+The outline prompt gains an instruction block to generate these queries and a JSON-object response format (object with `sections` + `answerIntentQueries`). `parseBlogOutline` stays backwards compatible: a bare array response is coerced to `{ sections, answerIntentQueries: [] }`.
+
+### 8b. Draft step — answer-first section structure
+
+Each major H2 opens with a direct 40–60 word answer before expanding into detail. The answer-intent queries are inlined in the draft instructions so the generator knows which section answers which question.
+
+Added to the cacheable static block:
+
+```
+ANSWER-FIRST STRUCTURE:
+- Each major H2 section should open with a direct, concise answer
+  (40-60 words) to the question that section addresses.
+- Then expand with supporting detail, examples, and depth.
+- This structure serves both readers (who get the point immediately)
+  and answer engines (which extract the opening as a citation).
+- The answer-intent queries in the draft brief indicate which questions
+  each section should answer directly in its opening lines.
+```
+
+### 8c. FAQ schema output
+
+After the metadata block, the draft emits 3–5 FAQ pairs separated by `===`:
+
+```
+FAQ SCHEMA — include after the metadata section, separated by "===":
+FAQ_Q: [question in natural language]
+FAQ_A: [40-60 word direct answer]
+```
+
+Derived from the answer-intent queries plus any other natural questions the article answers. Each answer must be self-contained (no "as mentioned above"). These become JSON-LD FAQ schema for the page.
+
+### 8d. Article schema output
+
+After FAQ, the draft emits Article schema fields separated by `===`:
+
+```
+ARTICLE SCHEMA — include after FAQ section, separated by "===":
+SCHEMA_HEADLINE: [article headline]
+SCHEMA_DESCRIPTION: [meta description]
+SCHEMA_AUTHOR: [from project settings]
+SCHEMA_PUBLISHER: [from project settings]
+SCHEMA_DATE: [generation date]
+```
+
+The route passes author, publisher, and date into the draft prompt; the LLM echoes them back verbatim and fills HEADLINE/DESCRIPTION from the article. Users paste the rendered JSON-LD into their CMS without touching raw schema syntax.
+
+### 8e. Parse result extension
+
+```typescript
+interface BlogParseResult {
+  article: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  faqPairs: { question: string; answer: string }[];
+  articleSchema: {
+    headline: string;
+    description: string;
+    author: string;
+    publisher: string;
+    date: string;
+  } | null;
+  violations: string;
+}
+```
+
+`parseBlogOutput` splits the content on `===` separators and classifies each block by marker (`FAQ_Q`/`FAQ_A` → FAQ block, `SCHEMA_*` → Article block). Metadata extraction stays on the first block. Firestore writes default `faqPairs` to `[]` and `articleSchema` to `null` per the no-undefined rule.
+
+### 8f. Validation pass — AEO compliance checks
+
+Added to `assembleBlogValidationPrompt`:
+
+```
+AEO COMPLIANCE:
+- Check that each major H2 section opens with a direct answer
+  (40-60 words) before expanding. If a section buries the
+  answer after three paragraphs of context, move the answer
+  to the opening.
+- Check that FAQ answers are self-contained. Each answer must
+  make sense without reading the article. No "as mentioned
+  above" or "see the section on X."
+- Check entity consistency: the brand name, location names,
+  and product names must be spelled identically every time
+  they appear.
+```
+
+A preservation rule is also added: the validator must not reorder or strip the `===` separators or the METADATA / FAQ / SCHEMA blocks.
+
+---
+
+## 9. Future Considerations (Not in This Build)
 
 - **Master content as blog input:** paste existing content and have Opus expand/restructure it into a full blog post. Different from the current topic-to-article flow. Likely a v2 addition.
 - **Blog series:** generate an outline for a multi-part series, then generate each post individually. Requires a series-level data model.

@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
       const rawText = response.content[0].type === "text" ? response.content[0].text : "";
       const outline = parseBlogOutline(rawText);
 
-      if (!outline || outline.length === 0) {
+      if (!outline || outline.sections.length === 0) {
         return apiError({ error: "Failed to generate outline. Please try again.", code: "GENERATE_BLOG.OUTLINE_PARSE", status: 500 });
       }
 
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
   }
 
   // ── DRAFT STEP ──
-  if (!reqOutline || reqOutline.length === 0) {
+  if (!reqOutline || reqOutline.sections.length === 0) {
     return apiError({ error: "Outline is required for draft generation.", code: "INPUT.VALIDATION", status: 400 });
   }
 
@@ -154,8 +154,14 @@ export async function POST(request: NextRequest) {
 
   try {
     // Pass 1: Draft with Opus
+    const generationDate = new Date().toISOString().slice(0, 10);
+    const schemaInputs = {
+      author: project.name,
+      publisher: project.name,
+      date: generationDate,
+    };
     const { staticBlock, draftInstructions } = assembleBlogDraftPrompt(
-      project, pillar, topic, reqOutline, targetKeyword, targetLength, outputFormat, blogSettings
+      project, pillar, topic, reqOutline, targetKeyword, targetLength, outputFormat, blogSettings, schemaInputs
     );
 
     const genResponse = await anthropic.messages.create({
@@ -213,7 +219,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse output
-    const { article, metaTitle, metaDescription, violations } = parseBlogOutput(rawValidated);
+    const { article, metaTitle, metaDescription, faqPairs, articleSchema, violations } = parseBlogOutput(rawValidated);
 
     // Increment usage
     await incrementUsage(userId, blogCost);
@@ -235,11 +241,14 @@ export async function POST(request: NextRequest) {
         targetKeyword: targetKeyword ?? "",
         targetLength,
         outputFormat,
-        outline: reqOutline,
+        outline: reqOutline.sections,
+        answerIntentQueries: reqOutline.answerIntentQueries ?? [],
         draft: article,
         rawDraft,
         metaTitle: metaTitle ?? "",
         metaDescription: metaDescription ?? "",
+        faqPairs: faqPairs ?? [],
+        articleSchema: articleSchema ?? null,
         violations: violations ?? "NONE",
         cost_usd: totalCostUsd,
         opus_cost_usd: costAccumulator.opusCostUsd,
@@ -277,6 +286,8 @@ export async function POST(request: NextRequest) {
       article,
       metaTitle,
       metaDescription,
+      faqPairs,
+      articleSchema,
       violations,
       outline: reqOutline,
       ...(generationId && { generationId }),

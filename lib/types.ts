@@ -198,6 +198,30 @@ export interface BlogOutlineSection {
   headingLevel: "h2" | "h3";
 }
 
+export interface AnswerIntentQuery {
+  query: string;          // natural-language question a reader would ask an AI assistant
+  answer: string;         // 40-60 word direct answer the article must deliver
+  targetSection: number;  // 1-indexed section in BlogOutline.sections this answer belongs to
+}
+
+export interface BlogOutline {
+  sections: BlogOutlineSection[];
+  answerIntentQueries: AnswerIntentQuery[];
+}
+
+export interface FaqPair {
+  question: string;
+  answer: string;
+}
+
+export interface BlogArticleSchema {
+  headline: string;
+  description: string;
+  author: string;
+  publisher: string;
+  date: string;
+}
+
 export interface BlogGeneration {
   id: string;
   userId: string;
@@ -210,10 +234,13 @@ export interface BlogGeneration {
   targetLength: "short" | "medium" | "long";
   outputFormat: "html" | "markdown";
   outline: BlogOutlineSection[];
+  answerIntentQueries: AnswerIntentQuery[];
   draft: string;
   rawDraft?: string;
   metaTitle?: string;
   metaDescription?: string;
+  faqPairs: FaqPair[];
+  articleSchema: BlogArticleSchema | null;
   violations?: string;
   cost_usd: number;
   opus_cost_usd: number;
