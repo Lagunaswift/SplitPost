@@ -185,7 +185,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-h2 text-[var(--navy)]">Projects</h1>
         </div>
-        <div className="flex flex-wrap gap-2 sm:gap-3">
+        <div data-tour="action-buttons" className="flex flex-wrap gap-2 sm:gap-3">
           {trashedProjects.length > 0 && (
             <button
               onClick={() => setShowTrash(!showTrash)}
@@ -319,7 +319,7 @@ export default function DashboardPage() {
           action={{ label: "Create Project", href: "/dashboard/projects/new" }}
         />
       ) : (
-        <div className="mt-section grid gap-snug sm:grid-cols-2 lg:grid-cols-3">
+        <div data-tour="projects-grid" className="mt-section grid gap-snug sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
             <div
               key={project.id}
@@ -395,7 +395,7 @@ export default function DashboardPage() {
       {!loading && projects.length > 0 && (
         <div className="mt-section grid gap-default lg:grid-cols-3">
           {/* Usage Widget */}
-          <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
+          <div data-tour="usage-widget" className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
             <h3 className="text-h6 text-[var(--navy)]">
               {isTrialActive(user) ? "Pro Trial Usage" : "Usage This Period"}
             </h3>
@@ -500,7 +500,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Recent Activity Feed */}
-          <div className="lg:col-span-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
+          <div data-tour="activity-feed" className="lg:col-span-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
             <h3 className="text-h6 text-[var(--navy)]">Recent Activity</h3>
             {recentGenerations.length === 0 ? (
               <p className="mt-3 text-body-sm text-[var(--navy-hint)]">No generations yet.</p>

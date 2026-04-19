@@ -258,7 +258,7 @@ export default function VoiceEditorPage() {
       </div>
 
       {/* Authority Model */}
-      <Section label="Voice identity">
+      <Section label="Voice identity" tourId="voice-identity">
         <AuthorityModelSelector
           selected={selectedModelKey}
           onChange={(key) => {
@@ -315,7 +315,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Language Rules */}
-      <Section label="Language rules">
+      <Section label="Language rules" tourId="voice-language">
         <div className="space-y-5">
           <div>
             <label className="text-h6 mb-1.5 block">Contractions</label>
@@ -364,7 +364,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Banned Phrases */}
-      <Section label="Banned phrases">
+      <Section label="Banned phrases" tourId="voice-banned">
         <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click to toggle. Add custom bans below.</p>
         <div className="mb-4">
           <p className="text-h6 mb-2">AI filler phrases</p>
@@ -417,7 +417,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Vocabulary & Patterns */}
-      <Section label="Vocabulary & patterns">
+      <Section label="Vocabulary & patterns" tourId="voice-vocab">
         <div className="mb-6">
           <p className="text-h6 mb-2 relative">
             Preferred vocabulary
@@ -516,7 +516,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Content Pillars */}
-      <Section label="Content pillars">
+      <Section label="Content pillars" tourId="voice-pillars">
         <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click presets to add. Each includes a structural template.</p>
         <div className="flex flex-wrap gap-2 mb-4">
           {PILLAR_PRESETS.map((preset) => {
@@ -598,7 +598,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Proof & CTAs */}
-      <Section label="Proof & CTAs">
+      <Section label="Proof & CTAs" tourId="voice-proof">
         <div className="mb-5">
           <label className="text-h6 mb-1.5 block relative">
             Proof format
@@ -657,7 +657,7 @@ export default function VoiceEditorPage() {
 
       {/* Carousel Style */}
       {carouselBranding && (
-        <Section label="Carousel Style">
+        <Section label="Carousel Style" tourId="voice-carousel">
           <BrandingPanel branding={carouselBranding} onChange={setCarouselBranding} />
         </Section>
       )}
@@ -700,9 +700,9 @@ export default function VoiceEditorPage() {
   );
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({ label, children, tourId }: { label: string; children: React.ReactNode; tourId?: string }) {
   return (
-    <div className="mb-8 pb-8 border-b border-[var(--border-light)]">
+    <div className="mb-8 pb-8 border-b border-[var(--border-light)]" {...(tourId ? { "data-tour": tourId } : {})}>
       <p className="font-mono text-overline uppercase text-[var(--rose)] mb-4">
         {label}
       </p>

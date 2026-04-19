@@ -241,7 +241,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         </div>
 
         {/* Actions */}
-        <div className="mb-6 flex gap-2">
+        <div data-tour="history-actions" className="mb-6 flex gap-2">
           <button
             onClick={() => handleToggleStar(selectedGen)}
             className={`flex items-center gap-1.5 rounded-3xl border px-4 py-1.5 text-body-sm font-medium transition-colors ${
@@ -305,7 +305,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
 
       {/* Filter controls */}
       {generations.length > 0 && (
-        <div className="mt-4 flex items-center gap-3">
+        <div data-tour="history-filters" className="mt-4 flex items-center gap-3">
           <button
             onClick={() => setShowStarredOnly(!showStarredOnly)}
             className={`flex items-center gap-1.5 rounded-3xl border px-3.5 py-1.5 text-caption font-medium transition-colors ${
@@ -327,7 +327,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
       ) : filteredGenerations.length === 0 ? (
         <EmptyState title="No starred generations yet." />
       ) : (
-        <div className="mt-4 space-y-3">
+        <div data-tour="history-list" className="mt-4 space-y-3">
           {filteredGenerations.map((gen) => {
             const blog = isBlog(gen);
             const previewText = blog
