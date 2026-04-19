@@ -82,7 +82,6 @@ export default function VoiceEditorPage() {
     setSaveError(null);
     const finalVoice = { ...voice };
     if (customAuthorityModel) finalVoice.authorityModel = customAuthorityModel;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const cleanedPillars = pillars.map(({ generatingStructure: _, ...p }) => p);
     try {
       await updateProject(project.id, {
@@ -567,7 +566,7 @@ export default function VoiceEditorPage() {
           </div>
         )}
         <div className="space-y-2.5">
-          {pillars.filter((p) => !p.generatingStructure).map((pillar, i) => (
+          {pillars.filter((p) => !p.generatingStructure).map((pillar) => (
             <PillarCard
               key={pillar.id}
               pillar={pillar}

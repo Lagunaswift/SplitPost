@@ -7,7 +7,7 @@ interface LimitReachedEmailProps {
   limit: number;
 }
 
-export function LimitReachedEmail({ name, plan = "free", used = 3, limit = 3 }: LimitReachedEmailProps) {
+export function LimitReachedEmail({ name, plan = "free", used: _used = 3, limit = 3 }: LimitReachedEmailProps) {
   const upgradeTarget = plan === "free" ? "Pro" : "Agency";
   const upgradePrice = plan === "free" ? "15" : "59";
 

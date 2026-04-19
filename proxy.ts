@@ -24,7 +24,7 @@ const securityHeaders = {
   ].join("; "),
 };
 
-export function proxy(request: NextRequest) {
+export function proxy(_request: NextRequest) {
   const response = NextResponse.next();
 
   Object.entries(securityHeaders).forEach(([key, value]) => {

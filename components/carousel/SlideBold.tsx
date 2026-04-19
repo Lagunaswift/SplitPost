@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-img-element */
+// Carousel slides are exported as raster images (canvas/SVG); next/image is not applicable.
 import type { VisualSlide, CarouselBranding } from "@/lib/types";
 import { hexToRgba, renderAccentedText } from "./slide-utils";
 

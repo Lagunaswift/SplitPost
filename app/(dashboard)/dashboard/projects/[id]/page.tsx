@@ -62,7 +62,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [results, setResults] = useState<PlatformResult[]>([]);
   const [leonardoPrompt, setLeonardoPrompt] = useState<string | undefined>();
   const [error, setError] = useState("");
-  const [usage, setUsage] = useState({ used: 0, limit: 0 });
+  const [, setUsage] = useState({ used: 0, limit: 0 });
   const [simpleIntent, setSimpleIntent] = useState<SimpleIntent | null>(null);
   const [triggerSelection, setTriggerSelection] = useState<TriggerSelection | null>(null);
   const [lastGenerationId, setLastGenerationId] = useState<string | null>(null);
@@ -1559,17 +1559,6 @@ function CarouselMiniPreview({
   const isBold = templateId === "bold";
   // Bold uses primary for cover/CTA and alternates primary/secondary on content — same rule
   // but without the light cream variant. Modern uses the same rule.
-  const isSecondary = type === "content" && slideIndex !== undefined && slideIndex % 2 === 0;
-  const bg = isSecondary ? branding.secondaryColor : branding.primaryColor;
-  const isLight = (() => {
-    const r = parseInt(bg.slice(1, 3), 16) / 255;
-    const g = parseInt(bg.slice(3, 5), 16) / 255;
-    const b = parseInt(bg.slice(5, 7), 16) / 255;
-    return 0.299 * r + 0.587 * g + 0.114 * b > 0.6;
-  })();
-  const textColor = isSecondary ? branding.darkText : "#fff";
-  const mutedColor = isSecondary ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
-
   // Bold: brand-colour background, billboard typography, top-anchored — mirrors SlideBold.tsx
   if (isBold) {
     const boldAccent = branding.accentColor || branding.primaryColor;

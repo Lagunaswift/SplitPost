@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+// Preview thumbnails are rendered from in-memory data URLs; next/image is not applicable.
 import { useState } from "react";
 import JSZip from "jszip";
 
