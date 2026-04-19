@@ -222,7 +222,7 @@ export default function HomePage() {
               That assumption is wrong. The hard part is getting content out that still sounds like you wrote it.
             </p>
             <p>
-              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. The product doesn&rsquo;t help you post faster. It makes sure that what you post on each platform follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
+              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. It does make you faster, just not in the way a scheduling tool does. You paste one piece of source content and get back up to 5 platform variants already in your voice, which means no editing pass before you publish. What comes out follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
             </p>
           </div>
         </section>
