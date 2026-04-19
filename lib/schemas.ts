@@ -126,6 +126,17 @@ const blogOutlineSectionSchema = z.object({
   headingLevel: z.enum(["h2", "h3"]),
 });
 
+const answerIntentQuerySchema = z.object({
+  query: z.string().max(500),
+  answer: z.string().max(2000),
+  targetSection: z.number().int().min(1).max(20),
+});
+
+const blogOutlineSchema = z.object({
+  sections: z.array(blogOutlineSectionSchema).min(1).max(20),
+  answerIntentQueries: z.array(answerIntentQuerySchema).max(10).default([]),
+});
+
 export const GenerateBlogRequestSchema = z.object({
   projectId: idSchema,
   step: z.enum(["outline", "draft"]),
@@ -134,7 +145,7 @@ export const GenerateBlogRequestSchema = z.object({
   targetKeyword: z.string().max(200).optional(),
   targetLength: z.enum(["short", "medium", "long"]).optional(),
   outputFormat: z.enum(["html", "markdown"]).optional(),
-  outline: z.array(blogOutlineSectionSchema).min(1).max(20).optional(),
+  outline: blogOutlineSchema.optional(),
 });
 export type GenerateBlogRequest = z.infer<typeof GenerateBlogRequestSchema>;
 

@@ -1,4 +1,4 @@
-import { Project, Pillar, DEFAULT_BANNED_PHRASES, BlogSettings, BlogOutlineSection } from "./types";
+import { Project, Pillar, DEFAULT_BANNED_PHRASES, BlogSettings, BlogOutline, AnswerIntentQuery } from "./types";
 
 export function assembleBlogOutlinePrompt(
   project: Project,
@@ -41,23 +41,42 @@ export function assembleBlogOutlinePrompt(
     prompt += `\n- The outline should naturally support keyword density without stuffing`;
   }
 
-  prompt += `\n\nRespond with ONLY a JSON array. No markdown, no backticks, no explanation. Each object has:`;
-  prompt += `\n- "heading": the section heading text`;
-  prompt += `\n- "description": 1-3 sentences describing what this section covers`;
-  prompt += `\n- "headingLevel": "h2" or "h3" (use h3 for subsections under an h2)`;
+  prompt += `\n\nANSWER-INTENT QUERIES (AEO):`;
+  prompt += `\nAlongside the section outline, generate 2-3 answer-intent queries.`;
+  prompt += `\nThese are conversational questions someone would ask an AI assistant`;
+  prompt += `\nabout this topic. Not keyword-compressed — natural language.`;
+  prompt += `\nFor each query, draft a 40-60 word direct answer.`;
+  prompt += `\nMap each query to the 1-indexed section that should contain the answer in its opening lines.`;
+
+  prompt += `\n\nRespond with ONLY a JSON object. No markdown, no backticks, no explanation. The object has:`;
+  prompt += `\n- "sections": array of section objects, each with:`;
+  prompt += `\n    - "heading": the section heading text`;
+  prompt += `\n    - "description": 1-3 sentences describing what this section covers`;
+  prompt += `\n    - "headingLevel": "h2" or "h3" (use h3 for subsections under an h2)`;
+  prompt += `\n- "answerIntentQueries": array of 2-3 objects, each with:`;
+  prompt += `\n    - "query": the natural-language question`;
+  prompt += `\n    - "answer": a 40-60 word direct answer`;
+  prompt += `\n    - "targetSection": 1-indexed section number this answer belongs to`;
 
   return prompt;
+}
+
+export interface BlogDraftSchemaInputs {
+  author: string;
+  publisher: string;
+  date: string; // ISO YYYY-MM-DD — the generation date the article will cite
 }
 
 export function assembleBlogDraftPrompt(
   project: Project,
   pillar: Pillar,
   topic: string,
-  outline: BlogOutlineSection[],
+  outline: BlogOutline,
   targetKeyword: string | undefined,
   targetLength: "short" | "medium" | "long",
   outputFormat: "html" | "markdown",
-  blogSettings: BlogSettings
+  blogSettings: BlogSettings,
+  schemaInputs: BlogDraftSchemaInputs
 ): { staticBlock: string; draftInstructions: string } {
   const v = project.voice;
 
@@ -113,6 +132,15 @@ export function assembleBlogDraftPrompt(
   staticBlock += `\n- No summary paragraph at the end that restates everything. If the argument is complete, stop.`;
   staticBlock += `\n- No AI signposting: "let us delve", "it is worth noting", "in today's world."`;
 
+  staticBlock += `\n\nANSWER-FIRST STRUCTURE:`;
+  staticBlock += `\n- Each major H2 section should open with a direct, concise answer`;
+  staticBlock += `\n  (40-60 words) to the question that section addresses.`;
+  staticBlock += `\n- Then expand with supporting detail, examples, and depth.`;
+  staticBlock += `\n- This structure serves both readers (who get the point immediately)`;
+  staticBlock += `\n  and answer engines (which extract the opening as a citation).`;
+  staticBlock += `\n- The answer-intent queries in the draft brief indicate which questions`;
+  staticBlock += `\n  each section should answer directly in its opening lines.`;
+
   staticBlock += `\n\nSTRUCTURAL RULES:`;
   staticBlock += `\n- Never start consecutive paragraphs with the same word or grammatical structure.`;
   staticBlock += `\n- Vary sentence length. Mix short declarative sentences with longer compound ones.`;
@@ -132,10 +160,20 @@ export function assembleBlogDraftPrompt(
   }
 
   draftInstructions += `\n\nAPPROVED OUTLINE — follow this structure:`;
-  outline.forEach((section, i) => {
+  outline.sections.forEach((section, i) => {
     draftInstructions += `\n${i + 1}. [${section.headingLevel.toUpperCase()}] ${section.heading}`;
     draftInstructions += `\n   ${section.description}`;
   });
+
+  const queries = outline.answerIntentQueries ?? [];
+  if (queries.length > 0) {
+    draftInstructions += `\n\nANSWER-INTENT QUERIES — each listed question must be answered directly in the first 40-60 words of the mapped section:`;
+    queries.forEach((q: AnswerIntentQuery) => {
+      draftInstructions += `\n- Section ${q.targetSection}: "${q.query}"`;
+      draftInstructions += `\n  Draft answer: ${q.answer}`;
+    });
+    draftInstructions += `\nRewrite the draft answer in the project voice. Keep it 40-60 words and self-contained.`;
+  }
 
   if (blogSettings.ctaPrimary.label && blogSettings.ctaPrimary.url) {
     draftInstructions += `\n\nCTA SECTION:`;
@@ -168,6 +206,20 @@ export function assembleBlogDraftPrompt(
     draftInstructions += `\nMETA_TITLE: (under 60 characters, includes primary keyword)`;
     draftInstructions += `\nMETA_DESCRIPTION: (under 155 characters, includes primary keyword, promises mechanism-level value)`;
   }
+
+  draftInstructions += `\n\nFAQ SCHEMA — include after the metadata section, separated by "===":`;
+  draftInstructions += `\nGenerate 3-5 FAQ pairs in this format:`;
+  draftInstructions += `\nFAQ_Q: [question in natural language]`;
+  draftInstructions += `\nFAQ_A: [40-60 word direct answer]`;
+  draftInstructions += `\nDerive the first pairs from the answer-intent queries above; add any other natural questions the article answers. Each answer must be self-contained and make sense without reading the article.`;
+
+  draftInstructions += `\n\nARTICLE SCHEMA — include after FAQ section, separated by "===":`;
+  draftInstructions += `\nSCHEMA_HEADLINE: [article headline]`;
+  draftInstructions += `\nSCHEMA_DESCRIPTION: [meta description]`;
+  draftInstructions += `\nSCHEMA_AUTHOR: ${schemaInputs.author}`;
+  draftInstructions += `\nSCHEMA_PUBLISHER: ${schemaInputs.publisher}`;
+  draftInstructions += `\nSCHEMA_DATE: ${schemaInputs.date}`;
+  draftInstructions += `\nEcho SCHEMA_AUTHOR, SCHEMA_PUBLISHER, and SCHEMA_DATE exactly as given above. Fill SCHEMA_HEADLINE and SCHEMA_DESCRIPTION from the article.`;
 
   return { staticBlock, draftInstructions };
 }
@@ -220,6 +272,20 @@ export function assembleBlogValidationPrompt(project: Project): string {
   prompt += `- Check for summary/recap paragraphs at the end that restate the article. Remove.\n`;
   prompt += `- Preserve all HTML/Markdown structural markers (h1, h2, h3, p, strong, a, em). Do not alter tag structure.\n`;
   prompt += `- Preserve all links exactly as written. Do not modify href values.\n`;
+  prompt += `- Preserve the METADATA, FAQ, and ARTICLE SCHEMA blocks at the end of the input. Do not reorder, merge, or strip the "===" separators.\n`;
+
+  prompt += `\n7. AEO COMPLIANCE:\n`;
+  prompt += `- Check that each major H2 section opens with a direct answer\n`;
+  prompt += `  (40-60 words) before expanding. If a section buries the\n`;
+  prompt += `  answer after three paragraphs of context, move the answer\n`;
+  prompt += `  to the opening.\n`;
+  prompt += `- Check that FAQ answers are self-contained. Each answer must\n`;
+  prompt += `  make sense without reading the article. No "as mentioned\n`;
+  prompt += `  above" or "see the section on X."\n`;
+  prompt += `- Check entity consistency: the brand name, location names,\n`;
+  prompt += `  and product names must be spelled identically every time\n`;
+  prompt += `  they appear. "Elephant Collective" not sometimes "Elephant"\n`;
+  prompt += `  and sometimes "The Elephant Collective."\n`;
 
   prompt += `\nCRITICAL OUTPUT RULES:`;
   prompt += `\n- Do NOT write "I need to check...", "Let me review...", or any analysis.`;

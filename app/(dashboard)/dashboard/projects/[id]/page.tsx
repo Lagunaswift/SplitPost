@@ -22,7 +22,8 @@ import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 import { GENERATION_MESSAGES, buildGenerationMessages, BLOG_OUTLINE_MESSAGES, BLOG_DRAFT_MESSAGES, BLOG_VALIDATION_MESSAGES } from "@/lib/loading-messages";
-import type { BlogOutlineSection } from "@/lib/types";
+import type { BlogOutline, BlogArticleSchema, FaqPair } from "@/lib/types";
+import { buildArticleLd, buildFaqPageLd } from "@/lib/json-ld";
 import { GenerationCardSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProjectPageSkeleton } from "@/components/ui/skeleton";
@@ -81,10 +82,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [blogKeyword, setBlogKeyword] = useState("");
   const [blogLength, setBlogLength] = useState<"short" | "medium" | "long">("medium");
   const [blogFormat, setBlogFormat] = useState<"html" | "markdown">("html");
-  const [blogOutline, setBlogOutline] = useState<BlogOutlineSection[] | null>(null);
+  const [blogOutline, setBlogOutline] = useState<BlogOutline | null>(null);
   const [blogArticle, setBlogArticle] = useState<string | null>(null);
   const [blogMetaTitle, setBlogMetaTitle] = useState<string | undefined>();
   const [blogMetaDescription, setBlogMetaDescription] = useState<string | undefined>();
+  const [blogFaqPairs, setBlogFaqPairs] = useState<FaqPair[]>([]);
+  const [blogArticleSchema, setBlogArticleSchema] = useState<BlogArticleSchema | null>(null);
   const [blogViolations, setBlogViolations] = useState<string | undefined>();
   const [blogPhase, setBlogPhase] = useState<"idle" | "outline" | "draft">("idle");
 
@@ -336,6 +339,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     setBlogArticle(null);
     setBlogMetaTitle(undefined);
     setBlogMetaDescription(undefined);
+    setBlogFaqPairs([]);
+    setBlogArticleSchema(null);
     setBlogViolations(undefined);
 
     try {
@@ -380,11 +385,13 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   };
 
   const handleGenerateBlogDraft = async () => {
-    if (!user || !project || !pillarId || !blogTopic.trim() || !blogOutline?.length) return;
+    if (!user || !project || !pillarId || !blogTopic.trim() || !blogOutline?.sections.length) return;
     setGenerating(true);
     setBlogPhase("draft");
     setError("");
     setBlogArticle(null);
+    setBlogFaqPairs([]);
+    setBlogArticleSchema(null);
 
     if (shouldRequestPermission) requestPermission();
 
@@ -417,6 +424,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       setBlogArticle(data.article);
       setBlogMetaTitle(data.metaTitle);
       setBlogMetaDescription(data.metaDescription);
+      setBlogFaqPairs(Array.isArray(data.faqPairs) ? data.faqPairs : []);
+      setBlogArticleSchema(data.articleSchema ?? null);
       setBlogViolations(data.violations);
       if (project) notify(project.name);
       setUsage((prev) => ({ ...prev, used: prev.used + (effectiveLimits.blogGenCost ?? 2) }));
@@ -1135,7 +1144,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               <p className="text-caption text-[var(--navy-hint)]">
                 Edit the outline below, then click Generate Draft when ready. Outline generation does not consume generations.
               </p>
-              {blogOutline.map((section, i) => (
+              {blogOutline.sections.map((section, i) => (
                 <div key={i} className="rounded-xl bg-[var(--card-bg)] border border-[var(--border)] p-4 space-y-2">
                   <div className="flex items-center gap-2">
                     <span className="text-overline text-[var(--navy-hint)] uppercase">
@@ -1145,12 +1154,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                       onClick={() => {
                         setBlogOutline((prev) => {
                           if (!prev) return prev;
-                          const updated = [...prev];
+                          const updated = [...prev.sections];
                           updated[i] = {
                             ...updated[i],
                             headingLevel: updated[i].headingLevel === "h2" ? "h3" : "h2",
                           };
-                          return updated;
+                          return { ...prev, sections: updated };
                         });
                       }}
                       className="text-overline text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
@@ -1160,7 +1169,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     <div className="flex-1" />
                     <button
                       onClick={() => {
-                        setBlogOutline((prev) => prev ? prev.filter((_, j) => j !== i) : prev);
+                        setBlogOutline((prev) => prev ? { ...prev, sections: prev.sections.filter((_, j) => j !== i) } : prev);
                       }}
                       className="text-caption text-[var(--navy-hint)] hover:text-[var(--rose-deep)] transition-colors"
                     >
@@ -1172,9 +1181,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     onChange={(e) => {
                       setBlogOutline((prev) => {
                         if (!prev) return prev;
-                        const updated = [...prev];
+                        const updated = [...prev.sections];
                         updated[i] = { ...updated[i], heading: e.target.value };
-                        return updated;
+                        return { ...prev, sections: updated };
                       });
                     }}
                     className="w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-h6 text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
@@ -1185,9 +1194,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     onChange={(e) => {
                       setBlogOutline((prev) => {
                         if (!prev) return prev;
-                        const updated = [...prev];
+                        const updated = [...prev.sections];
                         updated[i] = { ...updated[i], description: e.target.value };
-                        return updated;
+                        return { ...prev, sections: updated };
                       });
                     }}
                     rows={2}
@@ -1198,7 +1207,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               ))}
               <button
                 onClick={() => {
-                  setBlogOutline((prev) => prev ? [...prev, { heading: "", description: "", headingLevel: "h2" }] : prev);
+                  setBlogOutline((prev) =>
+                    prev
+                      ? { ...prev, sections: [...prev.sections, { heading: "", description: "", headingLevel: "h2" }] }
+                      : prev,
+                  );
                 }}
                 className="w-full rounded-xl border border-dashed border-[var(--border)] py-3 text-body-sm text-[var(--navy-hint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
               >
@@ -1243,6 +1256,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               {/* Article preview */}
               <BlogArticlePreview article={blogArticle} format={blogFormat} />
 
+              {/* FAQ + JSON-LD schema */}
+              {(blogFaqPairs.length > 0 || blogArticleSchema) && (
+                <BlogSchemaPanel faqPairs={blogFaqPairs} articleSchema={blogArticleSchema} />
+              )}
+
               {/* Violations */}
               {blogViolations && blogViolations !== "NONE" && (
                 <details className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4">
@@ -1268,6 +1286,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     setBlogOutline(null);
                     setBlogMetaTitle(undefined);
                     setBlogMetaDescription(undefined);
+                    setBlogFaqPairs([]);
+                    setBlogArticleSchema(null);
                     setBlogViolations(undefined);
                   }}
                   className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-h6 text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
@@ -2290,6 +2310,66 @@ function BlogCopyButton({ article, format }: { article: string; format: "html" |
     >
       {copied ? "Copied" : `Copy ${format === "html" ? "HTML" : "Markdown"}`}
     </button>
+  );
+}
+
+function BlogSchemaPanel({
+  faqPairs,
+  articleSchema,
+}: {
+  faqPairs: FaqPair[];
+  articleSchema: BlogArticleSchema | null;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const faqLd = buildFaqPageLd(faqPairs);
+  const articleLd = articleSchema ? buildArticleLd(articleSchema) : null;
+  const blocks = [articleLd, faqLd].filter((b): b is Record<string, unknown> => b !== null);
+
+  if (blocks.length === 0) return null;
+
+  const jsonLd = blocks
+    .map((b) => `<script type="application/ld+json">\n${JSON.stringify(b, null, 2)}\n</script>`)
+    .join("\n");
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(jsonLd);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">Structured Data (JSON-LD)</p>
+        <button
+          onClick={handleCopy}
+          className={`rounded-3xl border px-3 py-1 text-caption transition-colors ${
+            copied
+              ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+              : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-white hover:text-[var(--navy)]"
+          }`}
+        >
+          {copied ? "Copied" : "Copy JSON-LD"}
+        </button>
+      </div>
+      {faqPairs.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-overline text-[var(--navy-hint)]">FAQ ({faqPairs.length})</p>
+          <ul className="space-y-2">
+            {faqPairs.map((pair, i) => (
+              <li key={i} className="rounded-lg bg-white border border-[var(--border)] p-3">
+                <p className="text-body-sm text-[var(--navy)] font-medium">{pair.question}</p>
+                <p className="mt-1 text-body-sm text-[var(--navy-soft)]">{pair.answer}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-caption text-[var(--navy-hint)]">
+        Paste the JSON-LD into the &lt;head&gt; of your blog post page. Answer engines use it to cite and summarise the article.
+      </p>
+    </div>
   );
 }
 
