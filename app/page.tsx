@@ -183,7 +183,7 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
-                Paste your content. Get a week of posts across the platforms you publish on. Every line checked against your voice rules before you see it.
+                Paste one piece of content. Get platform-native output for 7 platforms, each one validated against your voice rules before you see it. Set your rules once. Every generation after that is enforced automatically.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
@@ -203,6 +203,30 @@ export default function HomePage() {
             <div className="bg-[var(--white-deep)] rounded-3xl p-4">
               <LandingDemo />
             </div>
+          </div>
+        </section>
+
+        {/* ── 2.25. THE WRONG MARKET ── */}
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+            The real problem
+          </p>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            Every content tool is solving the wrong problem
+          </h2>
+          <div className="mt-8 max-w-[780px] space-y-6 text-base leading-relaxed text-[var(--navy-soft)] font-body">
+            <p>
+              There are two markets in content repurposing. The Scheduling Market is where every tool competes: faster posting, more platforms, calendar integrations, bulk queues. Buffer, SocialBee, Hootsuite, and Jasper all live here. The assumption is that the hard part is getting content out.
+            </p>
+            <p>
+              That assumption is wrong. The hard part is getting content out that still sounds like you wrote it.
+            </p>
+            <p>
+              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. The product doesn&rsquo;t help you post faster. It makes sure that what you post on each platform follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
+            </p>
+            <p>
+              Most tools skip this because it&rsquo;s harder to build. It requires a second AI pass that reads every line of output against your constraints and rewrites violations before you see anything. That&rsquo;s what SplitPost&trade; does.
+            </p>
           </div>
         </section>
 
@@ -262,6 +286,9 @@ export default function HomePage() {
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Generic AI output vs. voice-enforced output
           </h2>
+          <p className="mt-4 text-lg leading-relaxed text-[var(--navy-soft)] font-body max-w-[780px]">
+            Two outputs from the same source content and the same AI model. The only difference is SplitPost&rsquo;s voice rules.
+          </p>
           <div className="mt-12 grid md:grid-cols-2 gap-6">
             {/* Generic AI */}
             <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
@@ -269,7 +296,7 @@ export default function HomePage() {
                 Generic AI
               </p>
               <p className="text-base leading-relaxed text-[var(--navy-soft)] font-body">
-                <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Let&rsquo;s dive into</span> why setting boundaries with clients is so important. <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Here&rsquo;s the thing &mdash;</span> saying no can actually grow your business. When I lost my biggest client, it was a <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">total game changer</span>. <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">{"\uD83D\uDD25"}</span> Ready to set better boundaries?
+                <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Let&rsquo;s dive into</span> why building in public matters for solo founders. <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Here&rsquo;s the thing &mdash;</span> transparency is a <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">total game changer</span> when it comes to earning trust. Being open about your journey creates authentic connections with your audience. Ready to start sharing your story? <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">{"\uD83D\uDD25"}</span>
               </p>
             </div>
             {/* SplitPost */}
@@ -278,7 +305,7 @@ export default function HomePage() {
                 SplitPost&trade;
               </p>
               <p className="text-base leading-relaxed text-[var(--navy)] font-body">
-                I lost my biggest client last year because I said no to a weekend deadline. It stung. But within three months I&rsquo;d replaced them with four clients who pay on time and have never once texted me on a Sunday. <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] px-1 rounded border border-[var(--sage)]/30">Turns out the clients who leave over a reasonable no are telling you something useful about themselves.</span>
+                I published my API cost breakdown on Reddit last month. Two people told me I was undercharging. One told me the model was unsustainable. All three signed up. <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] px-1 rounded border border-[var(--sage)]/30">Transparency converts better than polish because it answers the question people are already asking: what&rsquo;s the catch.</span>
               </p>
             </div>
           </div>
@@ -287,9 +314,12 @@ export default function HomePage() {
         {/* ── 4. PAIN POINTS ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            You&rsquo;ve seen this before
+            Sound familiar?
           </p>
-          <div className="mt-10 grid md:grid-cols-3 gap-6">
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            The problems no AI tool has fixed yet
+          </h2>
+          <div className="mt-12 grid md:grid-cols-3 gap-6">
             {/* Card 1 */}
             <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
               <div className="h-1.5 bg-[var(--rose)]" />
@@ -302,10 +332,7 @@ export default function HomePage() {
                   You spend more time editing AI output than writing from scratch
                 </h3>
                 <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  Removing filler phrases, fixing contractions, adjusting register. The tool creates editing work instead of saving time.
-                </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
-                  SplitPost&trade; fixes this &mdash; catches violations before you see output.
+                  Every tool gives you something close. So you strip the em dashes, delete &ldquo;let&rsquo;s dive in&rdquo;, rewrite the hook that reads like every other LinkedIn post. You&rsquo;ve tried Jasper, Copy.ai, maybe a raw Claude or GPT prompt with a detailed system message. Generation is the fast part; editing eats the hour you saved.
                 </p>
               </div>
             </div>
@@ -320,13 +347,10 @@ export default function HomePage() {
                   <rect x="14" y="14" width="7" height="7" rx="1" />
                 </svg>
                 <h3 className="font-display text-lg mt-4 leading-snug">
-                  Your Instagram carousel reads exactly like your LinkedIn post
+                  The AI forgets your voice between sessions
                 </h3>
                 <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  Same structure, same hooks, same register. The only difference is character count. Platform context is ignored.
-                </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
-                  SplitPost&trade; fixes this &mdash; platform-native output with different structure per channel.
+                  You set the tone to &ldquo;professional but friendly&rdquo;. The first output is decent, but by the third it&rsquo;s drifted. It&rsquo;s using words you&rsquo;d never say, structures you avoid, phrases that make you cringe when they&rsquo;re attached to your name. Prompt engineering doesn&rsquo;t fix this because tone guidance is a suggestion, not a constraint.
                 </p>
               </div>
             </div>
@@ -341,13 +365,10 @@ export default function HomePage() {
                   <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                 </svg>
                 <h3 className="font-display text-lg mt-4 leading-snug">
-                  You manage multiple brands and the voice bleeds between them
+                  Every platform gets the same text at different lengths
                 </h3>
                 <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  One brand&rsquo;s tone leaks into another. The AI doesn&rsquo;t keep boundaries between projects.
-                </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
-                  SplitPost&trade; fixes this &mdash; separate voice profiles per project.
+                  A LinkedIn post shortened to 280 characters isn&rsquo;t a tweet, and a blog summary with hashtags isn&rsquo;t an Instagram caption. The tools that claim to &ldquo;repurpose&rdquo; your content are running the same prompt with a different character limit. That&rsquo;s truncation, not adaptation.
                 </p>
               </div>
             </div>
@@ -660,6 +681,42 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* ── 7.5. BUILT IN PUBLIC ── */}
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+            Built in public
+          </p>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            The build so far
+          </h2>
+          <div className="mt-12 grid md:grid-cols-3 gap-6">
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
+              <p className="font-display text-6xl text-[var(--rose)] leading-none">7</p>
+              <p className="mt-5 font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">
+                Platforms supported
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
+              <p className="font-display text-6xl text-[var(--rose)] leading-none">42</p>
+              <p className="mt-5 font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">
+                Emotional triggers in the Agency taxonomy
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
+              <p className="font-display text-6xl text-[var(--rose)] leading-none">2-pass</p>
+              <p className="mt-5 font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">
+                Every generation validated before output
+              </p>
+            </div>
+          </div>
+          <p className="mt-10 text-base leading-relaxed text-[var(--navy-soft)] font-body max-w-[780px]">
+            Solo-built, bootstrapped, shipped in public across r/LLMDevs, r/nextjs, and r/ClaudeAI. Follow the build on X{" "}
+            <a href="https://x.com/SplitPostIO" target="_blank" rel="noopener noreferrer" className="text-[var(--rose)] underline underline-offset-2 hover:no-underline">
+              @SplitPostIO
+            </a>.
+          </p>
+        </section>
+
         {/* ── 8. PRICING ── */}
         <section id="pricing" className="py-28 scroll-mt-20 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
@@ -795,16 +852,16 @@ export default function HomePage() {
         {/* ── 10. CTA ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6 text-center">
           <h2 className="font-display text-4xl max-md:text-3xl font-normal leading-tight tracking-tight max-w-[640px] mx-auto">
-            Content repurposing tools match your voice. <em className="text-[var(--rose)]">SplitPost&trade; enforces it.</em>
+            Set your voice rules once. <em className="text-[var(--rose)]">Post everywhere without editing.</em>
           </h2>
           <p className="mt-5 text-lg text-[var(--navy-soft)] font-body">
-            Define your rules. Paste your content. Get output that sounds like you.
+            Free tier. 3 generations per month. Full two-pass validation. No credit card.
           </p>
           <Link
             href="/signup"
             className="mt-8 inline-block bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
           >
-            Get started free
+            Start free
           </Link>
         </section>
       </main>
