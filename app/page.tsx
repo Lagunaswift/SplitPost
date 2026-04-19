@@ -17,10 +17,10 @@ const PRICES: Record<Currency, { symbol: string; free: number; pro: number; agen
 };
 
 const FAQ_DATA = [
-  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost\u2122 enforces specific constraints using a two-pass system. You define banned phrases, sentence structures, formality rules, and platform register. The first pass generates, the second validates and rewrites anything that breaks a rule. The output follows your rules. It doesn\u2019t approximate them." },
+  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost\u2122 enforces specific constraints you define: banned phrases, sentence structures, formality rules, and platform register. Every line of output is checked against your rules, and anything that breaks one gets rewritten before you see it. The output follows your rules. It doesn\u2019t approximate them." },
   { q: "What are emotional triggers and ad copy mode?", a: "Emotional triggers let you control the emotional register of your output. On Pro you pick from five intent modes (educate, persuade, build trust, create urgency, inspire). On Agency you get the full taxonomy: 42 specific triggers across 7 categories, mapped to audience awareness phases so the emotional lever matches where your reader is in the buying cycle. Ad copy mode is a separate generation path for paid ads. You describe your offer, pick your ad platforms (Meta, Google Search, Google Display, YouTube, TikTok), set an awareness phase (cold, warm, hot), and SplitPost generates platform-native ad copy with the correct character limits per slot. Same voice enforcement as organic." },
 
-  { q: "What does \u201Ctwo-pass validation\u201D actually mean?", a: "The first AI pass generates platform-native output from your content. The second pass reads every line against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
+  { q: "How does SplitPost enforce my voice rules?", a: "Every line of your generated output is checked against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
   { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
   { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
   { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That\u2019s it." },
@@ -28,10 +28,9 @@ const FAQ_DATA = [
   { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost\u2122 frames the output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it\u2019s copy and paste." },
   { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 15 generations with up to 4 platforms per generation. Upgrade or cancel any time." },
-  { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t validate output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost\u2019s second pass catches drift and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
+  { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t check output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost catches drift line by line and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
   { q: "What happens to my content? Do you train on it?", a: "Your content is processed through our AI provider\u2019s API with zero data retention enabled. They don\u2019t store your inputs or outputs and don\u2019t use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
-  { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. The validation pass catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read it before posting, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
-  { q: "What AI models does it use?", a: "Generation and validation each run on a separate model. The two-model architecture means the validator has no bias toward its own output. We pick models based on constraint adherence, not brand." },
+  { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. SplitPost catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read it before posting, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
   { q: "Can I import content from a URL?", a: "Not yet. Paste your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
   { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
 ];
@@ -99,7 +98,7 @@ const softwareAppSchema = {
     ],
   },
   featureList: [
-    "Two-pass voice validation",
+    "Line-by-line voice rule enforcement with automatic rewriting",
     "Platform-native content generation",
     "Voice rule enforcement with banned phrases and sentence pattern rewriting",
     "Output for Instagram carousel, Instagram post, Instagram reel, Instagram story, LinkedIn, Twitter/X, Threads, Reddit, Facebook, TikTok",
@@ -414,7 +413,7 @@ export default function HomePage() {
               <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">03</p>
               <h3 className="font-display text-xl mt-4">Get enforced output</h3>
               <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                Two AI passes: generate then validate. Every rule is checked. Violations are rewritten before you see results.
+                Every rule is checked against every line. Violations are rewritten before you see results.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <p className="text-sm text-[var(--navy)] font-body leading-relaxed">
@@ -556,7 +555,7 @@ export default function HomePage() {
               {
                 label: "Ad copy generation",
                 tier: "pro",
-                desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Same voice rules. Same two-pass validation.",
+                desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Same voice rules. Same enforcement on every line.",
                 visual: (
                   <div className="flex items-center gap-2 text-overline font-mono">
                     <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">Organic</span>
@@ -568,13 +567,13 @@ export default function HomePage() {
                 ),
               },
               {
-                label: "Two-pass validation",
-                desc: "A generation model writes. A separate validation model checks every line against your rules. Violations are caught and rewritten automatically.",
+                label: "Voice enforcement",
+                desc: "Every line of output is checked against your rules. Violations are caught and rewritten automatically, so you only see the version that follows your voice.",
                 visual: (
                   <div className="flex items-center gap-2 text-overline font-mono">
-                    <span className="bg-[var(--rose-light)] text-[var(--rose)] rounded px-2 py-0.5">Generate</span>
+                    <span className="bg-[var(--rose-light)] text-[var(--rose)] rounded px-2 py-0.5">Your rules</span>
                     <span className="text-[var(--navy-soft)]">&rarr;</span>
-                    <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">Validate</span>
+                    <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">Enforced output</span>
                   </div>
                 ),
               },

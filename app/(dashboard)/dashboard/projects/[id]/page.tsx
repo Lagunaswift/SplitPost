@@ -2346,7 +2346,7 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
         <div className="mt-3 text-caption text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
       )}
 
-      {/* Voice check panel — shows violations caught by the validation pass */}
+      {/* Voice check panel — shows violations caught during voice enforcement */}
       {result.violations && (
         <div className="mt-4">
           <VoiceCheckPanel violations={result.violations} />

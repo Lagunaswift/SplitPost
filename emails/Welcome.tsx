@@ -9,12 +9,12 @@ export function WelcomeEmail({ name }: WelcomeEmailProps) {
     <Layout preview="Your SplitPost account is ready">
       <Heading>{name ? `Welcome, ${name}` : "Welcome to SplitPost"}</Heading>
       <Paragraph>
-        Your account is set up. You have 3 free generations to test the two-pass
-        system with your own content and voice rules.
+        Your account is set up. You have 3 free generations to try SplitPost
+        with your own content and voice rules.
       </Paragraph>
       <Paragraph>
         Create a project, define your voice constraints, paste your content, and
-        generate. The validation pass enforces your rules on every line.
+        generate. Your rules are enforced on every line of every output.
       </Paragraph>
       <Button href="https://splitpost.io/dashboard">Go to your dashboard</Button>
     </Layout>

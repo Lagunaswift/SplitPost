@@ -8,9 +8,9 @@ tags: ["content repurposing", "AI tools", "brand voice", "comparison"]
 ogImage: "/blog/og/repurposing-tools-compared.png"
 faqSchema:
   - question: "What are the different types of AI content repurposing tools?"
-    answer: "Content repurposing tools fall into three categories. Distribution tools (Repurpose.io, Buffer) automate posting across platforms but don't generate new content. Generation tools (Jasper, Copy.ai, Lately.ai) create new text using tone matching from your writing samples. Enforcement tools validate every line of generated output against explicit voice constraints before you see it."
+    answer: "Content repurposing tools fall into three categories. Distribution tools (Repurpose.io, Buffer) automate posting across platforms but don't generate new content. Generation tools (Jasper, Copy.ai, Lately.ai) create new text using tone matching from your writing samples. Enforcement tools check every line of generated output against explicit voice constraints before you see it."
   - question: "Which AI repurposing tool is best for keeping brand voice consistent?"
-    answer: "Tools that enforce voice constraints produce more consistent output than tools that match tone from samples. Tone matching drifts over time because the model's training prior dominates your writing samples. Voice enforcement defines explicit rules, including banned phrases and sentence patterns with BAD and GOOD examples, and validates output against them after generation."
+    answer: "Tools that enforce voice constraints produce more consistent output than tools that match tone from samples. Tone matching drifts over time because the model's training prior dominates your writing samples. Voice enforcement defines explicit rules, including banned phrases and sentence patterns with BAD and GOOD examples, and checks every line of output against them."
   - question: "What is the difference between content distribution and content repurposing?"
     answer: "Distribution moves the same content between platforms, sometimes resizing video or adjusting format. Repurposing rebuilds content from scratch for each platform's native format and audience expectations. A LinkedIn post and a tweet from the same source material should be structurally different pieces, not the same paragraph at different character counts."
   - question: "Do AI content tools actually sound like my brand?"
@@ -53,7 +53,7 @@ This is the category I built SplitPost into because the first two categories kep
 
 Voice enforcement means defining your brand voice as explicit, testable constraints rather than statistical approximations. Banned phrases, banned sentence patterns (each with a BAD example and a GOOD replacement), vocabulary to always use, vocabulary to never use, contraction rules, emoji rules, formatting rules, and per-platform register notes. Every parameter is visible and editable.
 
-A two-pass system then generates content in the first pass and validates every line against the full constraint set in the second pass. Violations get rewritten before you see the output. The second pass exists because even detailed system prompts drift. A constraint like "never use em dashes" works most of the time during generation. The validation pass catches the rest.
+A system with enforcement then generates content and checks every line of that output against the full constraint set. Violations get rewritten before you see the output. Enforcement exists because even detailed system prompts drift. A constraint like "never use em dashes" works most of the time during generation. Rule enforcement catches the rest.
 
 The difference from generation tools is structural. Tone matching says "sound like this." Voice enforcement says "never do these specific things, always do these specific things, and here's what a violation looks like alongside what the fix looks like." The first is a suggestion the model can override. The second is a check the model can't skip.
 

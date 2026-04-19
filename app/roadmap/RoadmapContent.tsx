@@ -12,7 +12,6 @@ const availableNow: Category[] = [
   {
     heading: "Core generation",
     items: [
-      "Two-pass generation: Opus writes, Sonnet validates every line against your voice rules and rewrites violations before you see them.",
       "Voice extraction from a URL: paste your website or a blog post and SplitPost pulls out how you write into a structured voice profile.",
       "Pillar-based generation with custom content structures per pillar (Myth-Bust, Case Study, Behind the Scenes, and your own).",
       "Master content library: save source articles and reuse them across generations without re-pasting.",
@@ -24,10 +23,10 @@ const availableNow: Category[] = [
     items: [
       "Structured voice profile with 40+ parameters: tone, authority model, formality, person, sentence style, contractions, emoji, hashtags, CTA style, proof format.",
       "Banned phrase lists with a 60+ default AI-filler dictionary every voice inherits.",
-      "Banned sentence patterns with paired BAD and GOOD examples so the validator knows what to catch and what to replace it with.",
+      "Banned sentence patterns with paired BAD and GOOD examples so SplitPost knows what to catch and what to replace it with.",
       "Per-platform voice notes so the same brand can sound different on LinkedIn than on Reddit without breaking character.",
-      "Visible validation pass: see exactly which lines got rewritten and why.",
-      "Trope detector that flags \"dive into,\" \"it's worth noting,\" and the rest of the AI accent before output reaches you.",
+      "Rewrite log on every generation: see which lines got changed and why.",
+      "AI-accent phrases like \"dive into\" and \"it's worth noting\" caught by default across every voice profile.",
     ],
   },
   {
@@ -64,7 +63,7 @@ const availableNow: Category[] = [
 const inProgress: string[] = [
   "Voice audit scoring for Agency customers.",
   "Bulk import for Agency customers.",
-  "Ongoing refinements to the validator pass and output presentation.",
+  "Ongoing refinements to voice enforcement and output presentation.",
 ];
 
 const next: string[] = [
