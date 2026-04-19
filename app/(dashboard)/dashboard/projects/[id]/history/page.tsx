@@ -2,23 +2,27 @@
 
 import { useEffect, useState, use } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { getProject, getGenerations, toggleGenerationStar } from "@/lib/db";
+import { getProject, getGenerations, toggleGenerationStar, type HistoryEntry } from "@/lib/db";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HistoryPageSkeleton } from "@/components/ui/skeleton";
-import { Project, Generation, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
+import { Project, BlogGeneration, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { VoiceCheckPanel } from "@/components/results/VoiceCheckPanel";
 
+function isBlog(entry: HistoryEntry): entry is BlogGeneration {
+  return (entry as BlogGeneration).generationType === "blog";
+}
+
 export default function HistoryPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
   const { user } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
-  const [generations, setGenerations] = useState<Generation[]>([]);
+  const [generations, setGenerations] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedGen, setSelectedGen] = useState<Generation | null>(null);
+  const [selectedGen, setSelectedGen] = useState<HistoryEntry | null>(null);
   const [showStarredOnly, setShowStarredOnly] = useState(false);
   const router = useRouter();
 
@@ -34,11 +38,11 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
     });
   }, [user, id]);
 
-  const handleToggleStar = async (gen: Generation) => {
+  const handleToggleStar = async (gen: HistoryEntry) => {
     const newVal = !gen.starred;
     await toggleGenerationStar(gen.id, newVal);
-    setGenerations((prev) => prev.map((g) => g.id === gen.id ? { ...g, starred: newVal } : g));
-    if (selectedGen?.id === gen.id) setSelectedGen({ ...gen, starred: newVal });
+    setGenerations((prev) => prev.map((g) => g.id === gen.id ? ({ ...g, starred: newVal } as HistoryEntry) : g));
+    if (selectedGen?.id === gen.id) setSelectedGen({ ...gen, starred: newVal } as HistoryEntry);
   };
 
   if (loading) {
@@ -76,6 +80,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
 
   // Detail view
   if (selectedGen) {
+    const blog = isBlog(selectedGen);
     return (
       <div>
         <Header project={project} />
@@ -98,16 +103,30 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
           <p className="text-body-sm font-medium text-[var(--navy)] mt-1">
             Pillar: {selectedGen.pillarLabel || selectedGen.pillarId}
           </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {(selectedGen.platforms ?? []).map((pid) => {
-              const def = PLATFORMS.find((p) => p.id === pid);
-              return (
-                <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
-                  {def?.label || pid}
-                </span>
-              );
-            })}
-          </div>
+          {blog ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full bg-[var(--rose-light)] px-2.5 py-0.5 text-caption font-medium text-[var(--rose-deep)]">
+                Blog post
+              </span>
+              <span className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
+                {selectedGen.targetLength}
+              </span>
+              <span className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
+                {selectedGen.outputFormat}
+              </span>
+            </div>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {(selectedGen.platforms ?? []).map((pid) => {
+                const def = PLATFORMS.find((p) => p.id === pid);
+                return (
+                  <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
+                    {def?.label || pid}
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Actions */}
@@ -127,7 +146,12 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
           </button>
           <button
             onClick={() => {
-              sessionStorage.setItem("reuse-master-content", selectedGen.masterContent);
+              const reuseContent = blog
+                ? (selectedGen.outputFormat === "html"
+                    ? selectedGen.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+                    : selectedGen.draft)
+                : selectedGen.masterContent;
+              sessionStorage.setItem("reuse-master-content", reuseContent);
               router.push(`/dashboard/projects/${project.id}?reuseMaster=1`);
             }}
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
@@ -136,11 +160,15 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
           </button>
         </div>
 
-        <div className="space-y-4">
-          {selectedGen.results.map((result) => (
-            <HistoryResultCard key={result.platform} result={result} />
-          ))}
-        </div>
+        {blog ? (
+          <BlogDetailView blog={selectedGen} />
+        ) : (
+          <div className="space-y-4">
+            {selectedGen.results.map((result) => (
+              <HistoryResultCard key={result.platform} result={result} />
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -178,7 +206,14 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         <EmptyState title="No starred generations yet." />
       ) : (
         <div className="mt-4 space-y-3">
-          {filteredGenerations.map((gen) => (
+          {filteredGenerations.map((gen) => {
+            const blog = isBlog(gen);
+            const previewText = blog
+              ? (gen.outputFormat === "html"
+                  ? gen.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+                  : gen.draft)
+              : (gen.masterContent ?? "");
+            return (
             <div
               key={gen.id}
               className="flex items-start gap-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-4 hover:border-[var(--navy-hint)] transition-colors"
@@ -208,28 +243,42 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
                   {new Date(gen.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                 </p>
                 <span className="text-caption text-[var(--navy-hint)]">
-                  {(gen.platforms ?? []).length} platform{(gen.platforms ?? []).length !== 1 ? "s" : ""}
+                  {blog
+                    ? "Blog post"
+                    : `${(gen.platforms ?? []).length} platform${(gen.platforms ?? []).length !== 1 ? "s" : ""}`}
                 </span>
               </div>
               <p className="mt-1 text-body-sm font-medium text-[var(--navy)]">
-                Pillar: {gen.pillarLabel || gen.pillarId}
+                {blog && gen.topic ? gen.topic : `Pillar: ${gen.pillarLabel || gen.pillarId}`}
               </p>
               <p className="mt-1 text-body-sm text-[var(--navy-soft)] line-clamp-1">
-                {(gen.masterContent ?? "").slice(0, 80)}{(gen.masterContent ?? "").length > 80 ? "..." : ""}
+                {previewText.slice(0, 80)}{previewText.length > 80 ? "..." : ""}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {(gen.platforms ?? []).map((pid) => {
-                  const def = PLATFORMS.find((p) => p.id === pid);
-                  return (
-                    <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
-                      {def?.label || pid}
+                {blog ? (
+                  <>
+                    <span className="rounded-full bg-[var(--rose-light)] px-2 py-0.5 text-overline font-medium text-[var(--rose-deep)]">
+                      Blog
                     </span>
-                  );
-                })}
+                    <span className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
+                      {gen.targetLength}
+                    </span>
+                  </>
+                ) : (
+                  (gen.platforms ?? []).map((pid) => {
+                    const def = PLATFORMS.find((p) => p.id === pid);
+                    return (
+                      <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
+                        {def?.label || pid}
+                      </span>
+                    );
+                  })
+                )}
               </div>
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -257,6 +306,83 @@ function Header({ project }: { project: Project }) {
           Edit Voice
         </Link>
       </div>
+    </div>
+  );
+}
+
+function BlogDetailView({ blog }: { blog: BlogGeneration }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = () => {
+    navigator.clipboard.writeText(blog.draft);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="space-y-4">
+      {blog.topic && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-1">Topic</p>
+          <p className="text-body-sm text-[var(--navy)]">{blog.topic}</p>
+          {blog.targetKeyword && (
+            <p className="mt-2 text-caption text-[var(--navy-hint)]">
+              Target keyword: <span className="text-[var(--navy-soft)]">{blog.targetKeyword}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {(blog.metaTitle || blog.metaDescription) && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-2">Meta</p>
+          {blog.metaTitle && (
+            <p className="text-body-sm font-medium text-[var(--navy)]">{blog.metaTitle}</p>
+          )}
+          {blog.metaDescription && (
+            <p className="mt-1 text-body-sm text-[var(--navy-soft)]">{blog.metaDescription}</p>
+          )}
+        </div>
+      )}
+
+      <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-overline uppercase text-[var(--navy-hint)]">
+            Draft ({blog.outputFormat})
+          </p>
+          <button
+            onClick={handleCopy}
+            className={`rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
+              copied
+                ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+            }`}
+          >
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+        <pre className="whitespace-pre-wrap font-sans text-body-sm text-[var(--navy-soft)]">{blog.draft}</pre>
+      </div>
+
+      {blog.faqPairs && blog.faqPairs.length > 0 && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-3">FAQs</p>
+          <div className="space-y-3">
+            {blog.faqPairs.map((pair, i) => (
+              <div key={i}>
+                <p className="text-body-sm font-medium text-[var(--navy)]">{pair.question}</p>
+                <p className="mt-1 text-body-sm text-[var(--navy-soft)]">{pair.answer}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {blog.violations && blog.violations !== "NONE" && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-2">Voice violations</p>
+          <p className="whitespace-pre-wrap text-body-sm text-[var(--navy-soft)]">{blog.violations}</p>
+        </div>
+      )}
     </div>
   );
 }

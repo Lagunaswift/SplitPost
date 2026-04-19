@@ -131,7 +131,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     getProject(id).then((p) => {
       if (!p) { setLoading(false); return; }
       setProject(p);
-      if (p.pillars?.length) setPillarId(p.pillars[0].id);
+      if (p.pillars?.length) {
+        // Respect a restored pillar from sessionStorage if it exists on this project
+        const valid = new Set(p.pillars.map((pil) => pil.id));
+        setPillarId((prev) => (prev && valid.has(prev) ? prev : p.pillars[0].id));
+      }
       setLoading(false);
     });
     checkUsageLimit(user.id).then((u) => setUsage({ used: u.used, limit: u.limit }));
@@ -149,6 +153,54 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     return () => document.removeEventListener("mousedown", handler);
   }, [openDropdown]);
 
+  // Persist generation form state across in-session navigation (e.g. Edit Voice)
+  const formStateKey = `splitpost:form-state:${id}`;
+  const [formHydrated, setFormHydrated] = useState(false);
+
+  useEffect(() => {
+    // Restore saved form state once on mount
+    try {
+      const raw = sessionStorage.getItem(formStateKey);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<{
+          masterContent: string;
+          selectedPlatforms: string[];
+          pillarId: string;
+          simpleIntent: SimpleIntent | null;
+          triggerSelection: TriggerSelection | null;
+          generationMode: "organic" | "ads" | "blog";
+          selectedAdPlatforms: string[];
+          adAwareness: AdAwarenessPhase | null;
+          offerDetails: string;
+          landingUrl: string;
+          targetKeyword: string;
+          blogTopic: string;
+          blogKeyword: string;
+          blogLength: "short" | "medium" | "long";
+          blogFormat: "html" | "markdown";
+        }>;
+        if (saved.masterContent !== undefined) setMasterContent(saved.masterContent);
+        if (saved.selectedPlatforms) setSelectedPlatforms(saved.selectedPlatforms);
+        if (saved.pillarId) setPillarId(saved.pillarId);
+        if (saved.simpleIntent !== undefined) setSimpleIntent(saved.simpleIntent);
+        if (saved.triggerSelection !== undefined) setTriggerSelection(saved.triggerSelection);
+        if (saved.generationMode) setGenerationMode(saved.generationMode);
+        if (saved.selectedAdPlatforms) setSelectedAdPlatforms(saved.selectedAdPlatforms);
+        if (saved.adAwareness !== undefined) setAdAwareness(saved.adAwareness);
+        if (saved.offerDetails !== undefined) setOfferDetails(saved.offerDetails);
+        if (saved.landingUrl !== undefined) setLandingUrl(saved.landingUrl);
+        if (saved.targetKeyword !== undefined) setTargetKeyword(saved.targetKeyword);
+        if (saved.blogTopic !== undefined) setBlogTopic(saved.blogTopic);
+        if (saved.blogKeyword !== undefined) setBlogKeyword(saved.blogKeyword);
+        if (saved.blogLength) setBlogLength(saved.blogLength);
+        if (saved.blogFormat) setBlogFormat(saved.blogFormat);
+      }
+    } catch {
+      sessionStorage.removeItem(formStateKey);
+    }
+    setFormHydrated(true);
+  }, [formStateKey]);
+
   useEffect(() => {
     const masterParam = searchParams.get("masterContent");
     if (masterParam) {
@@ -161,6 +213,53 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       }
     }
   }, [searchParams]);
+
+  // Save form state on any change (after hydration) so navigation away preserves input
+  useEffect(() => {
+    if (!formHydrated) return;
+    try {
+      sessionStorage.setItem(
+        formStateKey,
+        JSON.stringify({
+          masterContent,
+          selectedPlatforms,
+          pillarId,
+          simpleIntent,
+          triggerSelection,
+          generationMode,
+          selectedAdPlatforms,
+          adAwareness,
+          offerDetails,
+          landingUrl,
+          targetKeyword,
+          blogTopic,
+          blogKeyword,
+          blogLength,
+          blogFormat,
+        })
+      );
+    } catch {
+      // sessionStorage can throw when full — ignore
+    }
+  }, [
+    formHydrated,
+    formStateKey,
+    masterContent,
+    selectedPlatforms,
+    pillarId,
+    simpleIntent,
+    triggerSelection,
+    generationMode,
+    selectedAdPlatforms,
+    adAwareness,
+    offerDetails,
+    landingUrl,
+    targetKeyword,
+    blogTopic,
+    blogKeyword,
+    blogLength,
+    blogFormat,
+  ]);
 
   // Tab title + favicon change on generation complete
   const originalTitleRef = useRef("");
