@@ -102,6 +102,7 @@ function extractArticleSchema(block: string): BlogArticleSchema | null {
   const author = block.match(/^\s*SCHEMA_AUTHOR:\s*(.+)$/m)?.[1]?.trim();
   const publisher = block.match(/^\s*SCHEMA_PUBLISHER:\s*(.+)$/m)?.[1]?.trim();
   const date = block.match(/^\s*SCHEMA_DATE:\s*(.+)$/m)?.[1]?.trim();
+  const dateModified = block.match(/^\s*SCHEMA_DATE_MODIFIED:\s*(.+)$/m)?.[1]?.trim();
   if (!headline && !description && !author && !publisher && !date) return null;
   return {
     headline: headline || "",
@@ -109,6 +110,7 @@ function extractArticleSchema(block: string): BlogArticleSchema | null {
     author: author || "",
     publisher: publisher || "",
     date: date || "",
+    dateModified: dateModified || date || "",
   };
 }
 
@@ -154,6 +156,10 @@ export function parseBlogOutput(raw: string): BlogParseResult {
   if (descMatch) {
     metaDescription = descMatch[1].trim();
     articleBlock = articleBlock.replace(descMatch[0], "");
+  }
+
+  if (metaDescription && metaDescription.length > 155) {
+    metaDescription = metaDescription.slice(0, 152) + "...";
   }
 
   const article = articleBlock.trim();

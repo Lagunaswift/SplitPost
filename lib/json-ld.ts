@@ -45,5 +45,6 @@ export function buildArticleLd(schema: BlogArticleSchema): Record<string, unknow
     author: { "@type": "Person", name: schema.author },
     publisher: { "@type": "Organization", name: schema.publisher },
     datePublished: schema.date,
+    dateModified: schema.dateModified || schema.date,
   };
 }

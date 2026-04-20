@@ -65,6 +65,7 @@ export interface BlogDraftSchemaInputs {
   author: string;
   publisher: string;
   date: string; // ISO YYYY-MM-DD — the generation date the article will cite
+  dateModified: string; // ISO YYYY-MM-DD — same as date initially
 }
 
 export function assembleBlogDraftPrompt(
@@ -131,6 +132,14 @@ export function assembleBlogDraftPrompt(
   staticBlock += `\n- No preamble. No "in this article we will explore." Start with the argument.`;
   staticBlock += `\n- No summary paragraph at the end that restates everything. If the argument is complete, stop.`;
   staticBlock += `\n- No AI signposting: "let us delve", "it is worth noting", "in today's world."`;
+
+  staticBlock += `\n\nAEO SUMMARY BLOCK:`;
+  staticBlock += `\n- After the opening section (hook/problem statement), include a BOLD summary`;
+  staticBlock += `\n  block of 2-3 sentences that directly answers the article's primary question.`;
+  staticBlock += `\n- This block must appear within the first 300 words of the article.`;
+  staticBlock += `\n- Format it as a bold paragraph (**bold text** in markdown, <strong> in HTML).`;
+  staticBlock += `\n- The block must be self-contained: it should make sense extracted from context.`;
+  staticBlock += `\n- This is the extractable answer for AI search engines (AEO).`;
 
   staticBlock += `\n\nANSWER-FIRST STRUCTURE:`;
   staticBlock += `\n- Each major H2 section should open with a direct, concise answer`;
@@ -204,7 +213,7 @@ export function assembleBlogDraftPrompt(
   if (blogSettings.includeMetadata) {
     draftInstructions += `\n\nSEO METADATA — include at the very end, after the article, on new lines:`;
     draftInstructions += `\nMETA_TITLE: (under 60 characters, includes primary keyword)`;
-    draftInstructions += `\nMETA_DESCRIPTION: (under 155 characters, includes primary keyword, promises mechanism-level value)`;
+    draftInstructions += `\nMETA_DESCRIPTION: (HARD LIMIT: 155 characters including spaces. Count before outputting. Must include primary keyword and promise mechanism-level value. If over 155 characters, shorten — no exceptions.)`;
   }
 
   draftInstructions += `\n\nFAQ SCHEMA — include after the metadata section, separated by "===":`;
@@ -219,7 +228,8 @@ export function assembleBlogDraftPrompt(
   draftInstructions += `\nSCHEMA_AUTHOR: ${schemaInputs.author}`;
   draftInstructions += `\nSCHEMA_PUBLISHER: ${schemaInputs.publisher}`;
   draftInstructions += `\nSCHEMA_DATE: ${schemaInputs.date}`;
-  draftInstructions += `\nEcho SCHEMA_AUTHOR, SCHEMA_PUBLISHER, and SCHEMA_DATE exactly as given above. Fill SCHEMA_HEADLINE and SCHEMA_DESCRIPTION from the article.`;
+  draftInstructions += `\nSCHEMA_DATE_MODIFIED: ${schemaInputs.dateModified}`;
+  draftInstructions += `\nEcho SCHEMA_AUTHOR, SCHEMA_PUBLISHER, SCHEMA_DATE, and SCHEMA_DATE_MODIFIED exactly as given above. Fill SCHEMA_HEADLINE and SCHEMA_DESCRIPTION from the article.`;
 
   return { staticBlock, draftInstructions };
 }
@@ -274,7 +284,15 @@ export function assembleBlogValidationPrompt(project: Project): string {
   prompt += `- Preserve all links exactly as written. Do not modify href values.\n`;
   prompt += `- Preserve the METADATA, FAQ, and ARTICLE SCHEMA blocks at the end of the input. Do not reorder, merge, or strip the "===" separators.\n`;
 
-  prompt += `\n7. AEO COMPLIANCE:\n`;
+  prompt += `\n7. META DESCRIPTION LENGTH:\n`;
+  prompt += `- Count the META_DESCRIPTION field. If it exceeds 155 characters (including spaces), rewrite it to fit under 155 characters while preserving the primary keyword and core value proposition.\n`;
+
+  prompt += `\n8. AEO SUMMARY BLOCK:\n`;
+  prompt += `- Verify the article contains a bold summary block (2-3 sentences in <strong> or **bold**) within the first 300 words.\n`;
+  prompt += `- This block must directly answer the article's primary question and be self-contained.\n`;
+  prompt += `- If missing, flag as a violation. Do NOT add it yourself — only flag it.\n`;
+
+  prompt += `\n9. AEO COMPLIANCE:\n`;
   prompt += `- Check that each major H2 section opens with a direct answer\n`;
   prompt += `  (40-60 words) before expanding. If a section buries the\n`;
   prompt += `  answer after three paragraphs of context, move the answer\n`;

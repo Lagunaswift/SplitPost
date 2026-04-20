@@ -220,6 +220,7 @@ export interface BlogArticleSchema {
   author: string;
   publisher: string;
   date: string;
+  dateModified: string;
 }
 
 export interface BlogGeneration {
