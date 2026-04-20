@@ -508,7 +508,8 @@ function TourMuteButton({
       onClick={onToggle}
       aria-label={isMuted ? "Unmute tour audio" : "Mute tour audio"}
       title={isMuted ? "Unmute tour audio" : "Mute tour audio"}
-      className="fixed bottom-6 left-6 z-[10000] flex h-10 w-10 items-center justify-center rounded-full bg-[var(--card-bg)] border border-[var(--border)] shadow-lg text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+      className="fixed bottom-6 left-6 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--card-bg)] border border-[var(--border)] shadow-lg text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+      style={{ zIndex: 1000000001 }}
     >
       <SpeakerIcon muted={isMuted} />
     </button>
