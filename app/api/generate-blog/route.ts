@@ -156,9 +156,10 @@ export async function POST(request: NextRequest) {
     // Pass 1: Draft with Opus
     const generationDate = new Date().toISOString().slice(0, 10);
     const schemaInputs = {
-      author: project.name,
+      author: user.name || project.name,
       publisher: project.name,
       date: generationDate,
+      dateModified: generationDate,
     };
     const { staticBlock, draftInstructions } = assembleBlogDraftPrompt(
       project, pillar, topic, reqOutline, targetKeyword, targetLength, outputFormat, blogSettings, schemaInputs

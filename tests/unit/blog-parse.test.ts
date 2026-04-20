@@ -94,6 +94,7 @@ SCHEMA_DESCRIPTION: A good description
 SCHEMA_AUTHOR: Elephant Collective
 SCHEMA_PUBLISHER: Elephant Collective
 SCHEMA_DATE: 2026-04-19
+SCHEMA_DATE_MODIFIED: 2026-04-19
 
 [VIOLATIONS]
 NONE`;
@@ -116,6 +117,7 @@ NONE`;
       author: "Elephant Collective",
       publisher: "Elephant Collective",
       date: "2026-04-19",
+      dateModified: "2026-04-19",
     });
     expect(result.violations).toBe("NONE");
   });
