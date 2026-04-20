@@ -116,7 +116,7 @@ export function OnboardingWizard() {
   const router = useRouter();
 
   const [state, setState] = useState<OnboardingState>({
-    selectedPath: "guided",
+    selectedPath: "extract",
     currentStepIndex: 0,
     projectName: "",
     projectDescription: "",
@@ -290,6 +290,9 @@ export function OnboardingWizard() {
       setSaving(false);
       return;
     }
+    try {
+      localStorage.setItem("splitpost-tour-ready", "true");
+    } catch {}
     router.push(`/dashboard/projects/${project.id}`);
   };
 
