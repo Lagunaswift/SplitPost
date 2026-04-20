@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo, use } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getProject, updateProject } from "@/lib/db";
 import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
+import { Select } from "@/components/ui/Select";
 import { checkUsageLimit } from "@/lib/usage";
 import { generateMarkdownExport } from "@/lib/markdown";
 import {
@@ -816,11 +817,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 const locked = project.pillars.slice(pillarLimit);
                 return (
                   <>
-                    <select value={pillarId} onChange={(e) => setPillarId(e.target.value)} className={inputClass}>
-                      {unlocked.map((p) => (
-                        <option key={p.id} value={p.id}>{p.label}</option>
-                      ))}
-                    </select>
+                    <Select
+                      value={pillarId}
+                      onChange={setPillarId}
+                      options={unlocked.map((p) => ({ value: p.id, label: p.label }))}
+                      aria-label="Content Pillar"
+                    />
                     {locked.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {locked.map((p) => (
@@ -1097,11 +1099,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   const pillarLimit = user ? effectiveLimits.pillars : 3;
                   const unlocked = project.pillars.slice(0, pillarLimit);
                   return (
-                    <select value={pillarId} onChange={(e) => setPillarId(e.target.value)} className={inputClass}>
-                      {unlocked.map((p) => (
-                        <option key={p.id} value={p.id}>{p.label}</option>
-                      ))}
-                    </select>
+                    <Select
+                      value={pillarId}
+                      onChange={setPillarId}
+                      options={unlocked.map((p) => ({ value: p.id, label: p.label }))}
+                      aria-label="Content Pillar"
+                    />
                   );
                 })()}
               </div>

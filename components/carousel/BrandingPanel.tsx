@@ -33,7 +33,7 @@ function ContrastBadge({ fg, bg, label, tooltip }: { fg: string; bg: string; lab
         {ratio.toFixed(1)}:1
       </span>
       <span className="text-overline text-[var(--navy-hint)]">{label}</span>
-      <div className="absolute bottom-full left-0 mb-1.5 hidden group-hover:block w-56 px-2.5 py-1.5 rounded-lg bg-[var(--navy)] text-overline text-white leading-relaxed shadow-lg z-10">
+      <div className="absolute bottom-full left-0 mb-1.5 hidden group-hover:block w-56 px-2.5 py-1.5 rounded-xl bg-[var(--navy)] text-overline text-white leading-relaxed shadow-lg z-10">
         {tooltip}
         {!pass && " Aim for 4.5:1 or higher."}
       </div>

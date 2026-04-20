@@ -389,16 +389,30 @@ function getPageSteps(): TourStep[] {
 }
 
 const STORAGE_KEY = "splitpost-tour-completed";
+const READY_KEY = "splitpost-tour-ready";
+const AUDIO_MUTED_KEY = "splitpost-tour-audio-muted";
+
+function readInitialMuted(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const stored = localStorage.getItem(AUDIO_MUTED_KEY);
+    if (stored === "false") return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 function playStepAudio(
   audioSrc: string | undefined,
   audioRef: React.MutableRefObject<HTMLAudioElement | null>,
+  muted: boolean,
 ) {
   if (audioRef.current) {
     audioRef.current.pause();
     audioRef.current = null;
   }
-  if (!audioSrc) return;
+  if (muted || !audioSrc) return;
 
   const audio = new Audio(audioSrc);
   audio.volume = 0.8;
@@ -409,6 +423,7 @@ function playStepAudio(
 function createDriver(
   steps: TourStep[],
   audioRef: React.MutableRefObject<HTMLAudioElement | null>,
+  mutedRef: React.MutableRefObject<boolean>,
   onDestroy?: () => void,
 ): Driver {
   const visibleSteps = steps.filter(
@@ -430,7 +445,7 @@ function createDriver(
       const tourStep = visibleSteps.find(
         (s) => s.element === step.element,
       ) as TourStep | undefined;
-      playStepAudio(tourStep?.audio, audioRef);
+      playStepAudio(tourStep?.audio, audioRef, mutedRef.current);
     },
     onDestroyed: () => {
       if (audioRef.current) {
@@ -442,77 +457,9 @@ function createDriver(
   });
 }
 
-export function ProductTour() {
-  const [showPrompt, setShowPrompt] = useState(false);
-  const driverRef = useRef<Driver | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    const completed = localStorage.getItem(STORAGE_KEY);
-    if (!completed) {
-      const timer = setTimeout(() => setShowPrompt(true), 1500);
-      return () => clearTimeout(timer);
-    }
-  }, []);
-
-  const startTour = useCallback(() => {
-    setShowPrompt(false);
-    const d = createDriver(getPageSteps(), audioRef, () => {
-      localStorage.setItem(STORAGE_KEY, "true");
-    });
-    driverRef.current = d;
-    d.drive();
-  }, []);
-
-  const dismiss = useCallback(() => {
-    setShowPrompt(false);
-    localStorage.setItem(STORAGE_KEY, "true");
-  }, []);
-
-  if (!showPrompt) return null;
-
-  return (
-    <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-500">
-      <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5 shadow-xl max-w-sm">
-        <h3 className="text-h6 text-[var(--navy)]">
-          New here? Take a quick tour
-        </h3>
-        <p className="mt-1.5 text-sm text-[var(--navy-faint)]">
-          A 30-second walkthrough of your dashboard and its key features.
-        </p>
-        <div className="mt-4 flex gap-3">
-          <button
-            onClick={startTour}
-            className="rounded-3xl bg-[var(--rose)] px-5 py-2 text-sm font-medium text-white hover:shadow-md transition-shadow"
-          >
-            Start Tour
-          </button>
-          <button
-            onClick={dismiss}
-            className="rounded-3xl border border-[var(--border)] px-4 py-2 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
-          >
-            Skip
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function TourTriggerButton() {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  const startTour = useCallback(() => {
-    const d = createDriver(getPageSteps(), audioRef);
-    d.drive();
-  }, []);
-
-  return (
-    <button
-      onClick={startTour}
-      className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
-      title="Take a tour"
-    >
+function SpeakerIcon({ muted }: { muted: boolean }) {
+  if (muted) {
+    return (
       <svg
         xmlns="http://www.w3.org/2000/svg"
         width="18"
@@ -524,10 +471,179 @@ export function TourTriggerButton() {
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <circle cx="12" cy="12" r="10" />
-        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-        <line x1="12" y1="17" x2="12.01" y2="17" />
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="23" y1="9" x2="17" y2="15" />
+        <line x1="17" y1="9" x2="23" y2="15" />
       </svg>
+    );
+  }
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+  );
+}
+
+function TourMuteButton({
+  isMuted,
+  onToggle,
+}: {
+  isMuted: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      onClick={onToggle}
+      aria-label={isMuted ? "Unmute tour audio" : "Mute tour audio"}
+      title={isMuted ? "Unmute tour audio" : "Mute tour audio"}
+      className="fixed bottom-6 left-6 z-[10000] flex h-10 w-10 items-center justify-center rounded-full bg-[var(--card-bg)] border border-[var(--border)] shadow-lg text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+    >
+      <SpeakerIcon muted={isMuted} />
     </button>
+  );
+}
+
+function useTourController() {
+  const driverRef = useRef<Driver | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isMuted, setIsMuted] = useState<boolean>(() => readInitialMuted());
+  const mutedRef = useRef<boolean>(isMuted);
+  const [isActive, setIsActive] = useState(false);
+
+  const startTour = useCallback((onComplete?: () => void) => {
+    setIsActive(true);
+    const d = createDriver(getPageSteps(), audioRef, mutedRef, () => {
+      setIsActive(false);
+      onComplete?.();
+    });
+    driverRef.current = d;
+    d.drive();
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setIsMuted(next);
+    try {
+      localStorage.setItem(AUDIO_MUTED_KEY, next ? "true" : "false");
+    } catch {}
+    if (next && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+  }, []);
+
+  return { startTour, toggleMute, isMuted, isActive };
+}
+
+export function ProductTour() {
+  const [showPrompt, setShowPrompt] = useState(false);
+  const { startTour, toggleMute, isMuted, isActive } = useTourController();
+
+  useEffect(() => {
+    if (window.location.pathname.startsWith("/dashboard/projects/new")) return;
+
+    let ready = false;
+    let completed: string | null = null;
+    try {
+      ready = localStorage.getItem(READY_KEY) === "true";
+      completed = localStorage.getItem(STORAGE_KEY);
+    } catch {}
+
+    if (ready && !completed) {
+      const timer = setTimeout(() => setShowPrompt(true), 1500);
+      return () => clearTimeout(timer);
+    }
+  }, []);
+
+  const handleStart = useCallback(() => {
+    setShowPrompt(false);
+    startTour(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, "true");
+      } catch {}
+    });
+  }, [startTour]);
+
+  const dismiss = useCallback(() => {
+    setShowPrompt(false);
+    try {
+      localStorage.setItem(STORAGE_KEY, "true");
+    } catch {}
+  }, []);
+
+  return (
+    <>
+      {isActive && <TourMuteButton isMuted={isMuted} onToggle={toggleMute} />}
+      {showPrompt && (
+        <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-500">
+          <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5 shadow-xl max-w-sm">
+            <h3 className="text-h6 text-[var(--navy)]">
+              New here? Take a quick tour
+            </h3>
+            <p className="mt-1.5 text-sm text-[var(--navy-faint)]">
+              A 30-second walkthrough of your dashboard and its key features.
+            </p>
+            <div className="mt-4 flex gap-3">
+              <button
+                onClick={handleStart}
+                className="rounded-3xl bg-[var(--rose)] px-5 py-2 text-sm font-medium text-white hover:shadow-md transition-shadow"
+              >
+                Start Tour
+              </button>
+              <button
+                onClick={dismiss}
+                className="rounded-3xl border border-[var(--border)] px-4 py-2 text-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
+              >
+                Skip
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function TourTriggerButton() {
+  const { startTour, toggleMute, isMuted, isActive } = useTourController();
+
+  return (
+    <>
+      {isActive && <TourMuteButton isMuted={isMuted} onToggle={toggleMute} />}
+      <button
+        onClick={() => startTour()}
+        className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+        title="Take a tour"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      </button>
+    </>
   );
 }
