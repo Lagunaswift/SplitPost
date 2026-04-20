@@ -440,6 +440,51 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleDownloadSchema = () => {
+    const schemas: Record<string, unknown>[] = [];
+
+    if (blog.articleSchema) {
+      schemas.push({
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: blog.articleSchema.headline,
+        description: blog.articleSchema.description,
+        author: { "@type": "Person", name: blog.articleSchema.author },
+        publisher: { "@type": "Organization", name: blog.articleSchema.publisher },
+        datePublished: blog.articleSchema.date,
+      });
+    }
+
+    if (blog.faqPairs && blog.faqPairs.length > 0) {
+      schemas.push({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: blog.faqPairs.map((pair) => ({
+          "@type": "Question",
+          name: pair.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: pair.answer,
+          },
+        })),
+      });
+    }
+
+    if (schemas.length === 0) return;
+
+    const json = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const slug = (blog.topic || "blog").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+    a.download = `${slug}-schema.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const hasSchema = !!(blog.articleSchema || (blog.faqPairs && blog.faqPairs.length > 0));
+
   return (
     <div className="space-y-4">
       {blog.topic && (
@@ -495,6 +540,30 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
                 <p className="mt-1 text-body-sm text-[var(--navy-soft)]">{pair.answer}</p>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {hasSchema && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-overline uppercase text-[var(--navy-hint)] mb-1">Schema (JSON-LD)</p>
+              <p className="text-caption text-[var(--navy-hint)]">
+                {[blog.articleSchema && "Article", blog.faqPairs?.length && "FAQPage"].filter(Boolean).join(" + ")}
+              </p>
+            </div>
+            <button
+              onClick={handleDownloadSchema}
+              className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-caption font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors flex items-center gap-1.5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download JSON
+            </button>
           </div>
         </div>
       )}
@@ -621,6 +690,8 @@ function HistoryResultCard({ result, project, selectedTemplate, onTemplateChange
           {carouselImages && hasCarouselSlides && (
             <CarouselPreview images={carouselImages} />
           )}
+
+          <HistoryAltTextBlock result={result} />
         </div>
       )}
 
@@ -724,6 +795,55 @@ function HistoryResultCard({ result, project, selectedTemplate, onTemplateChange
       )}
 
       {result.leonardoPrompt && <LeonardoPrompt prompt={result.leonardoPrompt} />}
+    </div>
+  );
+}
+
+function HistoryAltTextBlock({ result }: { result: PlatformResult }) {
+  const [copied, setCopied] = useState(false);
+
+  if (result.platform !== "instagram" || !result.slides?.length) return null;
+
+  const alts: string[] = [];
+  if (result.cover) {
+    const parts = [result.cover.subtitle, result.cover.heading, result.cover.description].filter(Boolean);
+    alts.push(parts.length > 0 ? `Carousel cover slide: ${parts.join(" — ")}` : "Carousel cover slide");
+  }
+  result.slides.forEach((slide, i) => {
+    const parts = [slide.heading, slide.body].filter(Boolean);
+    alts.push(parts.length > 0 ? `Slide ${i + 1}: ${parts.join(". ")}` : `Slide ${i + 1}`);
+  });
+  if (result.cta) {
+    const parts = [result.cta.heading, result.cta.button].filter(Boolean);
+    alts.push(parts.length > 0 ? `Call to action: ${parts.join(" — ")}` : "Call to action slide");
+  }
+
+  const fullText = alts.map((a, i) => `Image ${i + 1}: ${a}`).join("\n");
+
+  return (
+    <div className="mt-4 rounded-xl bg-[var(--white-deep)] p-3">
+      <div className="flex items-center justify-between mb-2">
+        <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">
+          Alt Text (Accessibility)
+        </p>
+        <button
+          onClick={() => { navigator.clipboard.writeText(fullText); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+          className={`rounded-3xl border px-2.5 py-0.5 text-overline transition-colors ${
+            copied
+              ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+              : "border-[var(--border)] text-[var(--navy-faint)] hover:text-[var(--navy)]"
+          }`}
+        >
+          {copied ? "Copied" : "Copy All"}
+        </button>
+      </div>
+      <div className="space-y-1">
+        {alts.map((alt, i) => (
+          <p key={i} className="text-overline text-[var(--navy-faint)] leading-relaxed">
+            <span className="font-medium text-[var(--navy-hint)]">{i + 1}.</span> {alt}
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
