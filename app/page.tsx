@@ -165,7 +165,7 @@ export default function HomePage() {
 
       {isBetalist && (
         <div className="bg-[var(--rose)] text-white text-center text-sm py-2.5 px-4 font-medium">
-          Thanks for joining the beta from BetaList — sign up to get 2 bonus generations free
+          Thanks for joining the beta from BetaList. Sign up to claim 2 bonus generations free.
         </div>
       )}
 
@@ -181,14 +181,14 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
-                Paste one piece of content. Get platform-native output for 7 platforms, each one validated against your voice rules before you see it. Set your rules once. Every generation after that is enforced automatically.
+                Paste one piece of content. Get platform-native output for 7 platforms, each validated against your voice rules before you see it.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
                   href="/signup"
                   className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
                 >
-                  Get started free
+                  Start free
                 </Link>
                 <a
                   href="#pricing"
@@ -220,11 +220,72 @@ export default function HomePage() {
               That assumption is wrong. The hard part is getting content out that still sounds like you wrote it.
             </p>
             <p>
-              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. The product doesn&rsquo;t help you post faster. It makes sure that what you post on each platform follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
+              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. It does make you faster, just not in the way a scheduling tool does. You paste one piece of source content and get back up to 5 platform variants already in your voice, which means no editing pass before you publish. What comes out follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
             </p>
-            <p>
-              Most tools skip this because it&rsquo;s harder to build. It requires a second AI pass that reads every line of output against your constraints and rewrites violations before you see anything. That&rsquo;s what SplitPost&trade; does.
-            </p>
+          </div>
+        </section>
+
+        {/* ── 4. PAIN POINTS ── */}
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+            Sound familiar?
+          </p>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            The problems no AI tool has fixed yet
+          </h2>
+          <div className="mt-12 grid md:grid-cols-3 gap-6">
+            {/* Card 1 */}
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--rose)]" />
+              <div className="p-7">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--rose)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 6v6l4 2" />
+                </svg>
+                <h3 className="font-display text-lg mt-4 leading-snug">
+                  You spend more time editing AI output than writing from scratch
+                </h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  Every tool gives you something close. So you strip the em dashes, delete &ldquo;let&rsquo;s dive in&rdquo;, rewrite the hook that reads like every other LinkedIn post. You&rsquo;ve tried Jasper, Copy.ai, maybe a raw Claude or GPT prompt with a detailed system message. Generation is the fast part; editing eats the hour you saved.
+                </p>
+              </div>
+            </div>
+            {/* Card 2 */}
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--navy)]/20" />
+              <div className="p-7">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.5">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                </svg>
+                <h3 className="font-display text-lg mt-4 leading-snug">
+                  The AI forgets your voice between sessions
+                </h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  You set the tone to &ldquo;professional but friendly&rdquo;. The first output is decent, but by the third it&rsquo;s drifted. It&rsquo;s using words you&rsquo;d never say, structures you avoid, phrases that make you cringe when they&rsquo;re attached to your name. Prompt engineering doesn&rsquo;t fix this because tone guidance is a suggestion, not a constraint.
+                </p>
+              </div>
+            </div>
+            {/* Card 3 */}
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--sage)]" />
+              <div className="p-7">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <h3 className="font-display text-lg mt-4 leading-snug">
+                  Every platform gets the same text at different lengths
+                </h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  A LinkedIn post shortened to 280 characters isn&rsquo;t a tweet, and a blog summary with hashtags isn&rsquo;t an Instagram caption. The tools that claim to &ldquo;repurpose&rdquo; your content are running the same prompt with a different character limit. That&rsquo;s truncation, not adaptation.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -305,71 +366,47 @@ export default function HomePage() {
               <p className="text-base leading-relaxed text-[var(--navy)] font-body">
                 I published my API cost breakdown on Reddit last month. Two people told me I was undercharging. One told me the model was unsustainable. All three signed up. <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] px-1 rounded border border-[var(--sage)]/30">Transparency converts better than polish because it answers the question people are already asking: what&rsquo;s the catch.</span>
               </p>
+              <div className="mt-6 pt-5 border-t border-dashed border-[var(--sage)]/40 flex flex-wrap gap-1.5">
+                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  no em dashes
+                </span>
+                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  no &ldquo;dive into&rdquo;
+                </span>
+                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  no hype language
+                </span>
+                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  no emoji
+                </span>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ── 4. PAIN POINTS ── */}
+        {/* ── 7. SEE IT IN ACTION ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            Sound familiar?
+            See it in action
           </p>
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
-            The problems no AI tool has fixed yet
+            From voice rules to published content
           </h2>
-          <div className="mt-12 grid md:grid-cols-3 gap-6">
-            {/* Card 1 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="h-1.5 bg-[var(--rose)]" />
-              <div className="p-7">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--rose)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 6v6l4 2" />
-                </svg>
-                <h3 className="font-display text-lg mt-4 leading-snug">
-                  You spend more time editing AI output than writing from scratch
-                </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  Every tool gives you something close. So you strip the em dashes, delete &ldquo;let&rsquo;s dive in&rdquo;, rewrite the hook that reads like every other LinkedIn post. You&rsquo;ve tried Jasper, Copy.ai, maybe a raw Claude or GPT prompt with a detailed system message. Generation is the fast part; editing eats the hour you saved.
-                </p>
-              </div>
-            </div>
-            {/* Card 2 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="h-1.5 bg-[var(--navy)]/20" />
-              <div className="p-7">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.5">
-                  <rect x="3" y="3" width="7" height="7" rx="1" />
-                  <rect x="14" y="3" width="7" height="7" rx="1" />
-                  <rect x="3" y="14" width="7" height="7" rx="1" />
-                  <rect x="14" y="14" width="7" height="7" rx="1" />
-                </svg>
-                <h3 className="font-display text-lg mt-4 leading-snug">
-                  The AI forgets your voice between sessions
-                </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  You set the tone to &ldquo;professional but friendly&rdquo;. The first output is decent, but by the third it&rsquo;s drifted. It&rsquo;s using words you&rsquo;d never say, structures you avoid, phrases that make you cringe when they&rsquo;re attached to your name. Prompt engineering doesn&rsquo;t fix this because tone guidance is a suggestion, not a constraint.
-                </p>
-              </div>
-            </div>
-            {/* Card 3 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="h-1.5 bg-[var(--sage)]" />
-              <div className="p-7">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-                <h3 className="font-display text-lg mt-4 leading-snug">
-                  Every platform gets the same text at different lengths
-                </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  A LinkedIn post shortened to 280 characters isn&rsquo;t a tweet, and a blog summary with hashtags isn&rsquo;t an Instagram caption. The tools that claim to &ldquo;repurpose&rdquo; your content are running the same prompt with a different character limit. That&rsquo;s truncation, not adaptation.
-                </p>
-              </div>
-            </div>
+          <div className="mt-12 relative w-full overflow-hidden rounded-2xl border border-[var(--border)]/50" style={{ paddingBottom: "calc(47.8646% + 41px)" }}>
+            <iframe
+              src="https://demo.arcade.software/1E8QMJuVJaxNEHb4YeUn?embed&embed_mobile=inline&embed_desktop=inline&show_copy_link=true"
+              title="Repurpose Content for Multiple Social Platforms"
+              frameBorder="0"
+              loading="lazy"
+              allowFullScreen
+              allow="clipboard-write"
+              className="absolute inset-0 h-full w-full"
+              style={{ colorScheme: "light" }}
+            />
           </div>
         </section>
 
@@ -381,17 +418,6 @@ export default function HomePage() {
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Three steps. No prompt engineering.
           </h2>
-          <div className="mt-8 rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-7 max-w-2xl border-l-4 border-l-[var(--rose)]">
-            <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-              No training period
-            </p>
-            <h3 className="font-display text-2xl mt-3 leading-tight">
-              Define your rules once. The first generation respects them.
-            </h3>
-            <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-              No tuning cycle. No waiting for the model to learn your style. Voice enforcement is structural, not learned.
-            </p>
-          </div>
           <div className="mt-14 grid md:grid-cols-3 gap-10">
             {/* Step 1 */}
             <div>
@@ -418,7 +444,7 @@ export default function HomePage() {
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <p className="text-sm italic text-[var(--navy-soft)] font-body leading-relaxed">
-                  &ldquo;I lost my biggest client last year because I said no to a weekend deadline...&rdquo;
+                  &ldquo;I published my API cost breakdown on Reddit last month...&rdquo;
                 </p>
                 <div className="flex flex-wrap gap-2 mt-3">
                   <span className="inline-block rounded-full bg-[var(--navy)]/5 text-[var(--navy-soft)] px-3 py-1 text-xs font-mono">Instagram</span>
@@ -432,57 +458,16 @@ export default function HomePage() {
               <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">03</p>
               <h3 className="font-display text-xl mt-4">Get enforced output</h3>
               <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                Every rule is checked against every line. Violations are rewritten before you see results.
+                Every rule is checked against every line. Violations are rewritten before you see results. Copy straight into your scheduler with no editing pass required.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <p className="text-sm text-[var(--navy)] font-body leading-relaxed">
-                  &ldquo;The clients who leave over a reasonable no are telling you something useful.&rdquo;
+                  &ldquo;Transparency converts better than polish because it answers the question people are already asking: what&rsquo;s the catch.&rdquo;
                 </p>
                 <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-mono">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
                   Voice check passed
                 </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── 5.5. A WEEK WITH SPLITPOST ── */}
-        <section className="py-28 bg-[var(--navy)] text-white">
-          <div className="max-w-[1400px] mx-auto px-12 max-md:px-6">
-            <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-              A week with SplitPost
-            </p>
-            <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5 text-white">
-              One piece in. A week of variants out.
-            </h2>
-            <div className="mt-14 grid md:grid-cols-3 gap-10">
-              <div className="border-t border-white/20 pt-6">
-                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-                  Monday morning
-                </p>
-                <h3 className="font-display text-xl mt-4 text-white">Paste the long-form</h3>
-                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
-                  Drop in a blog post, newsletter, or article. Pick which platforms you&rsquo;re publishing to this week.
-                </p>
-              </div>
-              <div className="border-t border-white/20 pt-6">
-                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-                  Five minutes later
-                </p>
-                <h3 className="font-display text-xl mt-4 text-white">Review the output</h3>
-                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
-                  Platform-native variants, each validated against your voice rules. Violations are flagged and rewritten before you see them.
-                </p>
-              </div>
-              <div className="border-t border-white/20 pt-6">
-                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-                  Tuesday to Sunday
-                </p>
-                <h3 className="font-display text-xl mt-4 text-white">Queue without rewriting</h3>
-                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
-                  Copy into your scheduler of choice. No post-AI editing pass. No second-guessing whether it sounds like you.
-                </p>
               </div>
             </div>
           </div>
@@ -657,28 +642,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ── 7. SEE IT IN ACTION ── */}
-        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            See it in action
-          </p>
-          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
-            From voice rules to published content
-          </h2>
-          <div className="mt-12 relative w-full overflow-hidden rounded-2xl border border-[var(--border)]/50" style={{ paddingBottom: "calc(47.8646% + 41px)" }}>
-            <iframe
-              src="https://demo.arcade.software/1E8QMJuVJaxNEHb4YeUn?embed&embed_mobile=inline&embed_desktop=inline&show_copy_link=true"
-              title="Repurpose Content for Multiple Social Platforms"
-              frameBorder="0"
-              loading="lazy"
-              allowFullScreen
-              allow="clipboard-write"
-              className="absolute inset-0 h-full w-full"
-              style={{ colorScheme: "light" }}
-            />
-          </div>
-        </section>
-
         {/* ── 7.5. BUILT IN PUBLIC ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
@@ -758,7 +721,7 @@ export default function HomePage() {
                     <li>10,000 character input</li>
                   </ul>
                   <Link href="/signup" className="mt-8 block border-[1.5px] border-[var(--border)] text-[var(--navy-soft)] rounded-3xl py-3 text-center text-sm font-medium hover:border-[var(--navy-soft)] transition-colors">
-                    Get started
+                    Start free
                   </Link>
                 </div>
 
