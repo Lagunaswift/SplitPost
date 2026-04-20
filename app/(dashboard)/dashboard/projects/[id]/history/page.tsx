@@ -146,7 +146,10 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "carousel.pdf";
+      const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+      const pLabel = selectedGen?.pillarLabel || selectedGen?.pillarId || "content";
+      const date = new Date().toISOString().slice(0, 10);
+      a.download = project ? `${slug(project.name)}_${slug(pLabel)}_linkedin-carousel_${date}.pdf` : `carousel_${date}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -280,6 +283,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
                 key={result.platform}
                 result={result}
                 project={project}
+                pillarLabel={selectedGen.pillarLabel || selectedGen.pillarId}
                 selectedTemplate={selectedTemplate}
                 onTemplateChange={handleTemplateChange}
                 onRenderCarousel={handleRenderCarousel}
@@ -578,9 +582,10 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
   );
 }
 
-function HistoryResultCard({ result, project, selectedTemplate, onTemplateChange, onRenderCarousel, onDownloadPdf, carouselImages, renderingCarousel, renderError }: {
+function HistoryResultCard({ result, project, pillarLabel, selectedTemplate, onTemplateChange, onRenderCarousel, onDownloadPdf, carouselImages, renderingCarousel, renderError }: {
   result: PlatformResult;
   project: Project;
+  pillarLabel: string;
   selectedTemplate: "modern" | "bold";
   onTemplateChange: (t: "modern" | "bold") => void;
   onRenderCarousel: (r: PlatformResult) => void;
@@ -688,7 +693,7 @@ function HistoryResultCard({ result, project, selectedTemplate, onTemplateChange
           )}
 
           {carouselImages && hasCarouselSlides && (
-            <CarouselPreview images={carouselImages} />
+            <CarouselPreview images={carouselImages} projectName={project.name} pillarLabel={pillarLabel} />
           )}
 
           <HistoryAltTextBlock result={result} />

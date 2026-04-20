@@ -1443,6 +1443,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   key={result.platform}
                   result={result}
                   project={project}
+                  pillarLabel={project.pillars.find((p) => p.id === pillarId)?.label || "content"}
                   getIdToken={getIdToken}
                   onRetry={result.error && lastGenerationId ? () => handleRetryPlatform(result.platform) : undefined}
                   retrying={retryingPlatform === result.platform}
@@ -1814,7 +1815,7 @@ function AltTextBlock({ editableCarousel }: { editableCarousel: EditableCarousel
   );
 }
 
-function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectUpdate }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null>; onRetry?: () => void; retrying?: boolean; onProjectUpdate?: (updated: Project) => void }) {
+function ResultCard({ result, project, pillarLabel, getIdToken, onRetry, retrying, onProjectUpdate }: { result: PlatformResult; project: Project; pillarLabel: string; getIdToken: () => Promise<string | null>; onRetry?: () => void; retrying?: boolean; onProjectUpdate?: (updated: Project) => void }) {
   const [copied, setCopied] = useState(false);
   const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null>(null);
   const [renderingCarousel, setRenderingCarousel] = useState(false);
@@ -1957,7 +1958,9 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "carousel.pdf";
+      const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+      const date = new Date().toISOString().slice(0, 10);
+      a.download = `${slug(project.name)}_${slug(pillarLabel)}_linkedin-carousel_${date}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -2214,7 +2217,7 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
 
           {/* Visual preview */}
           {carouselImages && (
-            <CarouselPreview images={carouselImages} />
+            <CarouselPreview images={carouselImages} projectName={project.name} pillarLabel={pillarLabel} />
           )}
 
           {/* Accessibility alt text */}

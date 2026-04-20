@@ -76,13 +76,50 @@ export function VocabPatterns({
 
   const customVocab = preferredVocab.filter((w) => !VOCAB_PRESETS.includes(w));
 
+  const allVocabSelected = VOCAB_PRESETS.every((w) => preferredVocab.includes(w));
+  const toggleAllVocab = () => {
+    if (allVocabSelected) {
+      onPreferredVocabChange(preferredVocab.filter((w) => !VOCAB_PRESETS.includes(w)));
+    } else {
+      const toAdd = VOCAB_PRESETS.filter((w) => !preferredVocab.includes(w));
+      onPreferredVocabChange([...preferredVocab, ...toAdd]);
+    }
+  };
+
+  const allPatternsSelected = PATTERN_PRESETS.every((p) =>
+    bannedPatterns.some((bp) => bp.description === p.description)
+  );
+  const toggleAllPatterns = () => {
+    if (allPatternsSelected) {
+      const presetDescs = PATTERN_PRESETS.map((p) => p.description);
+      onBannedPatternsChange(bannedPatterns.filter((p) => !presetDescs.includes(p.description)));
+    } else {
+      const existing = bannedPatterns.map((p) => p.description);
+      const toAdd = PATTERN_PRESETS.filter((p) => !existing.includes(p.description)).map((p) => ({
+        description: p.description,
+        badExample: p.badExample,
+        goodExample: p.goodExample,
+      }));
+      onBannedPatternsChange([...bannedPatterns, ...toAdd]);
+    }
+  };
+
   return (
     <div>
       {/* Preferred vocabulary */}
       <div className="mb-7">
-        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
-          Preferred vocabulary
-        </label>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-h6 block text-[var(--navy)]">
+            Preferred vocabulary
+          </label>
+          <button
+            type="button"
+            onClick={toggleAllVocab}
+            className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+          >
+            {allVocabSelected ? "Deselect all" : "Select all"}
+          </button>
+        </div>
         <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Words and phrases you want to appear more often in your content.
         </p>
@@ -133,9 +170,18 @@ export function VocabPatterns({
 
       {/* Sentence patterns to avoid */}
       <div className="mb-7">
-        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
-          Sentence patterns to avoid
-        </label>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-h6 block text-[var(--navy)]">
+            Sentence patterns to avoid
+          </label>
+          <button
+            type="button"
+            onClick={toggleAllPatterns}
+            className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+          >
+            {allPatternsSelected ? "Deselect all" : "Select all"}
+          </button>
+        </div>
         <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Common writing patterns that make content sound formulaic. Toggle to ban them.
         </p>

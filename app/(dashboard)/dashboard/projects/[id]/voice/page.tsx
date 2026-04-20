@@ -367,7 +367,24 @@ export default function VoiceEditorPage() {
       <Section label="Banned phrases" tourId="voice-banned">
         <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click to toggle. Add custom bans below.</p>
         <div className="mb-4">
-          <p className="text-h6 mb-2">AI filler phrases</p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-h6">AI filler phrases</p>
+            <button
+              onClick={() => {
+                const fillerLabels = BANNED_PHRASE_PRESETS.filter((p) => p.category === "filler").map((p) => p.label);
+                const allSelected = fillerLabels.every((l) => voice.vocabularyBanned.includes(l));
+                if (allSelected) {
+                  updateVoice({ vocabularyBanned: voice.vocabularyBanned.filter((b) => !fillerLabels.includes(b)) });
+                } else {
+                  const toAdd = fillerLabels.filter((l) => !voice.vocabularyBanned.includes(l));
+                  updateVoice({ vocabularyBanned: [...voice.vocabularyBanned, ...toAdd] });
+                }
+              }}
+              className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+            >
+              {BANNED_PHRASE_PRESETS.filter((p) => p.category === "filler").every((p) => voice.vocabularyBanned.includes(p.label)) ? "Deselect all" : "Select all"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
             {BANNED_PHRASE_PRESETS.filter((p) => p.category === "filler").map((preset) => (
               <ToggleChip
@@ -381,7 +398,24 @@ export default function VoiceEditorPage() {
           </div>
         </div>
         <div className="mb-4">
-          <p className="text-h6 mb-2">Formatting bans</p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-h6">Formatting bans</p>
+            <button
+              onClick={() => {
+                const fmtLabels = BANNED_PHRASE_PRESETS.filter((p) => p.category === "formatting").map((p) => p.label);
+                const allSelected = fmtLabels.every((l) => voice.vocabularyBanned.includes(l));
+                if (allSelected) {
+                  updateVoice({ vocabularyBanned: voice.vocabularyBanned.filter((b) => !fmtLabels.includes(b)) });
+                } else {
+                  const toAdd = fmtLabels.filter((l) => !voice.vocabularyBanned.includes(l));
+                  updateVoice({ vocabularyBanned: [...voice.vocabularyBanned, ...toAdd] });
+                }
+              }}
+              className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+            >
+              {BANNED_PHRASE_PRESETS.filter((p) => p.category === "formatting").every((p) => voice.vocabularyBanned.includes(p.label)) ? "Deselect all" : "Select all"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
             {BANNED_PHRASE_PRESETS.filter((p) => p.category === "formatting").map((preset) => (
               <ToggleChip
@@ -419,12 +453,28 @@ export default function VoiceEditorPage() {
       {/* Vocabulary & Patterns */}
       <Section label="Vocabulary & patterns" tourId="voice-vocab">
         <div className="mb-6">
-          <p className="text-h6 mb-2 relative">
-            Preferred vocabulary
-            {voiceSources.vocabularyPreferred && (
-              <ProvenanceBadge source={voiceSources.vocabularyPreferred} onClear={() => clearProvenance("vocabularyPreferred")} />
-            )}
-          </p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-h6 relative">
+              Preferred vocabulary
+              {voiceSources.vocabularyPreferred && (
+                <ProvenanceBadge source={voiceSources.vocabularyPreferred} onClear={() => clearProvenance("vocabularyPreferred")} />
+              )}
+            </p>
+            <button
+              onClick={() => {
+                const allSelected = VOCAB_PRESETS.every((w) => voice.vocabularyPreferred.includes(w));
+                if (allSelected) {
+                  updateVoice({ vocabularyPreferred: voice.vocabularyPreferred.filter((w) => !VOCAB_PRESETS.includes(w)) });
+                } else {
+                  const toAdd = VOCAB_PRESETS.filter((w) => !voice.vocabularyPreferred.includes(w));
+                  updateVoice({ vocabularyPreferred: [...voice.vocabularyPreferred, ...toAdd] });
+                }
+              }}
+              className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+            >
+              {VOCAB_PRESETS.every((w) => voice.vocabularyPreferred.includes(w)) ? "Deselect all" : "Select all"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
             {VOCAB_PRESETS.map((word) => (
               <ToggleChip
@@ -459,7 +509,29 @@ export default function VoiceEditorPage() {
         </div>
 
         <div>
-          <p className="text-h6 mb-2">Sentence patterns to avoid</p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-h6">Sentence patterns to avoid</p>
+            <button
+              onClick={() => {
+                const allSelected = PATTERN_PRESETS.every((p) => voice.sentencePatternsBanned.some((bp) => bp.description === p.description));
+                if (allSelected) {
+                  const presetDescs = PATTERN_PRESETS.map((p) => p.description);
+                  updateVoice({ sentencePatternsBanned: voice.sentencePatternsBanned.filter((p) => !presetDescs.includes(p.description)) });
+                } else {
+                  const existing = voice.sentencePatternsBanned.map((p) => p.description);
+                  const toAdd = PATTERN_PRESETS.filter((p) => !existing.includes(p.description)).map((p) => ({
+                    description: p.description,
+                    badExample: p.badExample,
+                    goodExample: p.goodExample,
+                  }));
+                  updateVoice({ sentencePatternsBanned: [...voice.sentencePatternsBanned, ...toAdd] });
+                }
+              }}
+              className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+            >
+              {PATTERN_PRESETS.every((p) => voice.sentencePatternsBanned.some((bp) => bp.description === p.description)) ? "Deselect all" : "Select all"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2 mb-4">
             {PATTERN_PRESETS.map((preset) => (
               <ToggleChip

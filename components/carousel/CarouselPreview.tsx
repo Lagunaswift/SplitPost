@@ -14,6 +14,8 @@ interface CarouselImage {
 
 interface CarouselPreviewProps {
   images: CarouselImage[];
+  projectName?: string;
+  pillarLabel?: string;
 }
 
 function base64ToUint8Array(dataUrl: string): Uint8Array {
@@ -26,7 +28,11 @@ function base64ToUint8Array(dataUrl: string): Uint8Array {
   return bytes;
 }
 
-async function downloadZip(images: CarouselImage[]) {
+function slugify(s: string) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+}
+
+async function downloadZip(images: CarouselImage[], projectName?: string, pillarLabel?: string) {
   const zip = new JSZip();
   for (const img of images) {
     zip.file(
@@ -38,12 +44,16 @@ async function downloadZip(images: CarouselImage[]) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "carousel.zip";
+  const date = new Date().toISOString().slice(0, 10);
+  const name = projectName && pillarLabel
+    ? `${slugify(projectName)}_${slugify(pillarLabel)}_carousel_${date}.zip`
+    : `carousel_${date}.zip`;
+  a.download = name;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-export function CarouselPreview({ images }: CarouselPreviewProps) {
+export function CarouselPreview({ images, projectName, pillarLabel }: CarouselPreviewProps) {
   const [modalIdx, setModalIdx] = useState<number | null>(null);
 
   return (
@@ -81,7 +91,7 @@ export function CarouselPreview({ images }: CarouselPreviewProps) {
       {/* Actions */}
       <div className="flex gap-2 mt-3">
         <button
-          onClick={() => downloadZip(images)}
+          onClick={() => downloadZip(images, projectName, pillarLabel)}
           className="px-4 py-2 rounded-xl text-xs font-medium bg-[var(--navy)] text-white hover:translate-y-[-1px] transition-transform"
         >
           Download All (.zip)
