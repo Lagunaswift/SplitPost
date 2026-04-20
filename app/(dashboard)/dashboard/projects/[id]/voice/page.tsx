@@ -246,7 +246,8 @@ export default function VoiceEditorPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl pb-20">
+    <>
+    <div className="mx-auto max-w-4xl pb-20">
       <div className="flex items-center justify-between mb-8">
         <div>
           <button onClick={() => router.back()} className="text-body-sm text-[var(--navy-faint)] hover:text-[var(--navy)] mb-2">
@@ -672,7 +673,9 @@ export default function VoiceEditorPage() {
           className="mb-4"
         />
       )}
-      <div className="sticky bottom-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6 -mx-6 flex items-center justify-between">
+    </div>
+      <div className="sticky bottom-0 left-0 right-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6">
+        <div className="mx-auto max-w-4xl flex items-center justify-between">
         <button
           onClick={() => router.push(`/dashboard/projects/${id}`)}
           className="px-6 py-2.5 rounded-3xl text-h6 text-[var(--navy)] border border-[var(--border)] hover:translate-y-[-1px] hover:bg-[var(--cream)] transition-transform"
@@ -695,8 +698,9 @@ export default function VoiceEditorPage() {
             {saving ? "Saving..." : "Save changes"}
           </button>
         </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
