@@ -28,7 +28,7 @@ export function AboutContent() {
           Why I built this
         </div>
         <Image
-          src="/about-hero.jpeg"
+          src="/images/about-hero.jpeg"
           alt="Founder at desk building SplitPost"
           width={720}
           height={480}

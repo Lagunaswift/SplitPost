@@ -710,7 +710,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           <div className="h-5 w-5 rounded-full" style={{ backgroundColor: project.color }} />
           <h1 className="font-display text-h3 text-[var(--navy)]">{project.name}</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div data-tour="project-nav" className="flex items-center gap-3">
           <Link
             href="/dashboard"
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
@@ -719,18 +719,21 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/history`}
+            data-tour="history-link"
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             History
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/articles`}
+            data-tour="articles-link"
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Articles
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/voice`}
+            data-tour="voice-link"
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Edit Voice
@@ -757,7 +760,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         <div className="lg:col-span-1 lg:sticky lg:top-8 space-y-snug">
           {/* Mode toggle — only show for Pro+ */}
           {user && (effectiveLimits.adCopyGeneration || effectiveLimits.blogEnabled) && (
-            <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
+            <div data-tour="mode-toggle" className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
               {effectiveLimits.blogEnabled ? (
                 <button
                   onClick={() => setGenerationMode("blog")}
@@ -768,6 +771,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   }`}
                 >
                   Blog Post
+                  <span className="ml-1 rounded bg-[var(--navy)]/10 px-1 text-overline text-[var(--navy-hint)]">2 gens</span>
                 </button>
               ) : (
                 <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-caption text-[var(--navy-hint)]">
@@ -784,6 +788,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 }`}
               >
                 Social Post
+                <span className="ml-1 rounded bg-[var(--navy)]/10 px-1 text-overline text-[var(--navy-hint)]">1 gen</span>
               </button>
               {effectiveLimits.adCopyGeneration && (
                 <button
@@ -795,6 +800,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   }`}
                 >
                   Paid Ads
+                  <span className="ml-1 rounded bg-[var(--navy)]/10 px-1 text-overline text-[var(--navy-hint)]">1 gen</span>
                 </button>
               )}
             </div>
@@ -802,7 +808,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
           {/* ── ORGANIC MODE INPUTS ── */}
           {generationMode === "organic" && (
-            <div>
+            <div data-tour="pillar-select">
               <label className="block text-h6 text-[var(--navy)]">Content Pillar</label>
               {(() => {
                 const pillarLimit = user ? effectiveLimits.pillars : 3;
@@ -955,7 +961,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           )}
 
           {generationMode === "organic" && (
-            <div>
+            <div data-tour="master-content">
               <div className="flex items-center justify-between">
                 <label className="block text-h6 text-[var(--navy)]">Your Master Content</label>
               {user && effectiveLimits.articleLibrary && (
@@ -1012,7 +1018,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
           {/* ── AD MODE INPUTS ── */}
           {generationMode === "ads" && (
-            <>
+            <div data-tour="ad-inputs">
               <AdPlatformSelector
                 selected={selectedAdPlatforms}
                 onChange={setSelectedAdPlatforms}
@@ -1079,12 +1085,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   </span>
                 </div>
               )}
-            </>
+            </div>
           )}
 
           {/* ── BLOG MODE INPUTS ── */}
           {generationMode === "blog" && (
-            <>
+            <div data-tour="blog-inputs">
               <div>
                 <label className="block text-h6 text-[var(--navy)]">Content Pillar</label>
                 {(() => {
@@ -1152,7 +1158,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   </div>
                 </div>
               </div>
-            </>
+            </div>
           )}
 
           {/* Generate button — mode-aware */}
@@ -1200,7 +1206,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         </div>
 
         {/* Results */}
-        <div ref={resultsRef} className="lg:col-span-2">
+        <div ref={resultsRef} data-tour="results-area" className="lg:col-span-2">
           {generating && (
             <div className="space-y-6">
               <div className="flex justify-center py-4">

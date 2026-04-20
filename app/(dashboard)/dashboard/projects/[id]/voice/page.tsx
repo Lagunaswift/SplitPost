@@ -245,7 +245,8 @@ export default function VoiceEditorPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl pb-20">
+    <>
+    <div className="mx-auto max-w-4xl pb-20">
       <div className="flex items-center justify-between mb-8">
         <div>
           <button onClick={() => router.back()} className="text-body-sm text-[var(--navy-faint)] hover:text-[var(--navy)] mb-2">
@@ -257,7 +258,7 @@ export default function VoiceEditorPage() {
       </div>
 
       {/* Authority Model */}
-      <Section label="Voice identity">
+      <Section label="Voice identity" tourId="voice-identity">
         <AuthorityModelSelector
           selected={selectedModelKey}
           onChange={(key) => {
@@ -314,7 +315,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Language Rules */}
-      <Section label="Language rules">
+      <Section label="Language rules" tourId="voice-language">
         <div className="space-y-5">
           <div>
             <label className="text-h6 mb-1.5 block">Contractions</label>
@@ -363,7 +364,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Banned Phrases */}
-      <Section label="Banned phrases">
+      <Section label="Banned phrases" tourId="voice-banned">
         <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click to toggle. Add custom bans below.</p>
         <div className="mb-4">
           <p className="text-h6 mb-2">AI filler phrases</p>
@@ -416,7 +417,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Vocabulary & Patterns */}
-      <Section label="Vocabulary & patterns">
+      <Section label="Vocabulary & patterns" tourId="voice-vocab">
         <div className="mb-6">
           <p className="text-h6 mb-2 relative">
             Preferred vocabulary
@@ -515,7 +516,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Content Pillars */}
-      <Section label="Content pillars">
+      <Section label="Content pillars" tourId="voice-pillars">
         <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click presets to add. Each includes a structural template.</p>
         <div className="flex flex-wrap gap-2 mb-4">
           {PILLAR_PRESETS.map((preset) => {
@@ -597,7 +598,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Proof & CTAs */}
-      <Section label="Proof & CTAs">
+      <Section label="Proof & CTAs" tourId="voice-proof">
         <div className="mb-5">
           <label className="text-h6 mb-1.5 block relative">
             Proof format
@@ -656,7 +657,7 @@ export default function VoiceEditorPage() {
 
       {/* Carousel Style */}
       {carouselBranding && (
-        <Section label="Carousel Style">
+        <Section label="Carousel Style" tourId="voice-carousel">
           <BrandingPanel branding={carouselBranding} onChange={setCarouselBranding} />
         </Section>
       )}
@@ -671,7 +672,9 @@ export default function VoiceEditorPage() {
           className="mb-4"
         />
       )}
-      <div className="sticky bottom-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6 -mx-6 flex items-center justify-between">
+    </div>
+      <div className="sticky bottom-0 left-0 right-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6">
+        <div className="mx-auto max-w-4xl flex items-center justify-between">
         <button
           onClick={() => router.push(`/dashboard/projects/${id}`)}
           className="px-6 py-2.5 rounded-3xl text-h6 text-[var(--navy)] border border-[var(--border)] hover:translate-y-[-1px] hover:bg-[var(--cream)] transition-transform"
@@ -694,14 +697,15 @@ export default function VoiceEditorPage() {
             {saving ? "Saving..." : "Save changes"}
           </button>
         </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({ label, children, tourId }: { label: string; children: React.ReactNode; tourId?: string }) {
   return (
-    <div className="mb-8 pb-8 border-b border-[var(--border-light)]">
+    <div className="mb-8 pb-8 border-b border-[var(--border-light)]" {...(tourId ? { "data-tour": tourId } : {})}>
       <p className="font-mono text-overline uppercase text-[var(--rose)] mb-4">
         {label}
       </p>

@@ -18,8 +18,7 @@ export function PathSelect({ selectedPath, onPathChange }: PathSelectProps) {
             : "border-[var(--border)] bg-[var(--card-bg)] hover:border-[var(--navy-hint)]"
         }`}
       >
-        <div className="flex items-start justify-between mb-3">
-          <span className="text-2xl">🧭</span>
+        <div className="flex items-start justify-end mb-3">
           <div
             className="w-[18px] h-[18px] rounded-full border-2 flex-shrink-0 flex items-center justify-center"
             style={{
@@ -58,8 +57,7 @@ export function PathSelect({ selectedPath, onPathChange }: PathSelectProps) {
             : "border-[var(--border)] bg-[var(--card-bg)] hover:border-[var(--navy-hint)]"
         }`}
       >
-        <div className="flex items-start justify-between mb-3">
-          <span className="text-2xl">✨</span>
+        <div className="flex items-start justify-end mb-3">
           <div
             className="w-[18px] h-[18px] rounded-full border-2 flex-shrink-0 flex items-center justify-center"
             style={{
