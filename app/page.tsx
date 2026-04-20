@@ -22,15 +22,15 @@ const FAQ_DATA = [
   { q: "How does SplitPost enforce my voice rules?", a: "Every line of your generated output is checked against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
   { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
   { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
-  { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That\u2019s it." },
-  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and Twitter. That\u2019s one generation, not three. Each plan has a per-generation platform limit (Free: 2, Pro: 4, Agency: 5)." },
-  { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost\u2122 frames the output around that angle." },
+  { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, add your source content. That\u2019s it." },
+  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of your master content. Add your blog post and generate for Instagram, LinkedIn, and Twitter. That\u2019s one generation, not three. Each plan has a per-generation platform limit (Free: 2, Pro: 4, Agency: 5)." },
+  { q: "What are \u201Ccontent pillars\u201D?", a: "Content angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost\u2122 frames your output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it\u2019s copy and paste." },
   { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 15 generations with up to 4 platforms per generation. Upgrade or cancel any time." },
   { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t check output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost catches drift line by line and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
   { q: "What happens to my content? Do you train on it?", a: "Your content is processed through our AI provider\u2019s API with zero data retention enabled. They don\u2019t store your inputs or outputs and don\u2019t use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
-  { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. SplitPost catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read it before posting, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
-  { q: "Can I import content from a URL?", a: "Not yet. Paste your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
+  { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. SplitPost catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read your content before publishing, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
+  { q: "Can I import content from a URL?", a: "Not yet. Add your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
   { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
 ];
 
@@ -181,7 +181,7 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
-                Paste one piece of content. Get platform-native output for 7 platforms, each validated against your voice rules before you see it.
+                Paste your content. Get platform-native output for 7 platforms, each validated against your voice rules before you see it.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
@@ -220,7 +220,7 @@ export default function HomePage() {
               That assumption is wrong. The hard part is getting content out that still sounds like you wrote it.
             </p>
             <p>
-              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. It does make you faster, just not in the way a scheduling tool does. You paste one piece of source content and get back up to 5 platform variants already in your voice, which means no editing pass before you publish. What comes out follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
+              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. It does make you faster, just not in the way a scheduling tool does. You add your source content and get back up to 5 platform variants already in your voice, which means no editing pass before you publish. What comes out follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
             </p>
           </div>
         </section>
@@ -306,7 +306,7 @@ export default function HomePage() {
                   You write one long-form piece a week and want it living on LinkedIn and X without spending Tuesday rewriting everything.
                 </p>
                 <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
-                  <p className="font-mono text-xs text-[var(--rose)]">You paste: a 1,200-word Substack post</p>
+                  <p className="font-mono text-xs text-[var(--rose)]">Your content: a 1,200-word Substack post</p>
                 </div>
               </div>
             </div>
@@ -318,7 +318,7 @@ export default function HomePage() {
                   You&rsquo;re repurposing client newsletters into Instagram carousels and Threads. Their voice, not yours, and definitely not ChatGPT&rsquo;s.
                 </p>
                 <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
-                  <p className="font-mono text-xs text-[var(--rose)]">You paste: a client&rsquo;s weekly newsletter</p>
+                  <p className="font-mono text-xs text-[var(--rose)]">Your content: a client&rsquo;s weekly newsletter</p>
                 </div>
               </div>
             </div>
@@ -330,7 +330,7 @@ export default function HomePage() {
                   You&rsquo;re running five to ten distinct client voices and need them to stay separate. Voice profiles keep each brand from bleeding into the next.
                 </p>
                 <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
-                  <p className="font-mono text-xs text-[var(--rose)]">You paste: any client&rsquo;s blog post</p>
+                  <p className="font-mono text-xs text-[var(--rose)]">Your content: any client&rsquo;s blog post</p>
                 </div>
               </div>
             </div>
@@ -438,9 +438,9 @@ export default function HomePage() {
             {/* Step 2 */}
             <div>
               <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">02</p>
-              <h3 className="font-display text-xl mt-4">Paste your content</h3>
+              <h3 className="font-display text-xl mt-4">Add your content</h3>
               <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                Drop in your blog post, newsletter, podcast transcript, or any long-form content you&rsquo;ve created. Choose your platforms.
+                Drop in your blog post, newsletter, podcast transcript, or any long-form content you&rsquo;ve already created. Choose your platforms.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <p className="text-sm italic text-[var(--navy-soft)] font-body leading-relaxed">
@@ -593,7 +593,7 @@ export default function HomePage() {
               },
               {
                 label: "Website voice extraction",
-                desc: "Paste your URL and we\u2019ll read your homepage copy to pre-fill your voice profile. Skip the manual setup.",
+                desc: "Add your URL and we\u2019ll read your homepage copy to pre-fill your voice profile. Skip the manual setup.",
                 visual: (
                   <div className="flex items-center gap-1.5 text-overline font-mono">
                     <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">yourbrand.com</span>
