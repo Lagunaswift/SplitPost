@@ -128,6 +128,8 @@ const faqPageSchema = {
 export default function HomePage() {
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
+  const [waitlistEmail, setWaitlistEmail] = useState("");
+  const [waitlistState, setWaitlistState] = useState<"idle" | "submitting" | "done" | "error">("idle");
 
   // Capture UTM source, promo code, and ref into cookies so they survive navigation to /signup
   const [isBetalist, setIsBetalist] = useState(false);
@@ -148,6 +150,73 @@ export default function HomePage() {
       queueMicrotask(() => setIsBetalist(true));
     }
   }, []);
+
+  async function submitWaitlist() {
+    if (waitlistState === "submitting") return;
+    setWaitlistState("submitting");
+    try {
+      const cookies = document.cookie.split("; ").reduce<Record<string, string>>((acc, c) => {
+        const [k, v] = c.split("=");
+        if (k && v) acc[k] = v;
+        return acc;
+      }, {});
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: waitlistEmail, source: cookies.acq_source || "" }),
+      });
+      if (res.ok) {
+        setWaitlistState("done");
+      } else {
+        setWaitlistState("error");
+      }
+    } catch {
+      setWaitlistState("error");
+    }
+  }
+
+  function renderWaitlistForm(label: string) {
+    if (waitlistState === "done") {
+      return (
+        <p className="mt-4 text-sm text-[var(--sage-dark)] font-body">
+          You&rsquo;re on the list. We&rsquo;ll email you on launch day.
+        </p>
+      );
+    }
+    return (
+      <>
+        <p className="mt-4 text-sm text-[var(--navy-soft)] font-body">{label}</p>
+        <form
+          onSubmit={(e) => { e.preventDefault(); submitWaitlist(); }}
+          className="mt-3 flex gap-3 max-sm:flex-col"
+        >
+          <input
+            type="email"
+            required
+            placeholder="you@example.com"
+            value={waitlistEmail}
+            onChange={(e) => {
+              setWaitlistEmail(e.target.value);
+              if (waitlistState === "error") setWaitlistState("idle");
+            }}
+            className="flex-1 rounded-3xl border border-[var(--border)] px-5 py-3 text-sm font-body bg-white text-[var(--navy)] placeholder:text-[var(--navy-hint)] focus:outline-none focus:border-[var(--rose)] transition-colors"
+          />
+          <button
+            type="submit"
+            disabled={waitlistState === "submitting"}
+            className="rounded-3xl bg-[var(--navy)] text-white px-6 py-3 text-sm font-medium hover:shadow-lg transition-shadow disabled:opacity-50 shrink-0"
+          >
+            {waitlistState === "submitting" ? "Joining..." : "Notify me"}
+          </button>
+        </form>
+        {waitlistState === "error" && (
+          <p className="mt-2 text-sm text-[var(--rose)] font-body">
+            Something went wrong. Check your email and try again.
+          </p>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--white)] text-[var(--navy)]">
@@ -196,6 +265,9 @@ export default function HomePage() {
                 >
                   See pricing
                 </a>
+              </div>
+              <div className="mt-8 max-w-[420px]">
+                {renderWaitlistForm("Not ready to try it yet? Get notified when we launch on Product Hunt.")}
               </div>
             </div>
             <div className="bg-[var(--white-deep)] rounded-3xl p-4">
@@ -773,6 +845,9 @@ export default function HomePage() {
               </div>
             );
           })()}
+          <div className="mt-12 max-w-[480px] mx-auto text-center">
+            {renderWaitlistForm("Not ready to pick a plan? Get notified about launch offers.")}
+          </div>
         </section>
 
         {/* ── 9. FAQ ── */}
