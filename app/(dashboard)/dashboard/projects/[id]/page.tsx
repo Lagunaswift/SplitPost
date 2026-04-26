@@ -553,6 +553,52 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     setGenerationMode("organic");
   };
 
+  const [blogCopiedAll, setBlogCopiedAll] = useState(false);
+
+  const handleBlogCopyAll = () => {
+    if (!blogArticle) return;
+    const parts: string[] = [];
+    if (blogMetaTitle) parts.push(`Meta Title: ${blogMetaTitle}`);
+    if (blogMetaDescription) parts.push(`Meta Description: ${blogMetaDescription}`);
+    parts.push("", blogArticle);
+    if (blogFaqPairs.length > 0) {
+      parts.push("", "## FAQ");
+      blogFaqPairs.forEach((pair) => {
+        parts.push("", `**${pair.question}**`, pair.answer);
+      });
+    }
+    navigator.clipboard.writeText(parts.join("\n"));
+    setBlogCopiedAll(true);
+    setTimeout(() => setBlogCopiedAll(false), 2000);
+  };
+
+  const handleBlogExportMd = () => {
+    if (!blogArticle || !project) return;
+    const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+    const date = new Date().toISOString().slice(0, 10);
+    const parts: string[] = [];
+    parts.push(`# ${blogMetaTitle || blogTopic || "Blog Post"}`);
+    if (blogMetaDescription) parts.push("", `> ${blogMetaDescription}`);
+    const articleContent = blogFormat === "html"
+      ? blogArticle.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      : blogArticle;
+    parts.push("", articleContent);
+    if (blogFaqPairs.length > 0) {
+      parts.push("", "## FAQ");
+      blogFaqPairs.forEach((pair) => {
+        parts.push("", `### ${pair.question}`, "", pair.answer);
+      });
+    }
+    const md = parts.join("\n");
+    const blob = new Blob([md], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug(project.name)}_${slug(blogTopic || "blog")}_${date}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleRetryPlatform = async (platformId: string) => {
     if (!user || !project || !pillarId || !masterContent.trim() || !lastGenerationId) return;
     setRetryingPlatform(platformId);
@@ -1381,7 +1427,22 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
               {/* Actions */}
               <div className="flex gap-2 flex-wrap">
-                <BlogCopyButton article={blogArticle} format={blogFormat} />
+                <button
+                  onClick={handleBlogCopyAll}
+                  className={`rounded-3xl border px-4 py-1.5 text-h6 transition-colors ${
+                    blogCopiedAll
+                      ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                      : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+                  }`}
+                >
+                  {blogCopiedAll ? "Copied" : "Copy All"}
+                </button>
+                <button
+                  onClick={handleBlogExportMd}
+                  className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-h6 text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+                >
+                  Export .md
+                </button>
                 <button
                   onClick={handleRepurposeToSocial}
                   className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-h6 text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
