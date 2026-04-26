@@ -755,13 +755,6 @@ export default function HomePage() {
                   Hands-on, not a video. Click through every step from voice rules to published content. Takes about two minutes.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-[var(--rose)] text-white px-4 py-2 text-xs font-medium shadow-md">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74" />
-                  <path d="M14 11.24V9.5a2.5 2.5 0 0 1 5 0V14a7 7 0 0 1-14 0v-2a2.5 2.5 0 0 1 5 0v.5" />
-                </svg>
-                Click to start
-              </span>
             </div>
             <div className="mt-10 relative w-full overflow-hidden rounded-2xl border-2 border-[var(--rose)]/30 bg-[var(--navy)] shadow-xl" style={{ paddingBottom: "56.25%" }}>
               <iframe
