@@ -167,6 +167,9 @@ export default function HomePage() {
       });
       if (res.ok) {
         setWaitlistState("done");
+        if (typeof window !== 'undefined' && window.rdt) {
+          window.rdt('track', 'Lead');
+        }
       } else {
         setWaitlistState("error");
       }
