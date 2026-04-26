@@ -27,7 +27,8 @@ export type AdPlatformId =
   | "google-search"
   | "google-display"
   | "youtube-preroll"
-  | "tiktok-ads";
+  | "tiktok-ads"
+  | "reddit-ads";
 
 export type PlatformId = OrganicPlatformId | AdPlatformId;
 

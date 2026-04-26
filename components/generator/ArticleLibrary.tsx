@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Article } from "@/lib/types";
 
 interface ArticleLibraryProps {
@@ -14,7 +14,7 @@ export function ArticleLibrary({ projectId, getIdToken, onSelect }: ArticleLibra
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
 
-  const fetchArticles = async () => {
+  const fetchArticles = useCallback(async () => {
     setLoading(true);
     try {
       const token = await getIdToken();
@@ -28,13 +28,13 @@ export function ArticleLibrary({ projectId, getIdToken, onSelect }: ArticleLibra
     } finally {
       setLoading(false);
     }
-  };
+  }, [getIdToken, projectId]);
 
   useEffect(() => {
     if (open && articles.length === 0) {
       fetchArticles();
     }
-  }, [open]);
+  }, [open, articles.length, fetchArticles]);
 
   if (!open) {
     return (

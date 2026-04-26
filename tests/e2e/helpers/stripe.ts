@@ -12,7 +12,7 @@ export async function replayCheckoutCompleted(
   userId: string,
   plan: "pro" | "agency" = "pro",
 ): Promise<Response> {
-  const priceId = plan === "agency"
+  const _priceId = plan === "agency"
     ? process.env.STRIPE_AGENCY_PRICE_ID || "price_agency_test"
     : process.env.STRIPE_PRO_PRICE_ID || "price_pro_test";
 

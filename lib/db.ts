@@ -11,10 +11,9 @@ import {
   orderBy,
   limit as firestoreLimit,
   writeBatch,
-  Timestamp,
 } from "firebase/firestore";
 import { getDbInstance } from "./firebase";
-import { User, Project, Generation, Article, Workspace } from "./types";
+import { User, Project, Generation, Article, Workspace, BlogGeneration } from "./types";
 import { getEffectivePlanLimits } from "./plan-resolver";
 
 function db() {
@@ -185,7 +184,9 @@ export async function createGeneration(generation: Generation): Promise<void> {
   await setDoc(doc(db(),"generations", generation.id), generation);
 }
 
-export async function getGenerations(userId: string, projectId: string, maxResults: number = 20): Promise<Generation[]> {
+export type HistoryEntry = Generation | BlogGeneration;
+
+export async function getGenerations(userId: string, projectId: string, maxResults: number = 20): Promise<HistoryEntry[]> {
   const q = query(
     collection(db(),"generations"),
     where("userId", "==", userId),
@@ -196,6 +197,20 @@ export async function getGenerations(userId: string, projectId: string, maxResul
   const snap = await getDocs(q);
   return snap.docs.map((d) => {
     const data = d.data();
+    if (data.generationType === "blog") {
+      return {
+        ...data,
+        pillarId: data.pillarId ?? "",
+        pillarLabel: data.pillarLabel ?? "",
+        topic: data.topic ?? "",
+        draft: data.draft ?? "",
+        outline: data.outline ?? [],
+        answerIntentQueries: data.answerIntentQueries ?? [],
+        faqPairs: data.faqPairs ?? [],
+        articleSchema: data.articleSchema ?? null,
+        starred: data.starred ?? false,
+      } as BlogGeneration;
+    }
     return {
       ...data,
       masterContent: data.masterContent ?? "",

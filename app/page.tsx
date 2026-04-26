@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useAuth } from "@/lib/auth-context";
 import { LandingDemo } from "@/components/LandingDemo";
 import { AutoplayVideoSection } from "@/components/AutoplayVideoSection";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { escapeJsonLd } from "@/lib/json-ld";
 
 type Currency = "GBP" | "USD" | "EUR";
 
@@ -17,10 +17,10 @@ const PRICES: Record<Currency, { symbol: string; free: number; pro: number; agen
 };
 
 const FAQ_DATA = [
-  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost&#8482; enforces specific constraints using a two-pass system. You define banned phrases, sentence structures, formality rules, and platform register. The first pass generates, the second validates and rewrites anything that breaks a rule. The output follows your rules. It doesn\u2019t approximate them." },
+  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost\u2122 enforces specific constraints you define: banned phrases, sentence structures, formality rules, and platform register. Every line of output is checked against your rules, and anything that breaks one gets rewritten before you see it. The output follows your rules. It doesn\u2019t approximate them." },
   { q: "What are emotional triggers and ad copy mode?", a: "Emotional triggers let you control the emotional register of your output. On Pro you pick from five intent modes (educate, persuade, build trust, create urgency, inspire). On Agency you get the full taxonomy: 42 specific triggers across 7 categories, mapped to audience awareness phases so the emotional lever matches where your reader is in the buying cycle. Ad copy mode is a separate generation path for paid ads. You describe your offer, pick your ad platforms (Meta, Google Search, Google Display, YouTube, TikTok), set an awareness phase (cold, warm, hot), and SplitPost generates platform-native ad copy with the correct character limits per slot. Same voice enforcement as organic." },
 
-  { q: "What does \u201Ctwo-pass validation\u201D actually mean?", a: "The first AI pass generates platform-native output from your content. The second pass reads every line against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
+  { q: "How does SplitPost enforce my voice rules?", a: "Every line of your generated output is checked against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
   { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
   { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
   { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That\u2019s it." },
@@ -28,37 +28,216 @@ const FAQ_DATA = [
   { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost&#8482; frames the output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it\u2019s copy and paste." },
   { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 15 generations with up to 4 platforms per generation. Upgrade or cancel any time." },
-  { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t validate output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost\u2019s second pass catches drift and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
+  { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t check output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost catches drift line by line and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
   { q: "What happens to my content? Do you train on it?", a: "Your content is processed through our AI provider\u2019s API with zero data retention enabled. They don\u2019t store your inputs or outputs and don\u2019t use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
-  { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. The validation pass catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read it before posting, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
-  { q: "What AI models does it use?", a: "Generation and validation each run on a separate model. The two-model architecture means the validator has no bias toward its own output. We pick models based on constraint adherence, not brand." },
-  { q: "Can I import content from a URL?", a: "Not yet. Paste your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
+  { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. SplitPost catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read your content before publishing, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
+  { q: "Can I import content from a URL?", a: "Not yet. Add your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
   { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
 ];
 
+const softwareAppSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "SplitPost",
+  description:
+    "Voice-enforced content repurposing. Turn blog posts into platform-native social media content that sounds like you.",
+  url: "https://splitpost.io",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  offers: {
+    "@type": "AggregateOffer",
+    priceCurrency: "GBP",
+    lowPrice: "0",
+    highPrice: "59",
+    offerCount: "3",
+    offers: [
+      {
+        "@type": "Offer",
+        name: "Free",
+        price: "0",
+        priceCurrency: "GBP",
+        description:
+          "3 generations per month, 1 project, 2 platforms, 3 content pillars, 10,000 character input",
+      },
+      {
+        "@type": "Offer",
+        name: "Pro",
+        price: "15",
+        priceCurrency: "GBP",
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: "15",
+          priceCurrency: "GBP",
+          referenceQuantity: {
+            "@type": "QuantitativeValue",
+            value: "1",
+            unitCode: "MON",
+          },
+        },
+        description:
+          "15 generations per month, 5 projects, all platforms, 7 content pillars, up to 4 platforms per generation, carousel image generation, 90-day history",
+      },
+      {
+        "@type": "Offer",
+        name: "Agency",
+        price: "59",
+        priceCurrency: "GBP",
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: "59",
+          priceCurrency: "GBP",
+          referenceQuantity: {
+            "@type": "QuantitativeValue",
+            value: "1",
+            unitCode: "MON",
+          },
+        },
+        description:
+          "40 generations per month, 20 projects, unlimited pillars, up to 5 platforms per generation, team seats, voice audit, ad copy generation",
+      },
+    ],
+  },
+  featureList: [
+    "Line-by-line voice rule enforcement with automatic rewriting",
+    "Platform-native content generation",
+    "Voice rule enforcement with banned phrases and sentence pattern rewriting",
+    "Output for Instagram carousel, Instagram post, Instagram reel, Instagram story, LinkedIn, Twitter/X, Threads, Reddit, Facebook, TikTok",
+    "Content pillars per project",
+    "Carousel image generation",
+    "Ad copy generation for Meta, Google Search, Google Display, YouTube, TikTok",
+  ],
+  creator: {
+    "@type": "Organization",
+    name: "SplitPost",
+    url: "https://splitpost.io",
+  },
+};
+
+const faqPageSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ_DATA.map((item) => ({
+    "@type": "Question",
+    name: item.q.replace(/&#8482;/g, "\u2122"),
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a.replace(/&#8482;/g, "\u2122"),
+    },
+  })),
+};
+
 export default function HomePage() {
-  const { user, loading } = useAuth();
   const [currency, setCurrency] = useState<Currency>("GBP");
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
+  const [waitlistEmail, setWaitlistEmail] = useState("");
+  const [waitlistState, setWaitlistState] = useState<"idle" | "submitting" | "done" | "error">("idle");
 
-  // Capture UTM source and promo code into cookies so they survive navigation to /signup
+  // Capture UTM source, promo code, and ref into cookies so they survive navigation to /signup
+  const [isBetalist, setIsBetalist] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const source = params.get("utm_source");
     const promo = params.get("promo");
+    const ref = params.get("ref");
     if (source) {
       document.cookie = `acq_source=${source};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
     }
     if (promo) {
       document.cookie = `promo_code=${promo.toUpperCase()};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
     }
+    if ((ref && ref.toLowerCase() === "betalist") || (source && source.toLowerCase() === "betalist")) {
+      document.cookie = `acq_source=betalist;path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+      document.cookie = `ref_betalist=1;path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+      queueMicrotask(() => setIsBetalist(true));
+    }
   }, []);
+
+  async function submitWaitlist() {
+    if (waitlistState === "submitting") return;
+    setWaitlistState("submitting");
+    try {
+      const cookies = document.cookie.split("; ").reduce<Record<string, string>>((acc, c) => {
+        const [k, v] = c.split("=");
+        if (k && v) acc[k] = v;
+        return acc;
+      }, {});
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: waitlistEmail, source: cookies.acq_source || "" }),
+      });
+      if (res.ok) {
+        setWaitlistState("done");
+      } else {
+        setWaitlistState("error");
+      }
+    } catch {
+      setWaitlistState("error");
+    }
+  }
+
+  function renderWaitlistForm(label: string) {
+    if (waitlistState === "done") {
+      return (
+        <p className="mt-4 text-sm text-[var(--sage-dark)] font-body">
+          You&rsquo;re on the list. We&rsquo;ll email you on launch day.
+        </p>
+      );
+    }
+    return (
+      <>
+        <p className="mt-4 text-sm text-[var(--navy-soft)] font-body">{label}</p>
+        <form
+          onSubmit={(e) => { e.preventDefault(); submitWaitlist(); }}
+          className="mt-3 flex gap-3 max-sm:flex-col"
+        >
+          <input
+            type="email"
+            required
+            placeholder="you@example.com"
+            value={waitlistEmail}
+            onChange={(e) => {
+              setWaitlistEmail(e.target.value);
+              if (waitlistState === "error") setWaitlistState("idle");
+            }}
+            className="flex-1 rounded-3xl border border-[var(--border)] px-5 py-3 text-sm font-body bg-white text-[var(--navy)] placeholder:text-[var(--navy-hint)] focus:outline-none focus:border-[var(--rose)] transition-colors"
+          />
+          <button
+            type="submit"
+            disabled={waitlistState === "submitting"}
+            className="rounded-3xl bg-[var(--navy)] text-white px-6 py-3 text-sm font-medium hover:shadow-lg transition-shadow disabled:opacity-50 shrink-0"
+          >
+            {waitlistState === "submitting" ? "Joining..." : "Notify me"}
+          </button>
+        </form>
+        {waitlistState === "error" && (
+          <p className="mt-2 text-sm text-[var(--rose)] font-body">
+            Something went wrong. Check your email and try again.
+          </p>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--white)] text-[var(--navy)]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: escapeJsonLd(softwareAppSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: escapeJsonLd(faqPageSchema) }}
+      />
 
       {/* ── 1. NAV ── */}
       <SiteNav />
+
+      {isBetalist && (
+        <div className="bg-[var(--rose)] text-white text-center text-sm py-2.5 px-4 font-medium">
+          Thanks for joining the beta from BetaList. Sign up to claim 2 bonus generations free.
+        </div>
+      )}
 
       <main>
         {/* ── 2. HERO ── */}
@@ -72,14 +251,14 @@ export default function HomePage() {
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
-                Paste one blog post. Get a week of posts across the platforms you publish on. Every line checked against your voice rules before you see it.
+                Paste your content. Get platform-native output for 7 platforms, each validated against your voice rules before you see it.
               </p>
               <div className="mt-10 flex items-center gap-4 flex-wrap">
                 <Link
                   href="/signup"
                   className="bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
                 >
-                  Get started free
+                  Start free
                 </Link>
                 <a
                   href="#pricing"
@@ -88,9 +267,97 @@ export default function HomePage() {
                   See pricing
                 </a>
               </div>
+              <div className="mt-8 max-w-[420px]">
+                {renderWaitlistForm("Not ready to try it yet? Get notified when we launch on Product Hunt.")}
+              </div>
             </div>
             <div className="bg-[var(--white-deep)] rounded-3xl p-4">
               <LandingDemo />
+            </div>
+          </div>
+        </section>
+
+        {/* ── 2.25. THE WRONG MARKET ── */}
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+            The real problem
+          </p>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            Every content tool is solving the wrong problem
+          </h2>
+          <div className="mt-8 max-w-[780px] space-y-6 text-base leading-relaxed text-[var(--navy-soft)] font-body">
+            <p>
+              There are two markets in content repurposing. The Scheduling Market is where every tool competes: faster posting, more platforms, calendar integrations, bulk queues. Buffer, SocialBee, Hootsuite, and Jasper all live here. The assumption is that the hard part is getting content out.
+            </p>
+            <p>
+              That assumption is wrong. The hard part is getting content out that still sounds like you wrote it.
+            </p>
+            <p>
+              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. It does make you faster, just not in the way a scheduling tool does. You add your source content and get back up to 5 platform variants already in your voice, which means no editing pass before you publish. What comes out follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
+            </p>
+          </div>
+        </section>
+
+        {/* ── 4. PAIN POINTS ── */}
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+            Sound familiar?
+          </p>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            The problems no AI tool has fixed yet
+          </h2>
+          <div className="mt-12 grid md:grid-cols-3 gap-6">
+            {/* Card 1 */}
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--rose)]" />
+              <div className="p-7">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--rose)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 6v6l4 2" />
+                </svg>
+                <h3 className="font-display text-lg mt-4 leading-snug">
+                  You spend more time editing AI output than writing from scratch
+                </h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  Every tool gives you something close. So you strip the em dashes, delete &ldquo;let&rsquo;s dive in&rdquo;, rewrite the hook that reads like every other LinkedIn post. You&rsquo;ve tried Jasper, Copy.ai, maybe a raw Claude or GPT prompt with a detailed system message. Generation is the fast part; editing eats the hour you saved.
+                </p>
+              </div>
+            </div>
+            {/* Card 2 */}
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--navy)]/20" />
+              <div className="p-7">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.5">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                </svg>
+                <h3 className="font-display text-lg mt-4 leading-snug">
+                  The AI forgets your voice between sessions
+                </h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  You set the tone to &ldquo;professional but friendly&rdquo;. The first output is decent, but by the third it&rsquo;s drifted. It&rsquo;s using words you&rsquo;d never say, structures you avoid, phrases that make you cringe when they&rsquo;re attached to your name. Prompt engineering doesn&rsquo;t fix this because tone guidance is a suggestion, not a constraint.
+                </p>
+              </div>
+            </div>
+            {/* Card 3 */}
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
+              <div className="h-1.5 bg-[var(--sage)]" />
+              <div className="p-7">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <h3 className="font-display text-lg mt-4 leading-snug">
+                  Every platform gets the same text at different lengths
+                </h3>
+                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
+                  A LinkedIn post shortened to 280 characters isn&rsquo;t a tweet, and a blog summary with hashtags isn&rsquo;t an Instagram caption. The tools that claim to &ldquo;repurpose&rdquo; your content are running the same prompt with a different character limit. That&rsquo;s truncation, not adaptation.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -112,7 +379,7 @@ export default function HomePage() {
                   You write one long-form piece a week and want it living on LinkedIn and X without spending Tuesday rewriting everything.
                 </p>
                 <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
-                  <p className="font-mono text-xs text-[var(--rose)]">You paste: a 1,200-word Substack post</p>
+                  <p className="font-mono text-xs text-[var(--rose)]">Your content: a 1,200-word Substack post</p>
                 </div>
               </div>
             </div>
@@ -124,7 +391,7 @@ export default function HomePage() {
                   You&rsquo;re repurposing client newsletters into Instagram carousels and Threads. Their voice, not yours, and definitely not ChatGPT&rsquo;s.
                 </p>
                 <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
-                  <p className="font-mono text-xs text-[var(--rose)]">You paste: a client&rsquo;s weekly newsletter</p>
+                  <p className="font-mono text-xs text-[var(--rose)]">Your content: a client&rsquo;s weekly newsletter</p>
                 </div>
               </div>
             </div>
@@ -136,7 +403,7 @@ export default function HomePage() {
                   You&rsquo;re running five to ten distinct client voices and need them to stay separate. Voice profiles keep each brand from bleeding into the next.
                 </p>
                 <div className="mt-5 pt-4 border-t border-dashed border-[var(--border)]/60">
-                  <p className="font-mono text-xs text-[var(--rose)]">You paste: any client&rsquo;s blog post</p>
+                  <p className="font-mono text-xs text-[var(--rose)]">Your content: any client&rsquo;s blog post</p>
                 </div>
               </div>
             </div>
@@ -230,13 +497,53 @@ export default function HomePage() {
                 </div>
               </div>
             ))}
+          <p className="mt-4 text-lg leading-relaxed text-[var(--navy-soft)] font-body max-w-[780px]">
+            Two outputs from the same source content and the same AI model. The only difference is SplitPost&rsquo;s voice rules.
+          </p>
+          <div className="mt-12 grid md:grid-cols-2 gap-6">
+            {/* Generic AI */}
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
+              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium mb-5">
+                Generic AI
+              </p>
+              <p className="text-base leading-relaxed text-[var(--navy-soft)] font-body">
+                <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Let&rsquo;s dive into</span> why building in public matters for solo founders. <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Here&rsquo;s the thing &mdash;</span> transparency is a <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">total game changer</span> when it comes to earning trust. Being open about your journey creates authentic connections with your audience. Ready to start sharing your story? <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">{"\uD83D\uDD25"}</span>
+              </p>
+            </div>
+            {/* SplitPost */}
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--sage-light)] p-8">
+              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--sage-dark)] font-medium mb-5">
+                SplitPost&trade;
+              </p>
+              <p className="text-base leading-relaxed text-[var(--navy)] font-body">
+                I published my API cost breakdown on Reddit last month. Two people told me I was undercharging. One told me the model was unsustainable. All three signed up. <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] px-1 rounded border border-[var(--sage)]/30">Transparency converts better than polish because it answers the question people are already asking: what&rsquo;s the catch.</span>
+              </p>
+              <div className="mt-6 pt-5 border-t border-dashed border-[var(--sage)]/40 flex flex-wrap gap-1.5">
+                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  no em dashes
+                </span>
+                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  no &ldquo;dive into&rdquo;
+                </span>
+                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  no hype language
+                </span>
+                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                  no emoji
+                </span>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* ── 4. PAIN POINTS ── */}
+        {/* ── 7. SEE IT IN ACTION ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            You&rsquo;ve seen this before
+            See it in action
           </p>
           <div className="mt-10 grid md:grid-cols-3 gap-6">
             {/* Card 1 */}
@@ -300,6 +607,20 @@ export default function HomePage() {
                 </p>
               </div>
             </div>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            From voice rules to published content
+          </h2>
+          <div className="mt-12 relative w-full overflow-hidden rounded-2xl border border-[var(--border)]/50" style={{ paddingBottom: "calc(47.8646% + 41px)" }}>
+            <iframe
+              src="https://demo.arcade.software/1E8QMJuVJaxNEHb4YeUn?embed&embed_mobile=inline&embed_desktop=inline&show_copy_link=true"
+              title="Repurpose Content for Multiple Social Platforms"
+              frameBorder="0"
+              loading="lazy"
+              allowFullScreen
+              allow="clipboard-write"
+              className="absolute inset-0 h-full w-full"
+              style={{ colorScheme: "light" }}
+            />
           </div>
         </section>
 
@@ -314,17 +635,6 @@ export default function HomePage() {
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Three steps. No prompt engineering.
           </h2>
-          <div className="mt-8 rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-7 max-w-2xl border-l-4 border-l-[var(--rose)]">
-            <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-              No training period
-            </p>
-            <h3 className="font-display text-2xl mt-3 leading-tight">
-              Define your rules once. The first generation respects them.
-            </h3>
-            <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-              No tuning cycle. No waiting for the model to learn your style. Voice enforcement is structural, not learned.
-            </p>
-          </div>
           <div className="mt-14 grid md:grid-cols-3 gap-10">
             {/* Step 1 */}
             <div>
@@ -345,13 +655,13 @@ export default function HomePage() {
             {/* Step 2 */}
             <div>
               <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">02</p>
-              <h3 className="font-display text-xl mt-4">Paste your content</h3>
+              <h3 className="font-display text-xl mt-4">Add your content</h3>
               <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                Drop in your blog post, newsletter, podcast transcript, or any long-form content you&rsquo;ve created. Choose your platforms.
+                Drop in your blog post, newsletter, podcast transcript, or any long-form content you&rsquo;ve already created. Choose your platforms.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <p className="text-sm italic text-[var(--navy-soft)] font-body leading-relaxed">
-                  &ldquo;I lost my biggest client last year because I said no to a weekend deadline...&rdquo;
+                  &ldquo;I published my API cost breakdown on Reddit last month...&rdquo;
                 </p>
                 <div className="flex flex-wrap gap-2 mt-3">
                   <span className="inline-block rounded-full bg-[var(--navy)]/5 text-[var(--navy-soft)] px-3 py-1 text-xs font-mono">Instagram</span>
@@ -365,57 +675,16 @@ export default function HomePage() {
               <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">03</p>
               <h3 className="font-display text-xl mt-4">Get enforced output</h3>
               <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                Two AI passes: generate then validate. Every rule is checked. Violations are rewritten before you see results.
+                Every rule is checked against every line. Violations are rewritten before you see results. Copy straight into your scheduler with no editing pass required.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <p className="text-sm text-[var(--navy)] font-body leading-relaxed">
-                  &ldquo;The clients who leave over a reasonable no are telling you something useful.&rdquo;
+                  &ldquo;Transparency converts better than polish because it answers the question people are already asking: what&rsquo;s the catch.&rdquo;
                 </p>
                 <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-mono">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
                   Voice check passed
                 </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── 5.5. A WEEK WITH SPLITPOST ── */}
-        <section className="py-28 bg-[var(--navy)] text-white">
-          <div className="max-w-[1400px] mx-auto px-12 max-md:px-6">
-            <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-              A week with SplitPost
-            </p>
-            <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5 text-white">
-              One piece in. A week of variants out.
-            </h2>
-            <div className="mt-14 grid md:grid-cols-3 gap-10">
-              <div className="border-t border-white/20 pt-6">
-                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-                  Monday morning
-                </p>
-                <h3 className="font-display text-xl mt-4 text-white">Paste the long-form</h3>
-                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
-                  Drop in a blog post, newsletter, or article. Pick which platforms you&rsquo;re publishing to this week.
-                </p>
-              </div>
-              <div className="border-t border-white/20 pt-6">
-                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-                  Five minutes later
-                </p>
-                <h3 className="font-display text-xl mt-4 text-white">Review the output</h3>
-                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
-                  Platform-native variants, each validated against your voice rules. Violations are flagged and rewritten before you see them.
-                </p>
-              </div>
-              <div className="border-t border-white/20 pt-6">
-                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-                  Tuesday to Sunday
-                </p>
-                <h3 className="font-display text-xl mt-4 text-white">Queue without rewriting</h3>
-                <p className="mt-3 text-sm text-white/70 font-body leading-relaxed">
-                  Copy into your scheduler of choice. No post-AI editing pass. No second-guessing whether it sounds like you.
-                </p>
               </div>
             </div>
           </div>
@@ -507,7 +776,7 @@ export default function HomePage() {
               {
                 label: "Ad copy generation",
                 tier: "pro",
-                desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Same voice rules. Same two-pass validation.",
+                desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Same voice rules. Same enforcement on every line.",
                 visual: (
                   <div className="flex items-center gap-2 text-overline font-mono">
                     <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">Organic</span>
@@ -519,13 +788,13 @@ export default function HomePage() {
                 ),
               },
               {
-                label: "Two-pass validation",
-                desc: "A generation model writes. A separate validation model checks every line against your rules. Violations are caught and rewritten automatically.",
+                label: "Voice enforcement",
+                desc: "Every line of output is checked against your rules. Violations are caught and rewritten automatically, so you only see the version that follows your voice.",
                 visual: (
                   <div className="flex items-center gap-2 text-overline font-mono">
-                    <span className="bg-[var(--rose-light)] text-[var(--rose)] rounded px-2 py-0.5">Generate</span>
+                    <span className="bg-[var(--rose-light)] text-[var(--rose)] rounded px-2 py-0.5">Your rules</span>
                     <span className="text-[var(--navy-soft)]">&rarr;</span>
-                    <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">Validate</span>
+                    <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] rounded px-2 py-0.5">Enforced output</span>
                   </div>
                 ),
               },
@@ -541,7 +810,7 @@ export default function HomePage() {
               },
               {
                 label: "Website voice extraction",
-                desc: "Paste your URL and we\u2019ll read your homepage copy to pre-fill your voice profile. Skip the manual setup.",
+                desc: "Add your URL and we\u2019ll read your homepage copy to pre-fill your voice profile. Skip the manual setup.",
                 visual: (
                   <div className="flex items-center gap-1.5 text-overline font-mono">
                     <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">yourbrand.com</span>
@@ -623,8 +892,40 @@ export default function HomePage() {
                 allowFullScreen
                 className="absolute inset-0 h-full w-full"
               />
+        {/* ── 7.5. BUILT IN PUBLIC ── */}
+        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
+          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+            Built in public
+          </p>
+          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+            The build so far
+          </h2>
+          <div className="mt-12 grid md:grid-cols-3 gap-6">
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
+              <p className="font-display text-6xl text-[var(--rose)] leading-none">7</p>
+              <p className="mt-5 font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">
+                Platforms supported
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
+              <p className="font-display text-6xl text-[var(--rose)] leading-none">42</p>
+              <p className="mt-5 font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">
+                Emotional triggers in the Agency taxonomy
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
+              <p className="font-display text-6xl text-[var(--rose)] leading-none">2-pass</p>
+              <p className="mt-5 font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium">
+                Every generation validated before output
+              </p>
             </div>
           </div>
+          <p className="mt-10 text-base leading-relaxed text-[var(--navy-soft)] font-body max-w-[780px]">
+            Solo-built, bootstrapped, shipped in public across r/LLMDevs, r/nextjs, and r/ClaudeAI. Follow the build on X{" "}
+            <a href="https://x.com/SplitPostIO" target="_blank" rel="noopener noreferrer" className="text-[var(--rose)] underline underline-offset-2 hover:no-underline">
+              @SplitPostIO
+            </a>.
+          </p>
         </section>
 
         {/* ── 8. PRICING ── */}
@@ -670,7 +971,7 @@ export default function HomePage() {
                     <li>10,000 character input</li>
                   </ul>
                   <Link href="/signup" className="mt-8 block border-[1.5px] border-[var(--border)] text-[var(--navy-soft)] rounded-3xl py-3 text-center text-sm font-medium hover:border-[var(--navy-soft)] transition-colors">
-                    Get started
+                    Start free
                   </Link>
                 </div>
 
@@ -722,6 +1023,9 @@ export default function HomePage() {
               </div>
             );
           })()}
+          <div className="mt-12 max-w-[480px] mx-auto text-center">
+            {renderWaitlistForm("Not ready to pick a plan? Get notified about launch offers.")}
+          </div>
         </section>
 
         {/* ── 9. FAQ ── */}
@@ -762,16 +1066,16 @@ export default function HomePage() {
         {/* ── 10. CTA ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6 text-center">
           <h2 className="font-display text-4xl max-md:text-3xl font-normal leading-tight tracking-tight max-w-[640px] mx-auto">
-            Content repurposing tools match your voice. <em className="text-[var(--rose)]">SplitPost&trade; enforces it.</em>
+            Set your voice rules once. <em className="text-[var(--rose)]">Post everywhere without editing.</em>
           </h2>
           <p className="mt-5 text-lg text-[var(--navy-soft)] font-body">
-            Define your rules. Paste your content. Get output that sounds like you.
+            Free tier. 3 generations per month. Full two-pass validation. No credit card.
           </p>
           <Link
             href="/signup"
             className="mt-8 inline-block bg-[var(--rose)] text-white rounded-3xl px-8 py-3.5 font-medium hover:shadow-lg transition-shadow text-sm"
           >
-            Get started free
+            Start free
           </Link>
         </section>
       </main>

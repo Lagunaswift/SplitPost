@@ -139,7 +139,7 @@ export default function ArticlesPage(props: { params: Promise<{ id: string }> })
     <div>
       <Header project={project} />
 
-      <div className="mt-6 flex items-center justify-between">
+      <div data-tour="articles-header" className="mt-6 flex items-center justify-between">
         <p className="text-sm text-[var(--navy-hint)]">{articles.length} article{articles.length !== 1 ? "s" : ""}</p>
         <button
           onClick={() => setShowForm(!showForm)}
@@ -151,7 +151,7 @@ export default function ArticlesPage(props: { params: Promise<{ id: string }> })
 
       {/* Add article form */}
       {showForm && (
-        <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5">
+        <div data-tour="articles-form" className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-5">
           <input
             type="text"
             value={newTitle}
@@ -185,7 +185,7 @@ export default function ArticlesPage(props: { params: Promise<{ id: string }> })
           <p>No articles saved yet. Add your first article to get started.</p>
         </div>
       ) : (
-        <div className="mt-4 space-y-3">
+        <div data-tour="articles-list" className="mt-4 space-y-3">
           {articles.map((article) => (
             <div key={article.id} className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-4">
               <div className="flex items-start justify-between">

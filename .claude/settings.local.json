@@ -45,6 +45,11 @@
       "Bash(grep -c 'Twitter \\\\\\\\u2014 that' \"c:/Users/james/OneDrive/Desktop/SplitPost/app/page.tsx\")",
       "Bash(python \"c:/Users/james/OneDrive/Desktop/SplitPost/_emdash_fix.py\")",
       "Bash(python \"c:/Users/james/OneDrive/Desktop/SplitPost/_replace_beforeafter.py\")"
+      "Bash(curl -s -H \"User-Agent: Mozilla/5.0\" \"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800\")",
+      "Bash(gcloud --version)",
+      "Bash(gcloud firestore:*)",
+      "Bash(where gh *)",
+      "Bash(powershell.exe -Command \"Get-Command gh -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source\")"
     ]
   }
 }

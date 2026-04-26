@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-img-element */
+// Carousel slides are exported as raster images (canvas/SVG); next/image is not applicable.
 import type { VisualSlide, CarouselBranding } from "@/lib/types";
 import { hexToRgba, renderAccentedText } from "./slide-utils";
 
@@ -5,7 +7,8 @@ import { hexToRgba, renderAccentedText } from "./slide-utils";
 // Design principles:
 // - Brand-colour backgrounds (primaryColor) on all slides — no alternation
 // - Left-aligned editorial layout with 80px margin
-// - Top-anchored content (270px top padding) across all slide types
+// - Cover + CTA are top-anchored statements (270px top padding)
+// - Content slides vertically centre heading + body between eyebrow and footer
 // - No avatar or logo — footer (authorName + @handle) is the only branding mark
 // - Cover renders heading + subtitle + description; content renders heading + body
 
@@ -81,6 +84,7 @@ export function CoverSlide({
               color: hexToRgba("#ffffff", 0.75),
               lineHeight: 1.45,
               maxWidth: 860,
+              fontFamily: branding.bodyFont || branding.headingFont || "Inter",
             }}
           >
             {slide.description}
@@ -90,6 +94,15 @@ export function CoverSlide({
 
       {/* Footer */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {branding.logoUrl && (
+          <img
+            src={branding.logoUrl}
+            alt=""
+            width={80}
+            height={80}
+            style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+          />
+        )}
         <span style={{ fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
@@ -122,29 +135,33 @@ export function ContentSlide({
         backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "270px 80px 80px 80px",
+        padding: "80px",
         fontFamily: branding.headingFont || "Inter",
       }}
     >
-      {/* Top block: slide number + heading + body */}
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        {/* Slide number — mono numeral */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            fontSize: 26,
-            fontWeight: 700,
-            color: accentColor,
-            letterSpacing: "0.05em",
-            marginBottom: 36,
-          }}
-        >
-          {String(slide.slideNumber || 1).padStart(2, "0")}
-        </div>
+      {/* Eyebrow — top-anchored */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          fontSize: 26,
+          fontWeight: 700,
+          color: accentColor,
+          letterSpacing: "0.05em",
+        }}
+      >
+        {String(slide.slideNumber || 1).padStart(2, "0")}
+      </div>
 
-        {/* Heading */}
+      {/* Heading + body — vertically centred in remaining space */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
         {slide.heading && (
           <div
             style={{
@@ -177,6 +194,7 @@ export function ContentSlide({
             color: hexToRgba("#ffffff", 0.85),
             lineHeight: 1.5,
             maxWidth: 900,
+            fontFamily: branding.bodyFont || branding.headingFont || "Inter",
           }}
         >
           {slide.body}
@@ -185,6 +203,15 @@ export function ContentSlide({
 
       {/* Footer */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {branding.logoUrl && (
+          <img
+            src={branding.logoUrl}
+            alt=""
+            width={72}
+            height={72}
+            style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover" }}
+          />
+        )}
         <span style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
@@ -278,6 +305,15 @@ export function CtaSlide({
 
       {/* Footer */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {branding.logoUrl && (
+          <img
+            src={branding.logoUrl}
+            alt=""
+            width={80}
+            height={80}
+            style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+          />
+        )}
         <span style={{ fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>

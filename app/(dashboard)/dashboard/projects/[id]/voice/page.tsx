@@ -82,7 +82,6 @@ export default function VoiceEditorPage() {
     setSaveError(null);
     const finalVoice = { ...voice };
     if (customAuthorityModel) finalVoice.authorityModel = customAuthorityModel;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const cleanedPillars = pillars.map(({ generatingStructure: _, ...p }) => p);
     try {
       await updateProject(project.id, {
@@ -246,7 +245,8 @@ export default function VoiceEditorPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl pb-20">
+    <>
+    <div className="mx-auto max-w-4xl pb-20">
       <div className="flex items-center justify-between mb-8">
         <div>
           <button onClick={() => router.back()} className="text-body-sm text-[var(--navy-faint)] hover:text-[var(--navy)] mb-2">
@@ -258,7 +258,7 @@ export default function VoiceEditorPage() {
       </div>
 
       {/* Authority Model */}
-      <Section label="Voice identity">
+      <Section label="Voice identity" tourId="voice-identity">
         <AuthorityModelSelector
           selected={selectedModelKey}
           onChange={(key) => {
@@ -315,7 +315,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Language Rules */}
-      <Section label="Language rules">
+      <Section label="Language rules" tourId="voice-language">
         <div className="space-y-5">
           <div>
             <label className="text-h6 mb-1.5 block">Contractions</label>
@@ -364,10 +364,27 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Banned Phrases */}
-      <Section label="Banned phrases">
+      <Section label="Banned phrases" tourId="voice-banned">
         <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click to toggle. Add custom bans below.</p>
         <div className="mb-4">
-          <p className="text-h6 mb-2">AI filler phrases</p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-h6">AI filler phrases</p>
+            <button
+              onClick={() => {
+                const fillerLabels = BANNED_PHRASE_PRESETS.filter((p) => p.category === "filler").map((p) => p.label);
+                const allSelected = fillerLabels.every((l) => voice.vocabularyBanned.includes(l));
+                if (allSelected) {
+                  updateVoice({ vocabularyBanned: voice.vocabularyBanned.filter((b) => !fillerLabels.includes(b)) });
+                } else {
+                  const toAdd = fillerLabels.filter((l) => !voice.vocabularyBanned.includes(l));
+                  updateVoice({ vocabularyBanned: [...voice.vocabularyBanned, ...toAdd] });
+                }
+              }}
+              className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+            >
+              {BANNED_PHRASE_PRESETS.filter((p) => p.category === "filler").every((p) => voice.vocabularyBanned.includes(p.label)) ? "Deselect all" : "Select all"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
             {BANNED_PHRASE_PRESETS.filter((p) => p.category === "filler").map((preset) => (
               <ToggleChip
@@ -381,7 +398,24 @@ export default function VoiceEditorPage() {
           </div>
         </div>
         <div className="mb-4">
-          <p className="text-h6 mb-2">Formatting bans</p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-h6">Formatting bans</p>
+            <button
+              onClick={() => {
+                const fmtLabels = BANNED_PHRASE_PRESETS.filter((p) => p.category === "formatting").map((p) => p.label);
+                const allSelected = fmtLabels.every((l) => voice.vocabularyBanned.includes(l));
+                if (allSelected) {
+                  updateVoice({ vocabularyBanned: voice.vocabularyBanned.filter((b) => !fmtLabels.includes(b)) });
+                } else {
+                  const toAdd = fmtLabels.filter((l) => !voice.vocabularyBanned.includes(l));
+                  updateVoice({ vocabularyBanned: [...voice.vocabularyBanned, ...toAdd] });
+                }
+              }}
+              className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+            >
+              {BANNED_PHRASE_PRESETS.filter((p) => p.category === "formatting").every((p) => voice.vocabularyBanned.includes(p.label)) ? "Deselect all" : "Select all"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
             {BANNED_PHRASE_PRESETS.filter((p) => p.category === "formatting").map((preset) => (
               <ToggleChip
@@ -417,14 +451,30 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Vocabulary & Patterns */}
-      <Section label="Vocabulary & patterns">
+      <Section label="Vocabulary & patterns" tourId="voice-vocab">
         <div className="mb-6">
-          <p className="text-h6 mb-2 relative">
-            Preferred vocabulary
-            {voiceSources.vocabularyPreferred && (
-              <ProvenanceBadge source={voiceSources.vocabularyPreferred} onClear={() => clearProvenance("vocabularyPreferred")} />
-            )}
-          </p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-h6 relative">
+              Preferred vocabulary
+              {voiceSources.vocabularyPreferred && (
+                <ProvenanceBadge source={voiceSources.vocabularyPreferred} onClear={() => clearProvenance("vocabularyPreferred")} />
+              )}
+            </p>
+            <button
+              onClick={() => {
+                const allSelected = VOCAB_PRESETS.every((w) => voice.vocabularyPreferred.includes(w));
+                if (allSelected) {
+                  updateVoice({ vocabularyPreferred: voice.vocabularyPreferred.filter((w) => !VOCAB_PRESETS.includes(w)) });
+                } else {
+                  const toAdd = VOCAB_PRESETS.filter((w) => !voice.vocabularyPreferred.includes(w));
+                  updateVoice({ vocabularyPreferred: [...voice.vocabularyPreferred, ...toAdd] });
+                }
+              }}
+              className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+            >
+              {VOCAB_PRESETS.every((w) => voice.vocabularyPreferred.includes(w)) ? "Deselect all" : "Select all"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
             {VOCAB_PRESETS.map((word) => (
               <ToggleChip
@@ -459,7 +509,29 @@ export default function VoiceEditorPage() {
         </div>
 
         <div>
-          <p className="text-h6 mb-2">Sentence patterns to avoid</p>
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-h6">Sentence patterns to avoid</p>
+            <button
+              onClick={() => {
+                const allSelected = PATTERN_PRESETS.every((p) => voice.sentencePatternsBanned.some((bp) => bp.description === p.description));
+                if (allSelected) {
+                  const presetDescs = PATTERN_PRESETS.map((p) => p.description);
+                  updateVoice({ sentencePatternsBanned: voice.sentencePatternsBanned.filter((p) => !presetDescs.includes(p.description)) });
+                } else {
+                  const existing = voice.sentencePatternsBanned.map((p) => p.description);
+                  const toAdd = PATTERN_PRESETS.filter((p) => !existing.includes(p.description)).map((p) => ({
+                    description: p.description,
+                    badExample: p.badExample,
+                    goodExample: p.goodExample,
+                  }));
+                  updateVoice({ sentencePatternsBanned: [...voice.sentencePatternsBanned, ...toAdd] });
+                }
+              }}
+              className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+            >
+              {PATTERN_PRESETS.every((p) => voice.sentencePatternsBanned.some((bp) => bp.description === p.description)) ? "Deselect all" : "Select all"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2 mb-4">
             {PATTERN_PRESETS.map((preset) => (
               <ToggleChip
@@ -516,7 +588,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Content Pillars */}
-      <Section label="Content pillars">
+      <Section label="Content pillars" tourId="voice-pillars">
         <p className="text-body-sm text-[var(--navy-faint)] mb-4">Click presets to add. Each includes a structural template.</p>
         <div className="flex flex-wrap gap-2 mb-4">
           {PILLAR_PRESETS.map((preset) => {
@@ -567,7 +639,7 @@ export default function VoiceEditorPage() {
           </div>
         )}
         <div className="space-y-2.5">
-          {pillars.filter((p) => !p.generatingStructure).map((pillar, i) => (
+          {pillars.filter((p) => !p.generatingStructure).map((pillar) => (
             <PillarCard
               key={pillar.id}
               pillar={pillar}
@@ -598,7 +670,7 @@ export default function VoiceEditorPage() {
       </Section>
 
       {/* Proof & CTAs */}
-      <Section label="Proof & CTAs">
+      <Section label="Proof & CTAs" tourId="voice-proof">
         <div className="mb-5">
           <label className="text-h6 mb-1.5 block relative">
             Proof format
@@ -657,7 +729,7 @@ export default function VoiceEditorPage() {
 
       {/* Carousel Style */}
       {carouselBranding && (
-        <Section label="Carousel Style">
+        <Section label="Carousel Style" tourId="voice-carousel">
           <BrandingPanel branding={carouselBranding} onChange={setCarouselBranding} />
         </Section>
       )}
@@ -672,7 +744,9 @@ export default function VoiceEditorPage() {
           className="mb-4"
         />
       )}
-      <div className="sticky bottom-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6 -mx-6 flex items-center justify-between">
+    </div>
+      <div className="sticky bottom-0 left-0 right-0 bg-[var(--white)]/95 backdrop-blur-sm border-t border-[var(--border-light)] py-4 px-6">
+        <div className="mx-auto max-w-4xl flex items-center justify-between">
         <button
           onClick={() => router.push(`/dashboard/projects/${id}`)}
           className="px-6 py-2.5 rounded-3xl text-h6 text-[var(--navy)] border border-[var(--border)] hover:translate-y-[-1px] hover:bg-[var(--cream)] transition-transform"
@@ -695,14 +769,15 @@ export default function VoiceEditorPage() {
             {saving ? "Saving..." : "Save changes"}
           </button>
         </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({ label, children, tourId }: { label: string; children: React.ReactNode; tourId?: string }) {
   return (
-    <div className="mb-8 pb-8 border-b border-[var(--border-light)]">
+    <div className="mb-8 pb-8 border-b border-[var(--border-light)]" {...(tourId ? { "data-tour": tourId } : {})}>
       <p className="font-mono text-overline uppercase text-[var(--rose)] mb-4">
         {label}
       </p>

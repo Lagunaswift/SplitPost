@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import posthog from "posthog-js";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -24,9 +25,12 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const googleNeedsSignup = searchParams.get("reason") === "google-needs-signup";
-  const referralCode = searchParams.get("ref") || "";
-  const [acquisitionSource, setAcquisitionSource] = useState("direct");
+  const rawRef = searchParams.get("ref") || "";
+  const isBetalist = rawRef.toLowerCase() === "betalist" || getCookie("ref_betalist") === "1" || getCookie("acq_source") === "betalist";
+  const referralCode = isBetalist ? "" : rawRef;
+  const [acquisitionSource, setAcquisitionSource] = useState(isBetalist ? "betalist" : "direct");
   const [promoCode, setPromoCode] = useState<string | null>(null);
+  const [firstBlogPost, setFirstBlogPost] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -38,10 +42,12 @@ export default function SignupPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
-    const source = params.get("utm_source") || getCookie("acq_source");
-    if (source) {
-      setAcquisitionSource(source);
-      document.cookie = `acq_source=${source};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+    if (!isBetalist) {
+      const source = params.get("utm_source") || getCookie("acq_source");
+      if (source) {
+        setAcquisitionSource(source);
+        document.cookie = `acq_source=${source};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
+      }
     }
 
     const promo = params.get("promo") || getCookie("promo_code");
@@ -50,7 +56,10 @@ export default function SignupPage() {
       setPromoCode(code);
       document.cookie = `promo_code=${code};path=/;max-age=${60 * 60 * 24 * 30};SameSite=Lax`;
     }
-  }, []);
+
+    const blogTouch = getCookie("first_blog_post");
+    if (blogTouch) setFirstBlogPost(blogTouch);
+  }, [isBetalist]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +85,8 @@ export default function SignupPage() {
         setLoading(false);
         return;
       }
-      await signUp(email, password, name, new Date().toISOString(), acquisitionSource, promoCode);
+      await signUp(email, password, name, new Date().toISOString(), acquisitionSource, promoCode, firstBlogPost);
+      posthog.capture("signup", { method: "password", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
 
       // Process referral if present (fire-and-forget — don't block signup)
       if (referralCode) {
@@ -118,7 +128,10 @@ export default function SignupPage() {
         setError("reCAPTCHA verification failed. Please try again.");
         return;
       }
-      await signInWithGoogle(new Date().toISOString(), acquisitionSource, promoCode);
+      const { created } = await signInWithGoogle(new Date().toISOString(), acquisitionSource, promoCode, firstBlogPost);
+      if (created) {
+        posthog.capture("signup", { method: "google", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
+      }
 
       // Process referral if present
       if (referralCode) {
@@ -152,6 +165,12 @@ export default function SignupPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-[var(--card-bg)] p-8 shadow-sm ring-1 ring-[var(--border)]">
+          {isBetalist && (
+            <div className="rounded-lg bg-[var(--rose-light)] px-4 py-3 text-sm text-[var(--navy)]">
+              <p className="font-semibold">Thanks for joining the beta from BetaList</p>
+              <p className="mt-0.5 text-[var(--navy-faint)]">You get 2 bonus generations free so you can try voice-enforced output properly.</p>
+            </div>
+          )}
           {googleNeedsSignup && (
             <p className="text-sm text-[var(--navy-faint)] bg-[var(--white-deep)] rounded-lg px-3 py-2">
               No account found for that Google login. Create one below, then sign up with Google.

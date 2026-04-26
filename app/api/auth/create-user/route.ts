@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
-  const { name, agreedTermsAt, acquisitionSource, promoCode } = body;
+  const { name, agreedTermsAt, acquisitionSource, promoCode, firstBlogPost } = body;
 
   // 5. Validate
   if (typeof name !== "string" || name.length > 200) {
@@ -85,6 +85,9 @@ export async function POST(request: NextRequest) {
       ? { acquisitionSource }
       : { acquisitionSource: "direct" }),
     ...(promoCode && typeof promoCode === "string" ? { promoCode } : {}),
+    ...(firstBlogPost && typeof firstBlogPost === "string" && firstBlogPost.length <= 200
+      ? { firstBlogPost }
+      : {}),
   });
 
   try {
@@ -106,6 +109,21 @@ export async function POST(request: NextRequest) {
       });
     } catch (err) {
       logError("auth/create-user", "PROMO.BONUS_FAILED", err, { userId, promoCode });
+    }
+  }
+
+  // 9b. BetaList promo — 2 bonus generations (5 total free)
+  if (acquisitionSource === "betalist") {
+    try {
+      const expiry = new Date();
+      expiry.setDate(expiry.getDate() + 30);
+      await db.collection("users").doc(userId).update({
+        bonusGenerations: 2,
+        bonusExpiry: expiry.toISOString(),
+        bonusReason: "betalist",
+      });
+    } catch (err) {
+      logError("auth/create-user", "PROMO.BONUS_FAILED", err, { userId, acquisitionSource });
     }
   }
 

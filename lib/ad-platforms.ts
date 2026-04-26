@@ -92,6 +92,18 @@ export const AD_PLATFORMS: AdPlatform[] = [
     ],
     notes: "TikTok ads must feel native \u2014 not corporate. Ad text appears below the video. The hook script is the voiceover/text-on-screen for the first 3 seconds. If this doesn't stop the scroll, nothing else matters. Write it like a creator, not a brand. Use 'you' over 'we'. Mimic organic TikTok pacing \u2014 short sentences, direct address.",
   },
+  {
+    id: "reddit-ads",
+    label: "Reddit Promoted Post",
+    icon: "reddit",
+    description: "Promoted posts in subreddit feeds",
+    slots: [
+      { id: "title", label: "Post Title", maxChars: 300, variants: 5, required: true },
+      { id: "body", label: "Post Body", maxChars: 500, variants: 3, required: true },
+      { id: "short_title", label: "Short Title (conversation/mobile)", maxChars: 100, variants: 3, required: false },
+    ],
+    notes: "Reddit promoted posts appear in subreddit feeds alongside organic posts. Copy that reads like advertising gets downvoted and ignored. The title is the primary engagement lever. Platform max is 300 characters but Reddit recommends under 100, and under 80 for mobile-safe display. Feed placements show up to 150 characters, conversation placements cap at 100. Write titles that look like organic Reddit posts, not ad headlines. Use first person or direct address. No corporate register. No superlatives ('best', 'leading', '#1'). No trademark symbols. Body text appears when users click through or in free-form ad previews (3-6 lines visible in feed). The platform allows up to 40,000 characters but effective ad body copy is under 500. Short titles are for conversation placements and mobile where titles truncate at 80-100 characters. Reddit's Max campaigns (beta) mix and match headline variants automatically, so generating 5 variants feeds directly into the optimiser. Reddit users are hostile to obvious marketing language. Match the register of the subreddit, not the brand.",
+  },
 ];
 
 // ── Ad Awareness Phases (simplified 3-tier for ad context) ──────────────
@@ -454,6 +466,72 @@ Return EXACTLY this structure:
 3.
 
 CRITICAL: Read every variant and ask — does this sound like something a creator would actually say? If it sounds like a marketing team wrote it, rewrite it. TikTok users have the most sensitive ad detection of any platform. One whiff of corporate copy and they are gone.`;
+
+
+    case "reddit-ads":
+      return `OUTPUT FORMAT — REDDIT PROMOTED POST:
+
+Reddit promoted posts appear in subreddit feeds alongside organic content. If the post reads like an ad, Reddit users will ignore it, downvote it, or mock it in the comments. The goal is native-feeling copy that earns engagement the same way an organic post would.
+
+Reddit is not like other ad platforms. On Meta, users tolerate advertising. On TikTok, ads that feel like creator content work. On Reddit, the audience is actively hostile to marketing language. Any whiff of corporate copy — superlatives, trademark symbols, buzzwords, forced enthusiasm — triggers immediate distrust. Write like a Reddit user, not a brand.
+
+TITLE RULES:
+- 300 characters is the platform max. Hard limit. But effective Reddit ad titles are under 100 characters, and under 80 for mobile-safe display.
+- The title is the primary engagement lever. On Reddit, most users decide to engage based on the title alone. The body is secondary.
+- Generate 5 variants. Reddit's Max campaigns (beta) automatically rotate headline variants, so more variants feed directly into the optimiser.
+- Each variant must use a genuinely different approach:
+  - Variant 1: Personal experience ("I switched from X to Y and here's what happened")
+  - Variant 2: Direct address / question ("Anyone else tired of editing AI output by hand?")
+  - Variant 3: Specific result or data point ("Cut our content repurposing from 3 hours to 20 minutes")
+  - Variant 4: Curiosity / observation ("The thing nobody tells you about AI-generated content")
+  - Variant 5: Community-native framing ("Built a tool that does X — feedback welcome")
+- NO superlatives: "best", "leading", "#1", "world-class", "top-rated" — all banned. Reddit users treat these as ad markers.
+- NO trademark symbols (™, ®, ©). They scream "legal department wrote this".
+- NO corporate register. No "Transform your workflow". No "Unlock the power of". No "Discover how".
+- Use first person or direct address ("you"). Third-person brand voice ("Our platform enables...") reads as advertising immediately.
+- Sentence case, not Title Case. Reddit titles use sentence case natively. Title Case signals "this is an ad" to Reddit users.
+- No exclamation marks unless the voice profile explicitly uses them. Enthusiasm reads as marketing on Reddit.
+
+BODY RULES:
+- 500 characters max for ad copy. The platform allows 40,000 but effective promoted post body copy is short.
+- Body text appears when users click through, or in free-form ad previews where 3-6 lines are visible in feed.
+- Generate 3 variants. Each should complement the title variants, not repeat them.
+- Write like a Reddit comment or self-post, not like ad copy:
+  - Short paragraphs (1-3 sentences each)
+  - Conversational tone
+  - Can acknowledge limitations or tradeoffs — Reddit users respect honesty over polish
+  - End with a low-pressure nudge, not a hard CTA ("check it out if you're curious" > "Sign up now!")
+- No bullet-point feature lists unless the voice profile specifically uses them on Reddit. Feature lists read as marketing collateral.
+- No "Learn more at [link]" — the ad unit handles the link. Body text is for context and persuasion.
+
+SHORT TITLE RULES (OPTIONAL):
+- 100 characters max. Hard limit.
+- For conversation placement ads (which cap at 100 characters) and mobile feed where titles truncate at 80-100 characters.
+- Generate 3 variants. These are compressed versions of the title that work at truncated length.
+- Same register rules as the full title. No corporate copy. Sentence case. No superlatives.
+- The short title must be a complete thought, not a truncated version of the full title. "I switched from X to Y and here's what happened" is fine. "I switched from X to Y and" is not — that's mid-sentence truncation.
+- Short titles may be shown WITHOUT body text in some placements. They must work standalone.
+
+Return EXACTLY this structure:
+
+[TITLE] (300 chars max, 5 variants — aim for under 100 chars each)
+1.
+2.
+3.
+4.
+5.
+
+[BODY] (500 chars max, 3 variants)
+1.
+2.
+3.
+
+[SHORT_TITLE] (100 chars max, 3 variants — optional, for conversation/mobile placements)
+1.
+2.
+3.
+
+CRITICAL: Read every variant aloud and ask — would a Reddit user scroll past this because it sounds like an ad? If yes, rewrite it. Reddit is the hardest ad platform to write for because the audience is the most ad-hostile. The copy must earn attention the same way an organic post would. No shortcuts.`;
 
 
     default:

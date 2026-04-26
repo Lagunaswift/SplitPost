@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { Analytics } from "@vercel/analytics/next"
 import { AnalyticsTracker } from "@/components/analytics-tracker";
+import { escapeJsonLd } from "@/lib/json-ld";
 
 const dmSerif = DM_Serif_Display({
   variable: "--font-display",
@@ -25,10 +26,37 @@ const jetbrainsMono = JetBrains_Mono({
 
 const BASE_URL = "https://splitpost.io";
 
+const organisationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "SplitPost",
+  url: "https://splitpost.io",
+  logo: "https://splitpost.io/Logo/Icon/splitpost-app-icon-192.png",
+  description:
+    "Voice-enforced content repurposing tool that turns blog posts into platform-native social media content.",
+  sameAs: [
+    "https://x.com/SplitPostIO",
+    "https://www.reddit.com/r/SplitPost/",
+    "https://youtu.be/KyRzk0FtqNc",
+  ],
+};
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "SplitPost",
+  url: "https://splitpost.io",
+  publisher: {
+    "@type": "Organization",
+    name: "SplitPost",
+    url: "https://splitpost.io",
+  },
+};
+
 export const metadata: Metadata = {
   title: "SplitPost — Your words, not the AI's",
   description:
-    "Turn your blog posts into platform-native content that sounds like you. SplitPost enforces your voice rules with a two-pass AI system.",
+    "Turn your blog posts into platform-native content that sounds like you. SplitPost enforces your voice rules on every line.",
   metadataBase: new URL(BASE_URL),
   icons: {
     icon: "/Logo/Icon/splitpost-favicon.svg",
@@ -73,6 +101,14 @@ export default function RootLayout({
     >
       <head>
         <script src="https://www.google.com/recaptcha/api.js?render=6LcycZ8sAAAAAPyxs_ZmkboamgqO7yfj1g3UDeyG" async defer />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: escapeJsonLd(organisationSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: escapeJsonLd(websiteSchema) }}
+        />
       </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>

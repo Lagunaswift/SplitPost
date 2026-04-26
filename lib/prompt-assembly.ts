@@ -239,6 +239,8 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
     prompt += `- CONTRACTIONS: Expand all contractions to full form (don't → do not, isn't → is not, etc).\n`;
   } else if (forceContractions) {
     prompt += `- CONTRACTIONS: KEEP all contractions. This platform requires a conversational register. Do NOT expand contractions.\n`;
+  } else {
+    prompt += `- CONTRACTIONS: This voice uses contractions. Do NOT expand them. If another rule requires rewriting a sentence that contains contractions, preserve the contractions in your rewrite.\n`;
   }
   prompt += `- EM DASHES (—): Replace with commas or periods.\n`;
   prompt += `- UNICODE ARROWS (→): Replace with plain text alternatives (-> or rewrite the sentence).\n`;
@@ -262,7 +264,10 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `- If the output uses "experts say", "studies show", "industry reports suggest" or similar vague attributions without naming a source, rewrite to state the claim directly or remove.\n`;
   prompt += `- If the output uses the pattern "The first... The second... The third..." as continuous paragraphs disguising a list, restructure with varied openings.\n`;
   prompt += `- If any sentence ends with a participial phrase adding hollow analysis ("highlighting its importance", "reflecting broader trends", "underscoring its role"), rewrite or remove the phrase.\n`;
-  prompt += `- If 2+ consecutive very short fragments are used as standalone paragraphs for manufactured emphasis, combine into complete sentences.\n`;
+  prompt += `- If 2+ consecutive very short fragments are used as standalone paragraphs for manufactured emphasis, combine them into a single sentence. Do NOT fix fragments by expanding contractions — that changes register without fixing the structural problem. Restructure the sentence instead.\n`;
+  prompt += `  BAD (fragment): "That's not a conditioning problem. It's a compounding problem."\n`;
+  prompt += `  BAD FIX (contraction expansion, not restructuring): "That is not a conditioning problem. It is a compounding problem."\n`;
+  prompt += `  GOOD FIX (restructured): "That's not a conditioning problem, it's a compounding one."\n`;
   prompt += `- If the same metaphor appears 3+ times, replace repeated instances with direct language.\n`;
 
   // 6. Register bleed

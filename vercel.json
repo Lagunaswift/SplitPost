@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/trial-expiry",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/new-user-alert",
+      "schedule": "0 9 * * *"
     }
   ]
 }

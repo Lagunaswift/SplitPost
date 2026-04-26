@@ -12,7 +12,6 @@ export function getDefaultCarouselBranding(projectColor?: string): CarouselBrand
     bodyFont: "Inter",
     authorName: "",
     authorHandle: "",
-    avatarUrl: "",
     logoUrl: "",
     templateId: "modern",
     slideRatio: "4:5",

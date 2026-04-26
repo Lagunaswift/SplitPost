@@ -5,7 +5,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { FirstBlogTouch } from "@/components/blog/FirstBlogTouch";
 import { escapeJsonLd } from "@/lib/json-ld";
+import { buildArticleSchema, buildFaqSchema } from "@/lib/blog-schema";
 
 const mdxComponents = {};
 
@@ -39,35 +41,25 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
   const post = getPostBySlug(slug);
   if (!post) notFound();
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: post.title,
-    description: post.description,
-    datePublished: post.publishedAt,
-    dateModified: post.updatedAt,
-    author: {
-      "@type": "Person",
-      name: "James",
-      url: "https://splitpost.io",
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "SplitPost",
-      url: "https://splitpost.io",
-    },
-    mainEntityOfPage: `https://splitpost.io/blog/${post.slug}`,
-  };
+  const articleSchema = buildArticleSchema(post);
+  const faqSchema = post.faqSchema.length > 0 ? buildFaqSchema(post.faqSchema) : null;
 
   return (
     <div className="min-h-screen bg-[var(--white)] text-[var(--navy)]">
+      <FirstBlogTouch slug={post.slug} />
       <SiteNav />
 
       <main className="pt-[120px] pb-28 max-w-3xl mx-auto px-12 max-md:px-6">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: escapeJsonLd(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: escapeJsonLd(articleSchema) }}
         />
+        {faqSchema && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: escapeJsonLd(faqSchema) }}
+          />
+        )}
 
         <header className="mb-12">
           <div className="flex items-center gap-4 mb-4">

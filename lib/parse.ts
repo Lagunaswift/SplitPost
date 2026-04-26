@@ -1,4 +1,5 @@
-import { Slide, CarouselParsed, CarouselCover, CarouselCta, VoiceViolation } from "./types";
+import { Slide, CarouselParsed, CarouselCover, CarouselCta } from "./types";
+import { tokenizeSections } from "./section-tokenizer";
 
 // ── VALIDATION PREAMBLE STRIPPER ─────────────────────────────────────────
 // The validation pass can leak reasoning before the actual content.
@@ -53,52 +54,6 @@ export function stripValidationPreamble(content: string, structured: boolean): s
   return cleaned.join("\n").trim();
 }
 
-// ── VIOLATIONS PARSER ───────────────────────────────────────────────────
-// Splits raw validator output into corrected content and a violations array.
-//
-// The validator returns corrected text followed by:
-// [VIOLATIONS]
-// - ORIGINAL: "..." → FIXED: "..." (RULE: ...)
-//
-// If no [VIOLATIONS] block is found, returns the full text as content
-// with an empty violations array (graceful fallback for prompt drift).
-
-export function parseViolations(raw: string): {
-  content: string;
-  violations: VoiceViolation[];
-} {
-  const marker = raw.lastIndexOf("[VIOLATIONS]");
-
-  if (marker === -1) {
-    return { content: raw.trim(), violations: [] };
-  }
-
-  const content = raw.slice(0, marker).trim();
-  const violationBlock = raw.slice(marker + "[VIOLATIONS]".length).trim();
-
-  if (violationBlock.toUpperCase().startsWith("NONE")) {
-    return { content, violations: [] };
-  }
-
-  const violations: VoiceViolation[] = [];
-  const lines = violationBlock.split("\n").filter((l) => l.trim().startsWith("- ORIGINAL:"));
-
-  for (const line of lines) {
-    const match = line.match(
-      /- ORIGINAL:\s*"([^"]+)"\s*→\s*FIXED:\s*"([^"]+)"\s*\(RULE:\s*([^)]+)\)/i
-    );
-    if (match) {
-      violations.push({
-        original: match[1].trim(),
-        fixed: match[2].trim(),
-        rule: match[3].trim(),
-      });
-    }
-  }
-
-  return { content, violations };
-}
-
 // ── LEONARDO PROMPT EXTRACTOR ────────────────────────────────────────────
 
 export function extractLeonardoPrompt(content: string): { cleanContent: string; leonardoPrompt: string | null } {
@@ -112,45 +67,18 @@ export function extractLeonardoPrompt(content: string): { cleanContent: string; 
 }
 
 export function parseCarouselSlides(content: string): CarouselParsed {
+  const { sections } = tokenizeSections(content);
+
+  let cover: CarouselCover | null = null;
+  let cta: CarouselCta | null = null;
   const slides: Slide[] = [];
   let caption = "";
   let hashtags = "";
-  let cover: CarouselCover | null = null;
-  let cta: CarouselCta | null = null;
 
-  // Extract hashtags section — handle [HASHTAGS], **HASHTAGS**, HASHTAGS:
-  const hashtagMatch = content.match(/(?:\[HASHTAGS\]|\*\*HASHTAGS\*\*|^HASHTAGS:)\s*\n([\s\S]*?)$/im);
-  if (hashtagMatch) {
-    hashtags = hashtagMatch[1].trim();
-    content = content.slice(0, hashtagMatch.index).trim();
-  }
-
-  // Extract caption section — handle [CAPTION], **CAPTION**, CAPTION:
-  const captionMatch = content.match(/(?:\[CAPTION\]|\*\*CAPTION\*\*|^CAPTION:)\s*\n([\s\S]*?)$/im);
-  if (captionMatch) {
-    caption = captionMatch[1].trim();
-    content = content.slice(0, captionMatch.index).trim();
-  }
-
-  // Extract CTA section — handle [CTA], **CTA**, CTA:
-  const ctaMatch = content.match(/(?:\[CTA\]|\*\*CTA\*\*|CTA:)\s*\n([\s\S]*?)(?=\[CAPTION\]|\*\*CAPTION\*\*|\[HASHTAGS\]|\*\*HASHTAGS\*\*|$)/i);
-  if (ctaMatch) {
-    const block = ctaMatch[1].trim();
-    const subtitle = block.match(/^(?:\*\*)?(?:Subtitle|Sub)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
-    const heading = block.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
-    const button = block.match(/^(?:\*\*)?(?:Button|CTA Button)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
-    // Legacy `Keyword:` lines from older generations are ignored — the comment-trigger
-    // keyword (if any) lives inside the button text itself (e.g. "Comment VOICE below").
-    if (subtitle || heading || button) {
-      cta = { subtitle, heading, button };
-    }
-    content = content.slice(0, ctaMatch.index).trim();
-  }
-
-  // Extract cover section — handle [COVER], **COVER**, COVER:
-  const coverMatch = content.match(/(?:\[COVER\]|\*\*COVER\*\*|COVER:)\s*\n([\s\S]*?)(?=\[SLIDE|\*\*SLIDE|\[CTA\]|\*\*CTA\*\*|$)/i);
-  if (coverMatch) {
-    const block = coverMatch[1].trim();
+  // Cover
+  const coverSection = sections.find((s) => s.name === "COVER");
+  if (coverSection) {
+    const block = coverSection.content;
     if (process.env.DEBUG_RAW_OUTPUT === "true") {
       console.log(JSON.stringify({ level: "debug", event: "COVER_BLOCK_RAW", block }));
     }
@@ -160,40 +88,55 @@ export function parseCarouselSlides(content: string): CarouselParsed {
     if (subtitle || heading || description) {
       cover = { subtitle, heading, description };
     }
-    content = content.slice(0, coverMatch.index).trim() +
-      content.slice((coverMatch.index || 0) + coverMatch[0].length);
   }
 
-  // Extract slides — handle [SLIDE N], **SLIDE N**, Slide N:
-  const slideRegex = /(?:\[SLIDE\s*(\d+)\]|\*\*SLIDE\s*(\d+)\*\*|^SLIDE\s*(\d+):)\s*\n([\s\S]*?)(?=(?:\[SLIDE|\*\*SLIDE|^SLIDE\s*\d+:)|\[CTA\]|\*\*CTA\*\*|CTA:|\[CAPTION\]|\*\*CAPTION\*\*|CAPTION:|\[HASHTAGS\]|\*\*HASHTAGS\*\*|HASHTAGS:|(?![\s\S]))/gim;
-  let match;
-  while ((match = slideRegex.exec(content)) !== null) {
-    const bodyText = match[4].trim();
+  // Slides — numbered sections in document order
+  const slideSections = sections.filter((s) => s.name === "SLIDE");
+  for (const s of slideSections) {
+    const raw = s.content;
     // Remove parenthetical instructions like "(Hook slide — ...)"
-    const cleaned = bodyText.replace(/^\([^)]*\)\s*/, "").trim() || bodyText;
+    const cleaned = raw.replace(/^\([^)]*\)\s*/, "").trim() || raw;
 
-    // Parse Heading: and Body: prefixes from new-format slides
     const slideHeading = cleaned.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
     const slideBody = cleaned.match(/^(?:\*\*)?Body(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
 
-    // Backwards compat: if no Heading:/Body: prefixes found (old-format generation),
-    // fall back to using the full block as body with empty heading
+    // Backwards compat: if no Heading:/Body: prefixes, full block as body
     slides.push({
       heading: slideHeading || "",
       body: slideBody || cleaned,
     });
   }
 
+  // CTA
+  const ctaSection = sections.find((s) => s.name === "CTA");
+  if (ctaSection) {
+    const block = ctaSection.content;
+    const subtitle = block.match(/^(?:\*\*)?(?:Subtitle|Sub)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    const heading = block.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    const button = block.match(/^(?:\*\*)?(?:Button|CTA Button)(?:\*\*)?:\s*(.+)$/im)?.[1]?.trim() || "";
+    if (subtitle || heading || button) {
+      cta = { subtitle, heading, button };
+    }
+  }
+
+  // Caption & hashtags
+  const captionSection = sections.find((s) => s.name === "CAPTION");
+  if (captionSection) caption = captionSection.content;
+
+  const hashtagSection = sections.find((s) => s.name === "HASHTAGS");
+  if (hashtagSection) hashtags = hashtagSection.content;
+
   return { cover, slides, cta, caption, hashtags };
 }
 
 export function parseRedditPost(content: string): { title: string; body: string } {
-  const titleMatch = content.match(/\[TITLE\]\s*\n(.*?)(?:\n|$)/i);
-  const bodyMatch = content.match(/\[BODY\]\s*\n([\s\S]*?)$/i);
+  const { sections } = tokenizeSections(content);
+  const titleSection = sections.find((s) => s.name === "TITLE");
+  const bodySection = sections.find((s) => s.name === "BODY");
 
   return {
-    title: titleMatch ? titleMatch[1].trim() : "",
-    body: bodyMatch ? bodyMatch[1].trim() : content,
+    title: titleSection ? titleSection.content.split("\n")[0].trim() : "",
+    body: bodySection ? bodySection.content : content,
   };
 }
 
@@ -203,21 +146,18 @@ export function parseThread(
   content: string,
   platform: "twitter-thread" | "threads-thread"
 ): { tweets: import("./types").ThreadTweet[]; fullText: string } {
-  const maxChars = platform === "twitter-thread" ? 280 : 500;
   const tweets: import("./types").ThreadTweet[] = [];
+  const prefix = platform === "twitter-thread" ? "TWEET" : "POST";
 
-  // Match [TWEET N] or [POST N] blocks — also handle **TWEET N** / **POST N** and TWEET N: / POST N:
-  const blockRegex = /(?:\[(?:TWEET|POST)\s*(\d+)\]|\*\*(?:TWEET|POST)\s*(\d+)\*\*|^(?:TWEET|POST)\s*(\d+):)\s*\n([\s\S]*?)(?=(?:\[(?:TWEET|POST)|\*\*(?:TWEET|POST)|^(?:TWEET|POST)\s*\d+:)\s*\d*|$)/gim;
-  let match;
+  const { sections } = tokenizeSections(content);
+  const numbered = sections.filter((s) => s.name === prefix && s.index !== null);
 
-  while ((match = blockRegex.exec(content)) !== null) {
-    const number = parseInt(match[1] || match[2] || match[3], 10);
-    const tweetContent = match[4].trim();
-    if (tweetContent) {
+  for (const s of numbered) {
+    if (s.content) {
       tweets.push({
-        number,
-        content: tweetContent,
-        characterCount: tweetContent.length,
+        number: s.index!,
+        content: s.content,
+        characterCount: s.content.length,
       });
     }
   }
@@ -225,6 +165,7 @@ export function parseThread(
   // Fallback: if no blocks matched, try splitting on numbered patterns like "1/" or "1."
   if (tweets.length === 0) {
     const fallbackRegex = /^(\d+)[/.]\s*([\s\S]*?)(?=^\d+[/.]\s*|\s*$)/gm;
+    let match;
     let i = 1;
     while ((match = fallbackRegex.exec(content)) !== null) {
       const tweetContent = match[2].trim();
@@ -247,52 +188,35 @@ export function parseThread(
 export function parseReelScript(
   content: string
 ): { sections: import("./types").ReelSection[]; caption: string; hashtags: string } {
-  const sections: import("./types").ReelSection[] = [];
+  const reelSections: import("./types").ReelSection[] = [];
   let caption = "";
   let hashtags = "";
 
-  const sectionMap: Record<string, { type: import("./types").ReelSection["type"]; label: string }> = {
+  // Map tokenizer canonical names to reel section types
+  const typeMap: Record<string, { type: import("./types").ReelSection["type"]; label: string }> = {
     HOOK: { type: "hook", label: "Hook (0–3s)" },
     BODY: { type: "body", label: "Body (15–25s)" },
     CTA: { type: "cta", label: "CTA" },
     BROLL: { type: "broll", label: "B-Roll Notes" },
-    "B-ROLL": { type: "broll", label: "B-Roll Notes" },
-    "B-ROLL NOTES": { type: "broll", label: "B-Roll Notes" },
     "VISUAL DIRECTION": { type: "broll", label: "Visual Direction" },
-    CAPTION: { type: "caption", label: "Caption" },
-    HASHTAGS: { type: "hashtags", label: "Hashtags" },
   };
 
-  // Primary: match [HOOK], [BODY], etc. — also **HOOK**, **BODY**, HOOK:, BODY:
-  const sectionKeys = Object.keys(sectionMap).join("|");
-  const blockRegex = new RegExp(
-    `(?:\\[(${sectionKeys})\\]|\\*\\*(${sectionKeys})\\*\\*|^(${sectionKeys}):)\\s*\\n([\\s\\S]*?)(?=(?:\\[(?:${sectionKeys})\\]|\\*\\*(?:${sectionKeys})\\*\\*|^(?:${sectionKeys}):)|(?![\\s\\S]))`,
-    "gim"
-  );
-  let match;
+  const { sections } = tokenizeSections(content);
 
-  while ((match = blockRegex.exec(content)) !== null) {
-    const key = (match[1] || match[2] || match[3]).toUpperCase();
-    const sectionContent = match[4].trim();
-    if (!sectionContent) continue;
-
-    const def = sectionMap[key];
-    if (!def) continue;
-
-    if (def.type === "caption") {
-      caption = sectionContent;
-    } else if (def.type === "hashtags") {
-      hashtags = sectionContent;
+  for (const s of sections) {
+    if (s.name === "CAPTION") {
+      caption = s.content;
+    } else if (s.name === "HASHTAGS") {
+      hashtags = s.content;
     } else {
-      sections.push({
-        type: def.type,
-        label: def.label,
-        content: sectionContent,
-      });
+      const def = typeMap[s.name];
+      if (def && s.content) {
+        reelSections.push({ type: def.type, label: def.label, content: s.content });
+      }
     }
   }
 
-  return { sections, caption, hashtags };
+  return { sections: reelSections, caption, hashtags };
 }
 
 // ── STORY PARSER ──────────────────────────────────────────────────────────
@@ -302,16 +226,13 @@ export function parseStoryFrames(
 ): { frames: import("./types").StoryFrame[] } {
   const frames: import("./types").StoryFrame[] = [];
 
-  // Match [FRAME N], **FRAME N**, FRAME N: blocks
-  const frameRegex = /(?:\[FRAME\s*(\d+)\]|\*\*FRAME\s*(\d+)\*\*|^FRAME\s*(\d+):)\s*\n([\s\S]*?)(?=(?:\[FRAME|\*\*FRAME|^FRAME\s*\d+:)\s*\d*|$)/gim;
-  let match;
+  const { sections } = tokenizeSections(content);
+  const frameSections = sections.filter((s) => s.name === "FRAME" && s.index !== null);
 
-  while ((match = frameRegex.exec(content)) !== null) {
-    const number = parseInt(match[1] || match[2] || match[3], 10);
-    const blockContent = match[4].trim();
+  for (const s of frameSections) {
+    const blockContent = s.content;
 
     // Extract Text: and Notes: from each frame block.
-    // Notes: may be on the same line or a following line, and may be absent.
     const textMatch = blockContent.match(/^Text:\s*([\s\S]*?)(?=\nNotes:|\n*$)/im);
     const notesMatch = blockContent.match(/^Notes:\s*([\s\S]*?)$/im);
 
@@ -319,7 +240,7 @@ export function parseStoryFrames(
     const notes = notesMatch ? notesMatch[1].trim() : "";
 
     if (text) {
-      frames.push(notes ? { number, text, notes } : { number, text });
+      frames.push(notes ? { number: s.index!, text, notes } : { number: s.index!, text });
     }
   }
 

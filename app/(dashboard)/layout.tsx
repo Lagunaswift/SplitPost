@@ -11,6 +11,7 @@ import { getDisplayPlan, isTrialActive } from "@/lib/plan-resolver";
 import { useUsage } from "@/hooks/useUsage";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { ReauthModal } from "@/components/ui/ReauthModal";
+import { ProductTour, TourTriggerButton } from "@/components/ui/ProductTour";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth();
@@ -37,14 +38,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen bg-[var(--white-deep)]">
       <nav className="border-b border-[var(--border)] bg-[var(--white)]">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/dashboard" className="flex items-center gap-2 text-[var(--navy)]">
+          <Link href="/dashboard" data-tour="logo" className="flex items-center gap-2 text-[var(--navy)]">
             <LogoSvg width={80} height={28} />
             <span className="font-display text-lg tracking-tight hidden sm:inline">SplitPost</span>
           </Link>
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <span className="text-sm text-[var(--navy-faint)]">{user.email}</span>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+            <span data-tour="user-email" className="text-sm text-[var(--navy-faint)]">{user.email}</span>
+            <span data-tour="plan-badge" className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
               isTrialActive(user)
                 ? "bg-[var(--sage-light)] text-[var(--sage-deep)]"
                 : "bg-[var(--rose-light)] text-[var(--rose-deep)]"
@@ -52,7 +53,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {getDisplayPlan(user)}{isTrialActive(user) ? " trial" : ""}
             </span>
             {usage && (
-              <span className={`font-mono text-xs ${
+              <span data-tour="usage-counter" className={`font-mono text-xs ${
                 usage.limit !== Infinity && usage.used >= usage.limit
                   ? "text-[var(--rose-deep)]"
                   : usage.limit !== Infinity && usage.used / usage.limit >= 0.8
@@ -62,14 +63,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {usage.used}/{usage.limit === Infinity ? "\u221E" : usage.limit}
               </span>
             )}
+            <TourTriggerButton />
             <Link
               href="/dashboard/roadmap"
+              data-tour="roadmap-link"
               className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
             >
               Roadmap
             </Link>
             <Link
               href="/dashboard/settings"
+              data-tour="settings-link"
               className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
             >
               Settings
@@ -86,6 +90,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">{children}</main>
       <CommandPalette />
       <ReauthModal />
+      <ProductTour />
     </div>
   );
 }

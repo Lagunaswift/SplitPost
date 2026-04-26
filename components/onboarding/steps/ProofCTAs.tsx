@@ -29,12 +29,30 @@ export function ProofCTAs({ voice, onVoiceChange }: ProofCTAsProps) {
     onVoiceChange({ proofFormat: updated.join(", ") });
   };
 
+  const allProofsSelected = PROOF_FORMATS.every((f) => activeProofs.includes(f));
+  const toggleAllProofs = () => {
+    if (allProofsSelected) {
+      onVoiceChange({ proofFormat: "" });
+    } else {
+      onVoiceChange({ proofFormat: PROOF_FORMATS.join(", ") });
+    }
+  };
+
   return (
     <div>
       <div className="mb-7">
-        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
-          Proof format
-        </label>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-h6 block text-[var(--navy)]">
+            Proof format
+          </label>
+          <button
+            type="button"
+            onClick={toggleAllProofs}
+            className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+          >
+            {allProofsSelected ? "Deselect all" : "Select all"}
+          </button>
+        </div>
         <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           How do you demonstrate credibility in your content? Select all that
           apply.

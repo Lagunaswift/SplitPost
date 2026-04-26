@@ -28,7 +28,7 @@ export function AboutContent() {
           Why I built this
         </div>
         <Image
-          src="/about-hero.jpeg"
+          src="/images/about-hero.jpeg"
           alt="Founder at desk building SplitPost"
           width={720}
           height={480}
@@ -83,7 +83,7 @@ export function AboutContent() {
         </Section>
 
         <Section title="The fix">
-          <p>So I built a simple tool that checked AI output against my own rules before I used it. That validator grew into SplitPost. A system that generates platform-native content and then runs a second pass to make sure it actually sounds like you wrote it. You define the rules. Words to ban, patterns to avoid, what your voice sounds like versus what it doesn&apos;t. The AI generates, then the AI checks its own work against your standards. No tool I found did that. Most still don&apos;t.</p>
+          <p>So I built a simple tool that checked AI output against my own rules before I used it. That tool grew into SplitPost. A system that generates platform-native content and then enforces your rules on every line before you see it. You define the rules. Words to ban, patterns to avoid, what your voice sounds like versus what it doesn&apos;t. No tool I found did that. Most still don&apos;t.</p>
         </Section>
 
         <Section title="Who this is for">

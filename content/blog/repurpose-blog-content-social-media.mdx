@@ -6,6 +6,15 @@ publishedAt: "2026-01-20"
 updatedAt: "2026-01-20"
 tags: ["repurposing", "social media", "voice"]
 ogImage: "/blog/og/repurpose-blog-content.png"
+faqSchema:
+  - question: "What is the difference between content repurposing and cross-posting?"
+    answer: "Cross-posting distributes the same text unchanged across platforms. Repurposing rebuilds one idea from scratch for each platform's native format, audience expectations, and communication norms. 94% of marketers say they repurpose content, but most are cross-posting \u2014 the same caption at different character counts."
+  - question: "Why do AI repurposing tools produce generic output?"
+    answer: "Every major AI writing tool treats repurposing as a tone-matching exercise. The model tries to approximate your voice from samples, but its training prior \u2014 billions of words of marketing copy \u2014 is orders of magnitude larger than your samples. Your voice gets diluted into the statistical average on every generation."
+  - question: "How should content be adapted differently for each social media platform?"
+    answer: "Each platform has structural requirements, not just length limits. LinkedIn rewards professional authority with single-sentence paragraphs and analytical register. Instagram carousels need one idea per slide in under 25 words. Twitter demands compression with the strongest line last. Reddit needs hedging and genuine value without marketing language. These are structural rewrites, not formatting changes."
+  - question: "How does voice-enforced content repurposing work?"
+    answer: "Define voice rules once as structured data: banned phrases, preferred vocabulary, sentence patterns with BAD and GOOD examples, per-platform register notes. Paste source content, select platforms, generate. Every line of the platform-native drafts gets checked against your constraints, and violations get rewritten before you see them. One blog post becomes seven distinct pieces that all follow the same voice rules."
 ---
 
 
@@ -14,6 +23,8 @@ Most advice on how to repurpose a blog post for social media boils down to the s
 The problem is not that people fail to repurpose. 94% of marketers say they do it. The problem is that most people confuse repurposing with cross-posting. They are not the same thing.
 
 Cross-posting takes one piece of text and distributes it unchanged across platforms. Repurposing takes one idea and rebuilds it from scratch for each platform's native format, audience expectations, and communication norms. The first saves five minutes. The second is where the engagement actually comes from.
+
+**The short answer:** Real repurposing means rebuilding content from scratch for each platform's native format, audience, and norms. AI tools fail at this because they treat it as tone matching — a statistical approximation that drifts toward generic output. Voice enforcement fixes this: define explicit constraints once, then check every line of generated output against them with violations rewritten before you see them. One blog post becomes seven structurally distinct pieces that all follow the same voice rules.
 
 ## Every platform is a different room
 
@@ -41,7 +52,7 @@ The obvious response is to use an AI tool. Paste the blog post, select a platfor
 
 Approximation is the issue. Language models default to the statistical average of all the marketing copy in their training data. When a freelancer and a Fortune 500 company use the same tool with similar prompts, the output converges on the same bland, interchangeable register. Words like "unlock," "transform," and "leverage" show up everywhere because they are the mean of all marketing text the model has seen.
 
-Tone-matching cannot fix this. Even if you upload writing samples, the model's prior is orders of magnitude larger than your sample. Your voice gets diluted into the average on every generation. This is not a prompting problem. It is an architectural limitation of single-pass generation.
+Tone-matching cannot fix this. Even if you upload writing samples, the model's prior is orders of magnitude larger than your sample. Your voice gets diluted into the average on every generation. This is not a prompting problem. It is an architectural limitation of generation without enforcement.
 
 ## Voice enforcement vs. voice matching
 
@@ -51,13 +62,13 @@ Matching means the model reads your samples and tries to produce something simil
 
 Enforcing means you define explicit constraints and the system checks every line against them before you see the result. Not "sound professional" but "never use em dashes, never start with a rhetorical question, never use the phrase 'here is why,' always use contractions, keep sentences under 20 words on Twitter." Specific, testable rules that either pass or fail.
 
-This is how I built SplitPost. The generation runs as two separate AI passes. The first pass takes your blog post, your voice profile, and the target platform, then generates a platform-native draft. The second pass reads every line of that draft against your full constraint set: banned phrases, banned sentence patterns (each with a BAD and GOOD example), vocabulary rules, formatting rules, platform-specific register notes. Anything that violates a rule gets rewritten. You only see the version that passed validation.
+This is how I built SplitPost. Generation takes your blog post, your voice profile, and the target platform, then produces a platform-native draft. Every line of that draft then gets checked against your full constraint set: banned phrases, banned sentence patterns (each with a BAD and GOOD example), vocabulary rules, formatting rules, platform-specific register notes. Anything that violates a rule gets rewritten. You only see the version that passed.
 
-The two-pass approach exists because a single generation pass always drifts. Even with detailed system prompts, the model will occasionally produce an em dash, a rhetorical question, a banned phrase. Prompt engineering reduces the frequency but never eliminates it. The validation pass catches what the generation pass missed.
+Enforcement exists because generation always drifts. Even with detailed system prompts, the model will occasionally produce an em dash, a rhetorical question, a banned phrase. Prompt engineering reduces the frequency but never eliminates it. Rule enforcement catches what generation missed.
 
 ## What the output actually looks like
 
-Take a blog post about why manual content repurposing is slow. A single-pass tool gives you the same paragraph shortened to different lengths. A two-pass system with platform-specific rules gives you:
+Take a blog post about why manual content repurposing is slow. A tool without enforcement gives you the same paragraph shortened to different lengths. A system that enforces platform-specific rules gives you:
 
 A LinkedIn post that opens with a specific, counterintuitive claim, builds through single-sentence paragraphs, and ends with a question for engagement. No hashtags in the body. 1,200 characters.
 

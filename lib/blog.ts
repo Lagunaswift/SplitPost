@@ -5,6 +5,11 @@ import readingTime from "reading-time";
 
 const BLOG_DIR = path.join(process.cwd(), "content", "blog");
 
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
 export interface BlogPost {
   slug: string;
   title: string;
@@ -15,6 +20,7 @@ export interface BlogPost {
   ogImage: string;
   readingTime: string;
   content: string;
+  faqSchema: FaqItem[];
 }
 
 export function getAllPosts(): BlogPost[] {
@@ -38,6 +44,7 @@ export function getAllPosts(): BlogPost[] {
         ogImage: data.ogImage || "/og-default.png",
         readingTime: stats.text,
         content,
+        faqSchema: data.faqSchema || [],
       };
     })
     .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());

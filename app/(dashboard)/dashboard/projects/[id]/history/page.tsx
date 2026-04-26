@@ -2,25 +2,49 @@
 
 import { useEffect, useState, use } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { getProject, getGenerations, toggleGenerationStar } from "@/lib/db";
+import { getProject, getGenerations, toggleGenerationStar, type HistoryEntry } from "@/lib/db";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HistoryPageSkeleton } from "@/components/ui/skeleton";
-import { Project, Generation, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
+import { Project, BlogGeneration, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { VoiceCheckPanel } from "@/components/results/VoiceCheckPanel";
+import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
+import { CarouselPreview } from "@/components/carousel/CarouselPreview";
+import { isCarouselBrandingReady } from "@/lib/carousel-branding";
+import { updateProject } from "@/lib/db";
+
+function isBlog(entry: HistoryEntry): entry is BlogGeneration {
+  return (entry as BlogGeneration).generationType === "blog";
+}
 
 export default function HistoryPage(props: { params: Promise<{ id: string }> }) {
   const { id } = use(props.params);
-  const { user } = useAuth();
+  const { user, getIdToken } = useAuth();
   const [project, setProject] = useState<Project | null>(null);
-  const [generations, setGenerations] = useState<Generation[]>([]);
+  const [generations, setGenerations] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedGen, setSelectedGen] = useState<Generation | null>(null);
+  const [selectedGen, setSelectedGen] = useState<HistoryEntry | null>(null);
   const [showStarredOnly, setShowStarredOnly] = useState(false);
+  const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null>(null);
+  const [renderingCarousel, setRenderingCarousel] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<"modern" | "bold">("modern");
   const router = useRouter();
+
+  useEffect(() => {
+    setCarouselImages(null);
+    setRenderingCarousel(false);
+    setRenderError(null);
+  }, [selectedGen?.id]);
+
+  useEffect(() => {
+    if (project?.carouselBranding?.templateId) {
+      setSelectedTemplate(project.carouselBranding.templateId);
+    }
+  }, [project?.carouselBranding?.templateId]);
 
   useEffect(() => {
     if (!user) return;
@@ -34,11 +58,105 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
     });
   }, [user, id]);
 
-  const handleToggleStar = async (gen: Generation) => {
+  const handleToggleStar = async (gen: HistoryEntry) => {
     const newVal = !gen.starred;
     await toggleGenerationStar(gen.id, newVal);
-    setGenerations((prev) => prev.map((g) => g.id === gen.id ? { ...g, starred: newVal } : g));
-    if (selectedGen?.id === gen.id) setSelectedGen({ ...gen, starred: newVal });
+    setGenerations((prev) => prev.map((g) => g.id === gen.id ? ({ ...g, starred: newVal } as HistoryEntry) : g));
+    if (selectedGen?.id === gen.id) setSelectedGen({ ...gen, starred: newVal } as HistoryEntry);
+  };
+
+  const handleTemplateChange = async (templateId: "modern" | "bold") => {
+    if (!project?.carouselBranding) return;
+    if (project.carouselBranding.templateId === templateId) return;
+    setSelectedTemplate(templateId);
+    const updated = { ...project.carouselBranding, templateId };
+    setProject({ ...project, carouselBranding: updated });
+    try {
+      await updateProject(project.id, { carouselBranding: updated });
+    } catch (err) {
+      console.error("Failed to update template", err);
+    }
+  };
+
+  const handleRenderCarousel = async (result: PlatformResult) => {
+    if (!project?.carouselBranding) return;
+    setRenderingCarousel(true);
+    setRenderError(null);
+    setCarouselImages(null);
+    try {
+      const token = await getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const res = await fetch("/api/carousel/render", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          cover: result.cover?.heading
+            ? { subtitle: result.cover.subtitle, heading: result.cover.heading, description: result.cover.description }
+            : null,
+          slides: result.slides!.map((s) => ({ heading: s.heading, body: s.body })),
+          cta: result.cta?.heading
+            ? { subtitle: result.cta.subtitle, heading: result.cta.heading, button: result.cta.button }
+            : null,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Render failed");
+      }
+      const data = await res.json();
+      setCarouselImages(data.images);
+    } catch (err) {
+      setRenderError(err instanceof Error ? err.message : "Render failed");
+    } finally {
+      setRenderingCarousel(false);
+    }
+  };
+
+  const handleDownloadPdf = async (result: PlatformResult) => {
+    if (!project?.carouselBranding) return;
+    setRenderingCarousel(true);
+    setRenderError(null);
+    try {
+      const token = await getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const res = await fetch("/api/carousel/render", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          cover: result.cover?.heading
+            ? { subtitle: result.cover.subtitle, heading: result.cover.heading, description: result.cover.description }
+            : null,
+          slides: result.slides!.map((s) => ({ heading: s.heading, body: s.body })),
+          cta: result.cta?.heading
+            ? { subtitle: result.cta.subtitle, heading: result.cta.heading, button: result.cta.button }
+            : null,
+          format: "pdf",
+        }),
+      });
+      if (!res.ok) throw new Error("PDF render failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+      const pLabel = selectedGen?.pillarLabel || selectedGen?.pillarId || "content";
+      const date = new Date().toISOString().slice(0, 10);
+      a.download = project ? `${slug(project.name)}_${slug(pLabel)}_linkedin-carousel_${date}.pdf` : `carousel_${date}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setRenderError(err instanceof Error ? err.message : "PDF render failed");
+    } finally {
+      setRenderingCarousel(false);
+    }
   };
 
   if (loading) {
@@ -76,6 +194,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
 
   // Detail view
   if (selectedGen) {
+    const blog = isBlog(selectedGen);
     return (
       <div>
         <Header project={project} />
@@ -98,20 +217,34 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
           <p className="text-body-sm font-medium text-[var(--navy)] mt-1">
             Pillar: {selectedGen.pillarLabel || selectedGen.pillarId}
           </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {(selectedGen.platforms ?? []).map((pid) => {
-              const def = PLATFORMS.find((p) => p.id === pid);
-              return (
-                <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
-                  {def?.label || pid}
-                </span>
-              );
-            })}
-          </div>
+          {blog ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full bg-[var(--rose-light)] px-2.5 py-0.5 text-caption font-medium text-[var(--rose-deep)]">
+                Blog post
+              </span>
+              <span className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
+                {selectedGen.targetLength}
+              </span>
+              <span className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
+                {selectedGen.outputFormat}
+              </span>
+            </div>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {(selectedGen.platforms ?? []).map((pid) => {
+                const def = PLATFORMS.find((p) => p.id === pid);
+                return (
+                  <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
+                    {def?.label || pid}
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Actions */}
-        <div className="mb-6 flex gap-2">
+        <div data-tour="history-actions" className="mb-6 flex gap-2">
           <button
             onClick={() => handleToggleStar(selectedGen)}
             className={`flex items-center gap-1.5 rounded-3xl border px-4 py-1.5 text-body-sm font-medium transition-colors ${
@@ -127,7 +260,12 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
           </button>
           <button
             onClick={() => {
-              sessionStorage.setItem("reuse-master-content", selectedGen.masterContent);
+              const reuseContent = blog
+                ? (selectedGen.outputFormat === "html"
+                    ? selectedGen.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+                    : selectedGen.draft)
+                : selectedGen.masterContent;
+              sessionStorage.setItem("reuse-master-content", reuseContent);
               router.push(`/dashboard/projects/${project.id}?reuseMaster=1`);
             }}
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
@@ -136,11 +274,27 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
           </button>
         </div>
 
-        <div className="space-y-4">
-          {selectedGen.results.map((result) => (
-            <HistoryResultCard key={result.platform} result={result} />
-          ))}
-        </div>
+        {blog ? (
+          <BlogDetailView blog={selectedGen} />
+        ) : (
+          <div className="space-y-4">
+            {selectedGen.results.map((result) => (
+              <HistoryResultCard
+                key={result.platform}
+                result={result}
+                project={project}
+                pillarLabel={selectedGen.pillarLabel || selectedGen.pillarId}
+                selectedTemplate={selectedTemplate}
+                onTemplateChange={handleTemplateChange}
+                onRenderCarousel={handleRenderCarousel}
+                onDownloadPdf={handleDownloadPdf}
+                carouselImages={carouselImages}
+                renderingCarousel={renderingCarousel}
+                renderError={renderError}
+              />
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -155,7 +309,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
 
       {/* Filter controls */}
       {generations.length > 0 && (
-        <div className="mt-4 flex items-center gap-3">
+        <div data-tour="history-filters" className="mt-4 flex items-center gap-3">
           <button
             onClick={() => setShowStarredOnly(!showStarredOnly)}
             className={`flex items-center gap-1.5 rounded-3xl border px-3.5 py-1.5 text-caption font-medium transition-colors ${
@@ -177,8 +331,15 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
       ) : filteredGenerations.length === 0 ? (
         <EmptyState title="No starred generations yet." />
       ) : (
-        <div className="mt-4 space-y-3">
-          {filteredGenerations.map((gen) => (
+        <div data-tour="history-list" className="mt-4 space-y-3">
+          {filteredGenerations.map((gen) => {
+            const blog = isBlog(gen);
+            const previewText = blog
+              ? (gen.outputFormat === "html"
+                  ? gen.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+                  : gen.draft)
+              : (gen.masterContent ?? "");
+            return (
             <div
               key={gen.id}
               className="flex items-start gap-2 rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-4 hover:border-[var(--navy-hint)] transition-colors"
@@ -208,28 +369,42 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
                   {new Date(gen.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
                 </p>
                 <span className="text-caption text-[var(--navy-hint)]">
-                  {(gen.platforms ?? []).length} platform{(gen.platforms ?? []).length !== 1 ? "s" : ""}
+                  {blog
+                    ? "Blog post"
+                    : `${(gen.platforms ?? []).length} platform${(gen.platforms ?? []).length !== 1 ? "s" : ""}`}
                 </span>
               </div>
               <p className="mt-1 text-body-sm font-medium text-[var(--navy)]">
-                Pillar: {gen.pillarLabel || gen.pillarId}
+                {blog && gen.topic ? gen.topic : `Pillar: ${gen.pillarLabel || gen.pillarId}`}
               </p>
               <p className="mt-1 text-body-sm text-[var(--navy-soft)] line-clamp-1">
-                {(gen.masterContent ?? "").slice(0, 80)}{(gen.masterContent ?? "").length > 80 ? "..." : ""}
+                {previewText.slice(0, 80)}{previewText.length > 80 ? "..." : ""}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {(gen.platforms ?? []).map((pid) => {
-                  const def = PLATFORMS.find((p) => p.id === pid);
-                  return (
-                    <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
-                      {def?.label || pid}
+                {blog ? (
+                  <>
+                    <span className="rounded-full bg-[var(--rose-light)] px-2 py-0.5 text-overline font-medium text-[var(--rose-deep)]">
+                      Blog
                     </span>
-                  );
-                })}
+                    <span className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
+                      {gen.targetLength}
+                    </span>
+                  </>
+                ) : (
+                  (gen.platforms ?? []).map((pid) => {
+                    const def = PLATFORMS.find((p) => p.id === pid);
+                    return (
+                      <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
+                        {def?.label || pid}
+                      </span>
+                    );
+                  })
+                )}
               </div>
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -261,10 +436,172 @@ function Header({ project }: { project: Project }) {
   );
 }
 
-function HistoryResultCard({ result }: { result: PlatformResult }) {
+function BlogDetailView({ blog }: { blog: BlogGeneration }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = () => {
+    navigator.clipboard.writeText(blog.draft);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownloadSchema = () => {
+    const schemas: Record<string, unknown>[] = [];
+
+    if (blog.articleSchema) {
+      schemas.push({
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: blog.articleSchema.headline,
+        description: blog.articleSchema.description,
+        author: { "@type": "Person", name: blog.articleSchema.author },
+        publisher: { "@type": "Organization", name: blog.articleSchema.publisher },
+        datePublished: blog.articleSchema.date,
+      });
+    }
+
+    if (blog.faqPairs && blog.faqPairs.length > 0) {
+      schemas.push({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: blog.faqPairs.map((pair) => ({
+          "@type": "Question",
+          name: pair.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: pair.answer,
+          },
+        })),
+      });
+    }
+
+    if (schemas.length === 0) return;
+
+    const json = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const slug = (blog.topic || "blog").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+    a.download = `${slug}-schema.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const hasSchema = !!(blog.articleSchema || (blog.faqPairs && blog.faqPairs.length > 0));
+
+  return (
+    <div className="space-y-4">
+      {blog.topic && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-1">Topic</p>
+          <p className="text-body-sm text-[var(--navy)]">{blog.topic}</p>
+          {blog.targetKeyword && (
+            <p className="mt-2 text-caption text-[var(--navy-hint)]">
+              Target keyword: <span className="text-[var(--navy-soft)]">{blog.targetKeyword}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {(blog.metaTitle || blog.metaDescription) && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-2">Meta</p>
+          {blog.metaTitle && (
+            <p className="text-body-sm font-medium text-[var(--navy)]">{blog.metaTitle}</p>
+          )}
+          {blog.metaDescription && (
+            <p className="mt-1 text-body-sm text-[var(--navy-soft)]">{blog.metaDescription}</p>
+          )}
+        </div>
+      )}
+
+      <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-overline uppercase text-[var(--navy-hint)]">
+            Draft ({blog.outputFormat})
+          </p>
+          <button
+            onClick={handleCopy}
+            className={`rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
+              copied
+                ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+            }`}
+          >
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+        <pre className="whitespace-pre-wrap font-sans text-body-sm text-[var(--navy-soft)]">{blog.draft}</pre>
+      </div>
+
+      {blog.faqPairs && blog.faqPairs.length > 0 && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-3">FAQs</p>
+          <div className="space-y-3">
+            {blog.faqPairs.map((pair, i) => (
+              <div key={i}>
+                <p className="text-body-sm font-medium text-[var(--navy)]">{pair.question}</p>
+                <p className="mt-1 text-body-sm text-[var(--navy-soft)]">{pair.answer}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {hasSchema && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-overline uppercase text-[var(--navy-hint)] mb-1">Schema (JSON-LD)</p>
+              <p className="text-caption text-[var(--navy-hint)]">
+                {[blog.articleSchema && "Article", blog.faqPairs?.length && "FAQPage"].filter(Boolean).join(" + ")}
+              </p>
+            </div>
+            <button
+              onClick={handleDownloadSchema}
+              className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-caption font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors flex items-center gap-1.5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download JSON
+            </button>
+          </div>
+        </div>
+      )}
+
+      {blog.violations && blog.violations !== "NONE" && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-2">Voice violations</p>
+          <p className="whitespace-pre-wrap text-body-sm text-[var(--navy-soft)]">{blog.violations}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HistoryResultCard({ result, project, pillarLabel, selectedTemplate, onTemplateChange, onRenderCarousel, onDownloadPdf, carouselImages, renderingCarousel, renderError }: {
+  result: PlatformResult;
+  project: Project;
+  pillarLabel: string;
+  selectedTemplate: "modern" | "bold";
+  onTemplateChange: (t: "modern" | "bold") => void;
+  onRenderCarousel: (r: PlatformResult) => void;
+  onDownloadPdf: (r: PlatformResult) => void;
+  carouselImages: Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null;
+  renderingCarousel: boolean;
+  renderError: string | null;
+}) {
   const [copied, setCopied] = useState(false);
   const platformDef = PLATFORMS.find((p) => p.id === result.platform);
   const label = platformDef?.label ?? result.platform;
+
+  const hasCarouselSlides = !!(result.slides?.length && result.platform === "instagram");
+  const canRenderCarousel = hasCarouselSlides &&
+    project.carouselBranding &&
+    isCarouselBrandingReady(project.carouselBranding);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(result.content);
@@ -322,6 +659,44 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
               <p className="text-body-sm text-[var(--navy-soft)] whitespace-pre-wrap">{result.caption}</p>
             </div>
           )}
+
+          {canRenderCarousel && (
+            <div className="mt-3 flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2">
+                <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[var(--navy-hint)]">
+                  Template
+                </span>
+                <SingleSelectRow
+                  options={["Modern", "Bold"]}
+                  selected={selectedTemplate === "bold" ? "Bold" : "Modern"}
+                  onChange={(v) => onTemplateChange(v.toLowerCase() as "modern" | "bold")}
+                />
+              </div>
+              <button
+                onClick={() => onRenderCarousel(result)}
+                disabled={renderingCarousel}
+                className="px-5 py-2.5 rounded-xl text-h6 bg-[var(--rose)] text-white hover:translate-y-[-1px] disabled:opacity-50 transition-transform"
+              >
+                {renderingCarousel ? "Rendering..." : carouselImages ? "Re-render Images" : "Generate Carousel Images"}
+              </button>
+              <button
+                onClick={() => onDownloadPdf(result)}
+                disabled={renderingCarousel}
+                className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-caption font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-50 transition-colors"
+              >
+                Download PDF (LinkedIn)
+              </button>
+              {renderError && (
+                <p className="mt-2 text-caption text-[var(--rose-deep)]">{renderError}</p>
+              )}
+            </div>
+          )}
+
+          {carouselImages && hasCarouselSlides && (
+            <CarouselPreview images={carouselImages} projectName={project.name} pillarLabel={pillarLabel} />
+          )}
+
+          <HistoryAltTextBlock result={result} />
         </div>
       )}
 
@@ -425,6 +800,55 @@ function HistoryResultCard({ result }: { result: PlatformResult }) {
       )}
 
       {result.leonardoPrompt && <LeonardoPrompt prompt={result.leonardoPrompt} />}
+    </div>
+  );
+}
+
+function HistoryAltTextBlock({ result }: { result: PlatformResult }) {
+  const [copied, setCopied] = useState(false);
+
+  if (result.platform !== "instagram" || !result.slides?.length) return null;
+
+  const alts: string[] = [];
+  if (result.cover) {
+    const parts = [result.cover.subtitle, result.cover.heading, result.cover.description].filter(Boolean);
+    alts.push(parts.length > 0 ? `Carousel cover slide: ${parts.join(" — ")}` : "Carousel cover slide");
+  }
+  result.slides.forEach((slide, i) => {
+    const parts = [slide.heading, slide.body].filter(Boolean);
+    alts.push(parts.length > 0 ? `Slide ${i + 1}: ${parts.join(". ")}` : `Slide ${i + 1}`);
+  });
+  if (result.cta) {
+    const parts = [result.cta.heading, result.cta.button].filter(Boolean);
+    alts.push(parts.length > 0 ? `Call to action: ${parts.join(" — ")}` : "Call to action slide");
+  }
+
+  const fullText = alts.map((a, i) => `Image ${i + 1}: ${a}`).join("\n");
+
+  return (
+    <div className="mt-4 rounded-xl bg-[var(--white-deep)] p-3">
+      <div className="flex items-center justify-between mb-2">
+        <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">
+          Alt Text (Accessibility)
+        </p>
+        <button
+          onClick={() => { navigator.clipboard.writeText(fullText); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+          className={`rounded-3xl border px-2.5 py-0.5 text-overline transition-colors ${
+            copied
+              ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+              : "border-[var(--border)] text-[var(--navy-faint)] hover:text-[var(--navy)]"
+          }`}
+        >
+          {copied ? "Copied" : "Copy All"}
+        </button>
+      </div>
+      <div className="space-y-1">
+        {alts.map((alt, i) => (
+          <p key={i} className="text-overline text-[var(--navy-faint)] leading-relaxed">
+            <span className="font-medium text-[var(--navy-hint)]">{i + 1}.</span> {alt}
+          </p>
+        ))}
+      </div>
     </div>
   );
 }

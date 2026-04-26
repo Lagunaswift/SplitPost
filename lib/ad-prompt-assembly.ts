@@ -186,6 +186,15 @@ export function assembleAdValidationPrompt(project: Project, adPlatformId: strin
     prompt += `- CTA_TEXT must be 15 characters or under. "See How It Works" (16 chars) is too long. "See How" (7 chars) works.\n`;
   }
 
+  if (adPlatformId === "reddit-ads") {
+    prompt += `\n6. REDDIT NATIVE REGISTER:\n`;
+    prompt += `- No superlatives ("best", "leading", "#1", "world-class", "top-rated"). Reddit users treat these as ad markers.\n`;
+    prompt += `- No trademark symbols (™, ®, ©). They signal corporate authorship.\n`;
+    prompt += `- Sentence case only. Title Case signals "this is an ad" on Reddit.\n`;
+    prompt += `- No corporate register. No "Transform your...", "Unlock the power of...", "Discover how...". Write like a Reddit user.\n`;
+    prompt += `- No exclamation marks unless the voice profile explicitly uses them.\n`;
+  }
+
   prompt += `\n\nRESPONSE FORMAT:`;
   prompt += `\n\nReturn ONLY the corrected ad copy in the EXACT same slot format as the input. Preserve all [SLOT_NAME] headers exactly as they appear. Do not add reasoning, character counts, working, markdown formatting, or commentary. Do not show how you counted characters. Output the corrected variants directly under each slot header, numbered, just like the input.`;
   prompt += `\n\nAfter the corrected ad copy, on a new line, add a violations report:`;

@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo, use } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getProject, updateProject } from "@/lib/db";
 import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
+import { Select } from "@/components/ui/Select";
 import { checkUsageLimit } from "@/lib/usage";
 import { generateMarkdownExport } from "@/lib/markdown";
 import {
@@ -21,7 +22,9 @@ import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
-import { GENERATION_MESSAGES, buildGenerationMessages } from "@/lib/loading-messages";
+import { GENERATION_MESSAGES, buildGenerationMessages, BLOG_OUTLINE_MESSAGES, BLOG_DRAFT_MESSAGES, BLOG_VALIDATION_MESSAGES } from "@/lib/loading-messages";
+import type { BlogOutline, BlogArticleSchema, FaqPair } from "@/lib/types";
+import { buildArticleLd, buildFaqPageLd } from "@/lib/json-ld";
 import { GenerationCardSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProjectPageSkeleton } from "@/components/ui/skeleton";
@@ -60,14 +63,14 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [results, setResults] = useState<PlatformResult[]>([]);
   const [leonardoPrompt, setLeonardoPrompt] = useState<string | undefined>();
   const [error, setError] = useState("");
-  const [usage, setUsage] = useState({ used: 0, limit: 0 });
+  const [, setUsage] = useState({ used: 0, limit: 0 });
   const [simpleIntent, setSimpleIntent] = useState<SimpleIntent | null>(null);
   const [triggerSelection, setTriggerSelection] = useState<TriggerSelection | null>(null);
   const [lastGenerationId, setLastGenerationId] = useState<string | null>(null);
   const [retryingPlatform, setRetryingPlatform] = useState<string | null>(null);
 
   // Ad mode state
-  const [generationMode, setGenerationMode] = useState<"organic" | "ads">("organic");
+  const [generationMode, setGenerationMode] = useState<"organic" | "ads" | "blog">("organic");
   const [selectedAdPlatforms, setSelectedAdPlatforms] = useState<string[]>([]);
   const [adAwareness, setAdAwareness] = useState<AdAwarenessPhase | null>(null);
   const [offerDetails, setOfferDetails] = useState("");
@@ -75,9 +78,28 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [targetKeyword, setTargetKeyword] = useState("");
   const [adResults, setAdResults] = useState<AdResult[]>([]);
 
+  // Blog mode state
+  const [blogTopic, setBlogTopic] = useState("");
+  const [blogKeyword, setBlogKeyword] = useState("");
+  const [blogLength, setBlogLength] = useState<"short" | "medium" | "long">("medium");
+  const [blogFormat, setBlogFormat] = useState<"html" | "markdown">("html");
+  const [blogOutline, setBlogOutline] = useState<BlogOutline | null>(null);
+  const [blogArticle, setBlogArticle] = useState<string | null>(null);
+  const [blogMetaTitle, setBlogMetaTitle] = useState<string | undefined>();
+  const [blogMetaDescription, setBlogMetaDescription] = useState<string | undefined>();
+  const [blogFaqPairs, setBlogFaqPairs] = useState<FaqPair[]>([]);
+  const [blogArticleSchema, setBlogArticleSchema] = useState<BlogArticleSchema | null>(null);
+  const [blogViolations, setBlogViolations] = useState<string | undefined>();
+  const [blogPhase, setBlogPhase] = useState<"idle" | "outline" | "draft">("idle");
+
   // Context-aware loading messages — rebuilt when generation starts
   const generationMessages = useMemo(() => {
     if (!generating) return GENERATION_MESSAGES;
+    if (generationMode === "blog") {
+      return blogPhase === "outline"
+        ? BLOG_OUTLINE_MESSAGES
+        : [...BLOG_DRAFT_MESSAGES, ...BLOG_VALIDATION_MESSAGES];
+    }
     const pillar = project?.pillars.find((p) => p.id === pillarId);
     return buildGenerationMessages({
       pillarLabel: pillar?.label,
@@ -85,7 +107,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       masterContentSnippet: masterContent.slice(0, 100),
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [generating]);
+  }, [generating, blogPhase]);
 
   const handleTrashProject = async () => {
     if (!project) return;
@@ -110,7 +132,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     getProject(id).then((p) => {
       if (!p) { setLoading(false); return; }
       setProject(p);
-      if (p.pillars?.length) setPillarId(p.pillars[0].id);
+      if (p.pillars?.length) {
+        // Respect a restored pillar from sessionStorage if it exists on this project
+        const valid = new Set(p.pillars.map((pil) => pil.id));
+        setPillarId((prev) => (prev && valid.has(prev) ? prev : p.pillars[0].id));
+      }
       setLoading(false);
     });
     checkUsageLimit(user.id).then((u) => setUsage({ used: u.used, limit: u.limit }));
@@ -128,6 +154,54 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     return () => document.removeEventListener("mousedown", handler);
   }, [openDropdown]);
 
+  // Persist generation form state across in-session navigation (e.g. Edit Voice)
+  const formStateKey = `splitpost:form-state:${id}`;
+  const [formHydrated, setFormHydrated] = useState(false);
+
+  useEffect(() => {
+    // Restore saved form state once on mount
+    try {
+      const raw = sessionStorage.getItem(formStateKey);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<{
+          masterContent: string;
+          selectedPlatforms: string[];
+          pillarId: string;
+          simpleIntent: SimpleIntent | null;
+          triggerSelection: TriggerSelection | null;
+          generationMode: "organic" | "ads" | "blog";
+          selectedAdPlatforms: string[];
+          adAwareness: AdAwarenessPhase | null;
+          offerDetails: string;
+          landingUrl: string;
+          targetKeyword: string;
+          blogTopic: string;
+          blogKeyword: string;
+          blogLength: "short" | "medium" | "long";
+          blogFormat: "html" | "markdown";
+        }>;
+        if (saved.masterContent !== undefined) setMasterContent(saved.masterContent);
+        if (saved.selectedPlatforms) setSelectedPlatforms(saved.selectedPlatforms);
+        if (saved.pillarId) setPillarId(saved.pillarId);
+        if (saved.simpleIntent !== undefined) setSimpleIntent(saved.simpleIntent);
+        if (saved.triggerSelection !== undefined) setTriggerSelection(saved.triggerSelection);
+        if (saved.generationMode) setGenerationMode(saved.generationMode);
+        if (saved.selectedAdPlatforms) setSelectedAdPlatforms(saved.selectedAdPlatforms);
+        if (saved.adAwareness !== undefined) setAdAwareness(saved.adAwareness);
+        if (saved.offerDetails !== undefined) setOfferDetails(saved.offerDetails);
+        if (saved.landingUrl !== undefined) setLandingUrl(saved.landingUrl);
+        if (saved.targetKeyword !== undefined) setTargetKeyword(saved.targetKeyword);
+        if (saved.blogTopic !== undefined) setBlogTopic(saved.blogTopic);
+        if (saved.blogKeyword !== undefined) setBlogKeyword(saved.blogKeyword);
+        if (saved.blogLength) setBlogLength(saved.blogLength);
+        if (saved.blogFormat) setBlogFormat(saved.blogFormat);
+      }
+    } catch {
+      sessionStorage.removeItem(formStateKey);
+    }
+    setFormHydrated(true);
+  }, [formStateKey]);
+
   useEffect(() => {
     const masterParam = searchParams.get("masterContent");
     if (masterParam) {
@@ -140,6 +214,53 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       }
     }
   }, [searchParams]);
+
+  // Save form state on any change (after hydration) so navigation away preserves input
+  useEffect(() => {
+    if (!formHydrated) return;
+    try {
+      sessionStorage.setItem(
+        formStateKey,
+        JSON.stringify({
+          masterContent,
+          selectedPlatforms,
+          pillarId,
+          simpleIntent,
+          triggerSelection,
+          generationMode,
+          selectedAdPlatforms,
+          adAwareness,
+          offerDetails,
+          landingUrl,
+          targetKeyword,
+          blogTopic,
+          blogKeyword,
+          blogLength,
+          blogFormat,
+        })
+      );
+    } catch {
+      // sessionStorage can throw when full — ignore
+    }
+  }, [
+    formHydrated,
+    formStateKey,
+    masterContent,
+    selectedPlatforms,
+    pillarId,
+    simpleIntent,
+    triggerSelection,
+    generationMode,
+    selectedAdPlatforms,
+    adAwareness,
+    offerDetails,
+    landingUrl,
+    targetKeyword,
+    blogTopic,
+    blogKeyword,
+    blogLength,
+    blogFormat,
+  ]);
 
   // Tab title + favicon change on generation complete
   const originalTitleRef = useRef("");
@@ -309,6 +430,129 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     }
   };
 
+  const handleGenerateBlogOutline = async () => {
+    if (!user || !project || !pillarId || !blogTopic.trim()) return;
+    setGenerating(true);
+    setBlogPhase("outline");
+    setError("");
+    setBlogOutline(null);
+    setBlogArticle(null);
+    setBlogMetaTitle(undefined);
+    setBlogMetaDescription(undefined);
+    setBlogFaqPairs([]);
+    setBlogArticleSchema(null);
+    setBlogViolations(undefined);
+
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/generate-blog", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          step: "outline",
+          pillarId,
+          topic: blogTopic,
+          targetKeyword: blogKeyword || undefined,
+          targetLength: blogLength,
+          outputFormat: blogFormat,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Outline generation failed");
+        return;
+      }
+
+      setBlogOutline(data.outline);
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } catch (err) {
+      if (err instanceof TypeError && err.message.includes("fetch")) {
+        setError("Network error. Check your connection and try again.");
+      } else {
+        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
+    } finally {
+      setGenerating(false);
+      setBlogPhase("idle");
+    }
+  };
+
+  const handleGenerateBlogDraft = async () => {
+    if (!user || !project || !pillarId || !blogTopic.trim() || !blogOutline?.sections.length) return;
+    setGenerating(true);
+    setBlogPhase("draft");
+    setError("");
+    setBlogArticle(null);
+    setBlogFaqPairs([]);
+    setBlogArticleSchema(null);
+
+    if (shouldRequestPermission) requestPermission();
+
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/generate-blog", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          step: "draft",
+          pillarId,
+          topic: blogTopic,
+          targetKeyword: blogKeyword || undefined,
+          targetLength: blogLength,
+          outputFormat: blogFormat,
+          outline: blogOutline,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Blog generation failed");
+        return;
+      }
+
+      setBlogArticle(data.article);
+      setBlogMetaTitle(data.metaTitle);
+      setBlogMetaDescription(data.metaDescription);
+      setBlogFaqPairs(Array.isArray(data.faqPairs) ? data.faqPairs : []);
+      setBlogArticleSchema(data.articleSchema ?? null);
+      setBlogViolations(data.violations);
+      if (project) notify(project.name);
+      setUsage((prev) => ({ ...prev, used: prev.used + (effectiveLimits.blogGenCost ?? 2) }));
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } catch (err) {
+      if (err instanceof TypeError && err.message.includes("fetch")) {
+        setError("Network error. Check your connection and try again.");
+      } else {
+        setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      }
+    } finally {
+      setGenerating(false);
+      setBlogPhase("idle");
+    }
+  };
+
+  const handleRepurposeToSocial = () => {
+    if (!blogArticle) return;
+    const plainText = blogFormat === "html"
+      ? blogArticle.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      : blogArticle;
+    setMasterContent(plainText);
+    setGenerationMode("organic");
+  };
+
   const handleRetryPlatform = async (platformId: string) => {
     if (!user || !project || !pillarId || !masterContent.trim() || !lastGenerationId) return;
     setRetryingPlatform(platformId);
@@ -467,7 +711,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           <div className="h-5 w-5 rounded-full" style={{ backgroundColor: project.color }} />
           <h1 className="font-display text-h3 text-[var(--navy)]">{project.name}</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div data-tour="project-nav" className="flex items-center gap-3">
           <Link
             href="/dashboard"
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
@@ -476,18 +720,21 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/history`}
+            data-tour="history-link"
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             History
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/articles`}
+            data-tour="articles-link"
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Articles
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/voice`}
+            data-tour="voice-link"
             className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Edit Voice
@@ -513,8 +760,26 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
       <div className="mt-section grid gap-default lg:grid-cols-3 lg:items-start">
         <div className="lg:col-span-1 lg:sticky lg:top-8 space-y-snug">
           {/* Mode toggle — only show for Pro+ */}
-          {user && effectiveLimits.adCopyGeneration && (
-            <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
+          {user && (effectiveLimits.adCopyGeneration || effectiveLimits.blogEnabled) && (
+            <div data-tour="mode-toggle" className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
+              {effectiveLimits.blogEnabled ? (
+                <button
+                  onClick={() => setGenerationMode("blog")}
+                  className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
+                    generationMode === "blog"
+                      ? "bg-white text-[var(--navy)] shadow-sm"
+                      : "text-[var(--navy-hint)]"
+                  }`}
+                >
+                  Blog Post
+                  <span className="ml-1 rounded bg-[var(--navy)]/10 px-1 text-overline text-[var(--navy-hint)]">2 gens</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-caption text-[var(--navy-hint)]">
+                  Blog Post
+                  <span className="rounded bg-[var(--rose-light)] px-1 text-overline text-[var(--rose-deep)]">PRO</span>
+                </span>
+              )}
               <button
                 onClick={() => setGenerationMode("organic")}
                 className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
@@ -523,24 +788,28 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                     : "text-[var(--navy-hint)]"
                 }`}
               >
-                Organic Social
+                Social Post
+                <span className="ml-1 rounded bg-[var(--navy)]/10 px-1 text-overline text-[var(--navy-hint)]">1 gen</span>
               </button>
-              <button
-                onClick={() => setGenerationMode("ads")}
-                className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
-                  generationMode === "ads"
-                    ? "bg-white text-[var(--navy)] shadow-sm"
-                    : "text-[var(--navy-hint)]"
-                }`}
-              >
-                Paid Ads
-              </button>
+              {effectiveLimits.adCopyGeneration && (
+                <button
+                  onClick={() => setGenerationMode("ads")}
+                  className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
+                    generationMode === "ads"
+                      ? "bg-white text-[var(--navy)] shadow-sm"
+                      : "text-[var(--navy-hint)]"
+                  }`}
+                >
+                  Paid Ads
+                  <span className="ml-1 rounded bg-[var(--navy)]/10 px-1 text-overline text-[var(--navy-hint)]">1 gen</span>
+                </button>
+              )}
             </div>
           )}
 
           {/* ── ORGANIC MODE INPUTS ── */}
           {generationMode === "organic" && (
-            <div>
+            <div data-tour="pillar-select">
               <label className="block text-h6 text-[var(--navy)]">Content Pillar</label>
               {(() => {
                 const pillarLimit = user ? effectiveLimits.pillars : 3;
@@ -548,11 +817,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                 const locked = project.pillars.slice(pillarLimit);
                 return (
                   <>
-                    <select value={pillarId} onChange={(e) => setPillarId(e.target.value)} className={inputClass}>
-                      {unlocked.map((p) => (
-                        <option key={p.id} value={p.id}>{p.label}</option>
-                      ))}
-                    </select>
+                    <Select
+                      value={pillarId}
+                      onChange={setPillarId}
+                      options={unlocked.map((p) => ({ value: p.id, label: p.label }))}
+                      aria-label="Content Pillar"
+                    />
                     {locked.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {locked.map((p) => (
@@ -693,7 +963,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           )}
 
           {generationMode === "organic" && (
-            <div>
+            <div data-tour="master-content">
               <div className="flex items-center justify-between">
                 <label className="block text-h6 text-[var(--navy)]">Your Master Content</label>
               {user && effectiveLimits.articleLibrary && (
@@ -750,7 +1020,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
           {/* ── AD MODE INPUTS ── */}
           {generationMode === "ads" && (
-            <>
+            <div data-tour="ad-inputs">
               <AdPlatformSelector
                 selected={selectedAdPlatforms}
                 onChange={setSelectedAdPlatforms}
@@ -817,11 +1087,97 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   </span>
                 </div>
               )}
-            </>
+            </div>
+          )}
+
+          {/* ── BLOG MODE INPUTS ── */}
+          {generationMode === "blog" && (
+            <div data-tour="blog-inputs">
+              <div>
+                <label className="block text-h6 text-[var(--navy)]">Content Pillar</label>
+                {(() => {
+                  const pillarLimit = user ? effectiveLimits.pillars : 3;
+                  const unlocked = project.pillars.slice(0, pillarLimit);
+                  return (
+                    <Select
+                      value={pillarId}
+                      onChange={setPillarId}
+                      options={unlocked.map((p) => ({ value: p.id, label: p.label }))}
+                      aria-label="Content Pillar"
+                    />
+                  );
+                })()}
+              </div>
+
+              <div>
+                <label className="block text-h6 text-[var(--navy)]">Topic</label>
+                <textarea
+                  value={blogTopic}
+                  onChange={(e) => setBlogTopic(e.target.value)}
+                  rows={3}
+                  maxLength={1000}
+                  placeholder="What's this post about?"
+                  className={inputClass}
+                />
+                <p className="mt-1 text-caption text-[var(--navy-hint)]">{blogTopic.length}/1,000</p>
+              </div>
+
+              <div>
+                <label className="block text-h6 text-[var(--navy)]">
+                  Target Keyword <span className="font-normal text-[var(--navy-hint)]">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={blogKeyword}
+                  onChange={(e) => setBlogKeyword(e.target.value)}
+                  maxLength={200}
+                  placeholder="e.g. content repurposing strategy"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <label className="block text-overline uppercase text-[var(--navy-hint)]">Length</label>
+                  <div className="mt-1.5">
+                    <SingleSelectRow
+                      options={["Short", "Medium", "Long"]}
+                      selected={blogLength.charAt(0).toUpperCase() + blogLength.slice(1)}
+                      onChange={(v) => setBlogLength(v.toLowerCase() as "short" | "medium" | "long")}
+                    />
+                  </div>
+                  <p className="mt-1 text-overline text-[var(--navy-hint)]">
+                    {blogLength === "short" ? "~500 words" : blogLength === "medium" ? "~1,000 words" : "~1,500 words"}
+                  </p>
+                </div>
+                <div className="flex-1">
+                  <label className="block text-overline uppercase text-[var(--navy-hint)]">Format</label>
+                  <div className="mt-1.5">
+                    <SingleSelectRow
+                      options={["HTML", "Markdown"]}
+                      selected={blogFormat === "html" ? "HTML" : "Markdown"}
+                      onChange={(v) => setBlogFormat(v === "HTML" ? "html" : "markdown")}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
 
           {/* Generate button — mode-aware */}
-          {generationMode === "organic" ? (
+          {generationMode === "blog" ? (
+            <button
+              onClick={blogOutline && !blogArticle ? handleGenerateBlogDraft : handleGenerateBlogOutline}
+              disabled={generating || !blogTopic.trim()}
+              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-h6 text-white hover:shadow-md disabled:opacity-50 transition-shadow"
+            >
+              {generating
+                ? blogPhase === "outline" ? "Generating Outline..." : "Writing Draft..."
+                : blogOutline && !blogArticle
+                  ? `Generate Draft (${effectiveLimits.blogGenCost ?? 2} gens)`
+                  : "Generate Outline"}
+            </button>
+          ) : generationMode === "organic" ? (
             <button
               onClick={handleGenerate}
               disabled={
@@ -853,17 +1209,19 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         </div>
 
         {/* Results */}
-        <div ref={resultsRef} className="lg:col-span-2">
+        <div ref={resultsRef} data-tour="results-area" className="lg:col-span-2">
           {generating && (
             <div className="space-y-6">
               <div className="flex justify-center py-4">
-                <LoadingLogo messages={generationMessages} size={72} intervalMs={3500} />
+                <LoadingLogo messages={generationMessages} size={72} intervalMs={blogPhase === "outline" ? 2500 : 3500} />
               </div>
-              <div className="space-y-4">
-                {(generationMode === "organic" ? selectedPlatforms : selectedAdPlatforms).map((pid) => (
-                  <GenerationCardSkeleton key={pid} mode={generationMode === "ads" ? "ads" : "organic"} />
-                ))}
-              </div>
+              {generationMode !== "blog" && (
+                <div className="space-y-4">
+                  {(generationMode === "organic" ? selectedPlatforms : selectedAdPlatforms).map((pid) => (
+                    <GenerationCardSkeleton key={pid} mode={generationMode === "ads" ? "ads" : "organic"} />
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -873,6 +1231,178 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               {adResults.map((result) => (
                 <AdResultCard key={result.adPlatformId} result={result} />
               ))}
+            </div>
+          )}
+
+          {/* Blog outline review */}
+          {!generating && blogOutline && !blogArticle && generationMode === "blog" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-h5 text-[var(--navy)]">Outline</h3>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleGenerateBlogOutline}
+                    disabled={generating}
+                    className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+                  >
+                    Regenerate
+                  </button>
+                </div>
+              </div>
+              <p className="text-caption text-[var(--navy-hint)]">
+                Edit the outline below, then click Generate Draft when ready. Outline generation does not consume generations.
+              </p>
+              {blogOutline.sections.map((section, i) => (
+                <div key={i} className="rounded-xl bg-[var(--card-bg)] border border-[var(--border)] p-4 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-overline text-[var(--navy-hint)] uppercase">
+                      {section.headingLevel.toUpperCase()}
+                    </span>
+                    <button
+                      onClick={() => {
+                        setBlogOutline((prev) => {
+                          if (!prev) return prev;
+                          const updated = [...prev.sections];
+                          updated[i] = {
+                            ...updated[i],
+                            headingLevel: updated[i].headingLevel === "h2" ? "h3" : "h2",
+                          };
+                          return { ...prev, sections: updated };
+                        });
+                      }}
+                      className="text-overline text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
+                    >
+                      Toggle
+                    </button>
+                    <div className="flex-1" />
+                    <button
+                      onClick={() => {
+                        setBlogOutline((prev) => prev ? { ...prev, sections: prev.sections.filter((_, j) => j !== i) } : prev);
+                      }}
+                      className="text-caption text-[var(--navy-hint)] hover:text-[var(--rose-deep)] transition-colors"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <input
+                    value={section.heading}
+                    onChange={(e) => {
+                      setBlogOutline((prev) => {
+                        if (!prev) return prev;
+                        const updated = [...prev.sections];
+                        updated[i] = { ...updated[i], heading: e.target.value };
+                        return { ...prev, sections: updated };
+                      });
+                    }}
+                    className="w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-h6 text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+                    placeholder="Section heading"
+                  />
+                  <textarea
+                    value={section.description}
+                    onChange={(e) => {
+                      setBlogOutline((prev) => {
+                        if (!prev) return prev;
+                        const updated = [...prev.sections];
+                        updated[i] = { ...updated[i], description: e.target.value };
+                        return { ...prev, sections: updated };
+                      });
+                    }}
+                    rows={2}
+                    className="w-full rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-body-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
+                    placeholder="What this section covers"
+                  />
+                </div>
+              ))}
+              <button
+                onClick={() => {
+                  setBlogOutline((prev) =>
+                    prev
+                      ? { ...prev, sections: [...prev.sections, { heading: "", description: "", headingLevel: "h2" }] }
+                      : prev,
+                  );
+                }}
+                className="w-full rounded-xl border border-dashed border-[var(--border)] py-3 text-body-sm text-[var(--navy-hint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+              >
+                + Add Section
+              </button>
+            </div>
+          )}
+
+          {/* Blog article result */}
+          {!generating && blogArticle && generationMode === "blog" && (
+            <div className="space-y-4">
+              {/* SEO metadata */}
+              {(blogMetaTitle || blogMetaDescription) && (
+                <div className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4 space-y-2">
+                  <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">SEO Metadata</p>
+                  {blogMetaTitle && (
+                    <div>
+                      <label className="text-overline text-[var(--navy-hint)]">Meta Title</label>
+                      <input
+                        value={blogMetaTitle}
+                        onChange={(e) => setBlogMetaTitle(e.target.value)}
+                        className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-white px-3 py-1.5 text-body-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none"
+                      />
+                      <p className="mt-0.5 text-overline text-[var(--navy-hint)]">{blogMetaTitle.length}/60 characters</p>
+                    </div>
+                  )}
+                  {blogMetaDescription && (
+                    <div>
+                      <label className="text-overline text-[var(--navy-hint)]">Meta Description</label>
+                      <textarea
+                        value={blogMetaDescription}
+                        onChange={(e) => setBlogMetaDescription(e.target.value)}
+                        rows={2}
+                        className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-white px-3 py-1.5 text-body-sm text-[var(--navy)] focus:border-[var(--rose)] focus:outline-none resize-none"
+                      />
+                      <p className="mt-0.5 text-overline text-[var(--navy-hint)]">{blogMetaDescription.length}/155 characters</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Article preview */}
+              <BlogArticlePreview article={blogArticle} format={blogFormat} />
+
+              {/* FAQ + JSON-LD schema */}
+              {(blogFaqPairs.length > 0 || blogArticleSchema) && (
+                <BlogSchemaPanel faqPairs={blogFaqPairs} articleSchema={blogArticleSchema} />
+              )}
+
+              {/* Violations */}
+              {blogViolations && blogViolations !== "NONE" && (
+                <details className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4">
+                  <summary className="font-mono text-overline uppercase text-[var(--navy-hint)] cursor-pointer">
+                    Voice Violations
+                  </summary>
+                  <pre className="mt-2 text-caption text-[var(--navy-faint)] whitespace-pre-wrap">{blogViolations}</pre>
+                </details>
+              )}
+
+              {/* Actions */}
+              <div className="flex gap-2 flex-wrap">
+                <BlogCopyButton article={blogArticle} format={blogFormat} />
+                <button
+                  onClick={handleRepurposeToSocial}
+                  className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-h6 text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+                >
+                  Repurpose to Social
+                </button>
+                <button
+                  onClick={() => {
+                    setBlogArticle(null);
+                    setBlogOutline(null);
+                    setBlogMetaTitle(undefined);
+                    setBlogMetaDescription(undefined);
+                    setBlogFaqPairs([]);
+                    setBlogArticleSchema(null);
+                    setBlogViolations(undefined);
+                  }}
+                  className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-h6 text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+                >
+                  Start New
+                </button>
+              </div>
             </div>
           )}
 
@@ -916,6 +1446,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   key={result.platform}
                   result={result}
                   project={project}
+                  pillarLabel={project.pillars.find((p) => p.id === pillarId)?.label || "content"}
                   getIdToken={getIdToken}
                   onRetry={result.error && lastGenerationId ? () => handleRetryPlatform(result.platform) : undefined}
                   retrying={retryingPlatform === result.platform}
@@ -925,7 +1456,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             </div>
           )}
 
-          {!generating && results.length === 0 && adResults.length === 0 && (
+          {!generating && results.length === 0 && adResults.length === 0 && !blogOutline && !blogArticle && (
             <EmptyState title="Results will appear here after generation." />
           )}
         </div>
@@ -1025,7 +1556,7 @@ function CarouselMiniPreview({
   templateId,
 }: {
   type: "cover" | "content" | "cta";
-  branding: { primaryColor: string; secondaryColor: string; lightBg: string; darkText: string; authorName: string; authorHandle: string; slideRatio?: string };
+  branding: { primaryColor: string; secondaryColor: string; lightBg: string; darkText: string; authorName: string; authorHandle: string; slideRatio?: string; accentColor?: string };
   cover?: { subtitle: string; heading: string; description: string };
   slideHeading?: string;
   slideBody?: string;
@@ -1038,172 +1569,194 @@ function CarouselMiniPreview({
   const isBold = templateId === "bold";
   // Bold uses primary for cover/CTA and alternates primary/secondary on content — same rule
   // but without the light cream variant. Modern uses the same rule.
-  const isSecondary = type === "content" && slideIndex !== undefined && slideIndex % 2 === 0;
-  const bg = isSecondary ? branding.secondaryColor : branding.primaryColor;
-  const isLight = (() => {
-    const r = parseInt(bg.slice(1, 3), 16) / 255;
-    const g = parseInt(bg.slice(3, 5), 16) / 255;
-    const b = parseInt(bg.slice(5, 7), 16) / 255;
-    return 0.299 * r + 0.587 * g + 0.114 * b > 0.6;
-  })();
-  const textColor = isSecondary ? branding.darkText : "#fff";
-  const mutedColor = isSecondary ? `${branding.darkText}99` : "rgba(255,255,255,0.6)";
-
-  // Bold: flush-left, larger text, tighter padding
+  // Bold: brand-colour background, billboard typography, top-anchored — mirrors SlideBold.tsx
   if (isBold) {
+    const boldAccent = branding.accentColor || branding.primaryColor;
     return (
       <div
         className="hidden sm:flex flex-col flex-shrink-0 rounded-lg overflow-hidden"
-        style={{ width: 120, height, backgroundColor: bg, padding: 8, position: "relative", fontFamily: "Inter, sans-serif" }}
+        style={{
+          width: 120,
+          height,
+          backgroundColor: branding.primaryColor,
+          padding: "30px 9px 9px 9px",
+          justifyContent: "space-between",
+          position: "relative",
+          fontFamily: "Inter, sans-serif",
+        }}
       >
         {type === "cover" && cover && (
-          <div className="flex flex-col justify-start h-full" style={{ paddingTop: 20 }}>
-            {cover.subtitle && (
-              <div style={{ fontSize: 4, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 1.2, lineHeight: 1.2, marginBottom: 4 }}>
-                {cover.subtitle}
-              </div>
-            )}
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#fff", lineHeight: 1.05 }}>
+          <>
+            <div style={{ fontSize: 16, fontWeight: 900, color: "#fff", lineHeight: 1.0, letterSpacing: "-0.04em" }}>
               {cover.heading || "Heading"}
             </div>
-            <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
-              <div style={{ fontSize: 4, fontWeight: 700, color: "#fff" }}>{branding.authorName}</div>
-              <div style={{ fontSize: 4, color: "rgba(255,255,255,0.6)" }}>{branding.authorHandle}</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ width: 12, height: 1.5, backgroundColor: boldAccent }} />
+              <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+                <span style={{ fontSize: 3, fontWeight: 600, color: "#fff" }}>{branding.authorName}</span>
+                <span style={{ fontSize: 3, fontWeight: 400, color: "#888" }}>{branding.authorHandle}</span>
+              </div>
             </div>
-          </div>
+          </>
         )}
 
         {type === "content" && (slideBody !== undefined || slideHeading !== undefined) && (
-          <div className="flex flex-col justify-center h-full">
-            {slideIndex !== undefined && (
-              <div
-                style={{
-                  position: "absolute", top: 6, left: 8,
-                  width: 14, height: 14, borderRadius: "50%",
-                  backgroundColor: isLight ? branding.darkText : "#fff",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 6, fontWeight: 700, color: isLight ? "#fff" : branding.primaryColor,
-                }}
-              >
-                {slideIndex + 1}
+          <>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div style={{ fontSize: 3, fontWeight: 700, color: boldAccent, letterSpacing: 0.3, marginBottom: 4 }}>
+                {String((slideIndex ?? 0) + 1).padStart(2, "0")}
               </div>
-            )}
-            {slideHeading && (
-              <div style={{ fontSize: 9, fontWeight: 700, color: textColor, lineHeight: 1.1, marginBottom: 3 }}>
-                {slideHeading}
+              {slideHeading && (
+                <div style={{ fontSize: 11, fontWeight: 900, color: "#fff", lineHeight: 1.05, letterSpacing: "-0.03em", marginBottom: 3 }}>
+                  {slideHeading}
+                </div>
+              )}
+              <div style={{ fontSize: 4, fontWeight: 400, color: "#E5E5E5", lineHeight: 1.3 }}>
+                {slideBody || "Slide text"}
               </div>
-            )}
-            <div style={{ fontSize: 6, fontWeight: slideHeading ? 400 : 700, color: slideHeading ? mutedColor : textColor, lineHeight: 1.4 }}>
-              {slideBody || "Slide text"}
             </div>
-            <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
-              <div style={{ fontSize: 4, fontWeight: 700, color: mutedColor }}>{branding.authorName}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+              <span style={{ fontSize: 3, fontWeight: 600, color: "#fff" }}>{branding.authorName}</span>
+              <span style={{ fontSize: 3, fontWeight: 400, color: "#888" }}>{branding.authorHandle}</span>
             </div>
-          </div>
+          </>
         )}
 
         {type === "cta" && cta && (
-          <div className="flex flex-col justify-center h-full">
-            {cta.subtitle && (
-              <div style={{ fontSize: 4, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 1.2, lineHeight: 1.2, marginBottom: 3 }}>
-                {cta.subtitle}
+          <>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {cta.subtitle && (
+                <div style={{ fontSize: 3, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 0.7, lineHeight: 1.2, marginBottom: 3 }}>
+                  {cta.subtitle}
+                </div>
+              )}
+              <div style={{ fontSize: 9, fontWeight: 900, color: "#fff", lineHeight: 1.1, letterSpacing: "-0.03em", marginBottom: 5 }}>
+                {cta.heading || "Heading"}
               </div>
-            )}
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#fff", lineHeight: 1.1, marginBottom: 6 }}>
-              {cta.heading || "Heading"}
+              {cta.buttonText && (
+                <div style={{ display: "flex" }}>
+                  <div style={{
+                    alignSelf: "flex-start",
+                    fontSize: 4, fontWeight: 700, color: branding.primaryColor,
+                    backgroundColor: "#fff",
+                    padding: "3px 8px", borderRadius: 10,
+                  }}>
+                    {cta.buttonText}
+                  </div>
+                </div>
+              )}
             </div>
-            {cta.buttonText && (
-              <div style={{
-                alignSelf: "flex-start",
-                fontSize: 5, fontWeight: 700, color: branding.primaryColor,
-                backgroundColor: "#fff",
-                padding: "3px 8px", borderRadius: 10,
-              }}>
-                {cta.buttonText}
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ width: 12, height: 1.5, backgroundColor: boldAccent }} />
+              <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+                <span style={{ fontSize: 3, fontWeight: 600, color: "#fff" }}>{branding.authorName}</span>
+                <span style={{ fontSize: 3, fontWeight: 400, color: "#888" }}>{branding.authorHandle}</span>
               </div>
-            )}
-          </div>
+            </div>
+          </>
         )}
       </div>
     );
   }
 
-  // Modern: centered composition with avatar placeholders
+  // Modern: left-aligned editorial layout — mirrors SlideModern.tsx
+  // Cover + CTA are top-anchored statements; content slides vertically centre heading + body.
+  const modernAccent =
+    branding.accentColor && branding.accentColor !== branding.primaryColor
+      ? branding.accentColor
+      : "rgba(255,255,255,0.7)";
+
   return (
     <div
       className="hidden sm:flex flex-col flex-shrink-0 rounded-lg overflow-hidden"
-      style={{ width: 120, height, backgroundColor: bg, padding: 12, position: "relative", fontFamily: "Inter, sans-serif" }}
+      style={{
+        width: 120,
+        height,
+        backgroundColor: branding.primaryColor,
+        position: "relative",
+        fontFamily: "Inter, sans-serif",
+      }}
     >
       {type === "cover" && cover && (
-        <div className="flex flex-col items-center justify-center h-full gap-1 text-center">
-          <div style={{ width: 16, height: 16, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.25)", border: "1px solid rgba(255,255,255,0.3)", flexShrink: 0 }} />
-          {cover.subtitle && (
-            <div style={{ fontSize: 5, fontWeight: 700, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: 1, lineHeight: 1.2 }}>
-              {cover.subtitle}
+        <div
+          className="flex flex-col h-full"
+          style={{ padding: "30px 9px 9px 9px", justifyContent: "space-between" }}
+        >
+          <div className="flex flex-col">
+            {cover.subtitle && (
+              <div style={{ fontSize: 3, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 0.5, lineHeight: 1.2, marginBottom: 3 }}>
+                {cover.subtitle}
+              </div>
+            )}
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#fff", lineHeight: 1.1, marginBottom: 3 }}>
+              {cover.heading || "Heading"}
             </div>
-          )}
-          <div style={{ fontSize: 8, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>
-            {cover.heading || "Heading"}
+            {cover.description && (
+              <div style={{ fontSize: 4, fontWeight: 400, color: "rgba(255,255,255,0.75)", lineHeight: 1.45 }}>
+                {cover.description}
+              </div>
+            )}
           </div>
-          {cover.description && (
-            <div style={{ fontSize: 5, color: "rgba(255,255,255,0.65)", lineHeight: 1.3 }}>
-              {cover.description}
-            </div>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <span style={{ fontSize: 3, fontWeight: 700, color: "#fff" }}>{branding.authorName}</span>
+            <span style={{ fontSize: 3, fontWeight: 400, color: "rgba(255,255,255,0.6)" }}>{branding.authorHandle}</span>
+          </div>
         </div>
       )}
 
       {type === "content" && (slideBody !== undefined || slideHeading !== undefined) && (
-        <div className="flex flex-col justify-center h-full">
-          {slideIndex !== undefined && (
-            <div
-              style={{
-                position: "absolute", top: 8, left: 8,
-                width: 14, height: 14, borderRadius: "50%",
-                backgroundColor: isLight ? branding.primaryColor : branding.darkText,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 6, fontWeight: 700, color: "#fff",
-              }}
-            >
-              {slideIndex + 1}
-            </div>
-          )}
-          {slideHeading && (
-            <div style={{ fontSize: 7, fontWeight: 700, color: textColor, lineHeight: 1.3, marginBottom: 2 }}>
-              {slideHeading}
-            </div>
-          )}
-          <div style={{ fontSize: 6, fontWeight: slideHeading ? 400 : 700, color: slideHeading ? mutedColor : textColor, lineHeight: 1.3 }}>
-            {slideBody || "Slide text"}
+        <div className="flex flex-col h-full" style={{ padding: 9 }}>
+          <div style={{ fontSize: 3, fontWeight: 700, color: modernAccent, letterSpacing: 0.3 }}>
+            {String((slideIndex ?? 0) + 1).padStart(2, "0")}
           </div>
-          <div style={{ position: "absolute", bottom: 6, left: 8, display: "flex", alignItems: "center", gap: 3 }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: isLight ? `${branding.darkText}15` : "rgba(255,255,255,0.2)" }} />
-            <div style={{ fontSize: 4, fontWeight: 700, color: mutedColor }}>{branding.authorName}</div>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            {slideHeading && (
+              <div style={{ fontSize: 6, fontWeight: 700, color: "#fff", lineHeight: 1.15, marginBottom: 3 }}>
+                {slideHeading}
+              </div>
+            )}
+            <div style={{ fontSize: 4, fontWeight: slideHeading ? 400 : 700, color: "rgba(255,255,255,0.85)", lineHeight: 1.5 }}>
+              {slideBody || "Slide text"}
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <span style={{ fontSize: 3, fontWeight: 700, color: "#fff" }}>{branding.authorName}</span>
+            <span style={{ fontSize: 3, fontWeight: 400, color: "rgba(255,255,255,0.5)" }}>{branding.authorHandle}</span>
           </div>
         </div>
       )}
 
       {type === "cta" && cta && (
-        <div className="flex flex-col items-center justify-center h-full gap-1 text-center">
-          <div style={{ width: 16, height: 16, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.25)", border: "1px solid rgba(255,255,255,0.3)", flexShrink: 0 }} />
-          {cta.subtitle && (
-            <div style={{ fontSize: 5, fontWeight: 700, color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: 1, lineHeight: 1.2 }}>
-              {cta.subtitle}
+        <div
+          className="flex flex-col h-full"
+          style={{ padding: "30px 9px 9px 9px", justifyContent: "space-between" }}
+        >
+          <div className="flex flex-col">
+            {cta.subtitle && (
+              <div style={{ fontSize: 3, fontWeight: 700, color: "rgba(255,255,255,0.75)", textTransform: "uppercase", letterSpacing: 0.5, lineHeight: 1.2, marginBottom: 3 }}>
+                {cta.subtitle}
+              </div>
+            )}
+            <div style={{ fontSize: 7, fontWeight: 700, color: "#fff", lineHeight: 1.2, marginBottom: 5 }}>
+              {cta.heading || "Heading"}
             </div>
-          )}
-          <div style={{ fontSize: 7, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>
-            {cta.heading || "Heading"}
+            {cta.buttonText && (
+              <div style={{ display: "flex" }}>
+                <div style={{
+                  alignSelf: "flex-start",
+                  fontSize: 4, fontWeight: 700, color: branding.primaryColor,
+                  backgroundColor: "#fff",
+                  padding: "2px 6px", borderRadius: 8,
+                }}>
+                  {cta.buttonText}
+                </div>
+              </div>
+            )}
           </div>
-          {cta.buttonText && (
-            <div style={{
-              fontSize: 5, fontWeight: 700, color: "#fff",
-              backgroundColor: branding.secondaryColor,
-              padding: "2px 8px", borderRadius: 10, marginTop: 2,
-              border: "1px solid rgba(255,255,255,0.3)",
-            }}>
-              {cta.buttonText}
-            </div>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <span style={{ fontSize: 3, fontWeight: 700, color: "#fff" }}>{branding.authorName}</span>
+            <span style={{ fontSize: 3, fontWeight: 400, color: "rgba(255,255,255,0.6)" }}>{branding.authorHandle}</span>
+          </div>
         </div>
       )}
     </div>
@@ -1265,7 +1818,7 @@ function AltTextBlock({ editableCarousel }: { editableCarousel: EditableCarousel
   );
 }
 
-function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectUpdate }: { result: PlatformResult; project: Project; getIdToken: () => Promise<string | null>; onRetry?: () => void; retrying?: boolean; onProjectUpdate?: (updated: Project) => void }) {
+function ResultCard({ result, project, pillarLabel, getIdToken, onRetry, retrying, onProjectUpdate }: { result: PlatformResult; project: Project; pillarLabel: string; getIdToken: () => Promise<string | null>; onRetry?: () => void; retrying?: boolean; onProjectUpdate?: (updated: Project) => void }) {
   const [copied, setCopied] = useState(false);
   const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null>(null);
   const [renderingCarousel, setRenderingCarousel] = useState(false);
@@ -1314,10 +1867,18 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
     );
   }
 
-  const canRenderCarousel = result.slides?.length &&
-    result.platform === "instagram" &&
+  const hasCarouselSlides = !!(result.slides?.length && result.platform === "instagram");
+  const canRenderCarousel = hasCarouselSlides &&
     project.carouselBranding &&
     isCarouselBrandingReady(project.carouselBranding);
+
+  const missingBrandingFields = hasCarouselSlides && !canRenderCarousel
+    ? [
+        ...(!project.carouselBranding?.authorName ? ["Author name"] : []),
+        ...(!project.carouselBranding?.authorHandle ? ["Handle"] : []),
+        ...(!project.carouselBranding?.primaryColor ? ["Primary colour"] : []),
+      ]
+    : [];
 
   const handleTemplateChange = async (templateId: "modern" | "bold") => {
     if (!project.carouselBranding) return;
@@ -1400,7 +1961,9 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "carousel.pdf";
+      const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+      const date = new Date().toISOString().slice(0, 10);
+      a.download = `${slug(project.name)}_${slug(pillarLabel)}_linkedin-carousel_${date}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -1607,6 +2170,21 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
             </div>
           )}
 
+          {/* Missing branding nudge */}
+          {hasCarouselSlides && !canRenderCarousel && (
+            <div className="mt-3 px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--white-deep)]">
+              <p className="text-caption text-[var(--navy-soft)]">
+                To render carousel images, complete your{" "}
+                <a href={`/dashboard/projects/${project.id}/voice`} className="underline text-[var(--rose)] font-medium">
+                  carousel branding
+                </a>
+                {missingBrandingFields.length > 0 && (
+                  <> — missing: {missingBrandingFields.join(", ")}</>
+                )}
+              </p>
+            </div>
+          )}
+
           {/* Render / Re-render button */}
           {canRenderCarousel && (
             <div className="mt-3 flex items-center gap-3 flex-wrap">
@@ -1642,7 +2220,7 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
 
           {/* Visual preview */}
           {carouselImages && (
-            <CarouselPreview images={carouselImages} />
+            <CarouselPreview images={carouselImages} projectName={project.name} pillarLabel={pillarLabel} />
           )}
 
           {/* Accessibility alt text */}
@@ -1769,13 +2347,128 @@ function ResultCard({ result, project, getIdToken, onRetry, retrying, onProjectU
         <div className="mt-3 text-caption text-[var(--navy-faint)] whitespace-pre-wrap">{result.hashtags}</div>
       )}
 
-      {/* Voice check panel — shows violations caught by the validation pass */}
+      {/* Voice check panel — shows violations caught during voice enforcement */}
       {result.violations && (
         <div className="mt-4">
           <VoiceCheckPanel violations={result.violations} />
         </div>
       )}
 
+    </div>
+  );
+}
+
+function BlogArticlePreview({ article, format }: { article: string; format: "html" | "markdown" }) {
+  const [showRaw, setShowRaw] = useState(false);
+
+  return (
+    <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-h6 text-[var(--navy)]">Article</h3>
+        <button
+          onClick={() => setShowRaw((s) => !s)}
+          className="rounded-3xl border border-[var(--border)] px-3 py-1 text-caption text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
+        >
+          {showRaw ? "Preview" : `View ${format === "html" ? "HTML" : "Markdown"}`}
+        </button>
+      </div>
+      {showRaw ? (
+        <pre className="whitespace-pre-wrap text-caption text-[var(--navy-soft)] font-mono bg-[var(--white-deep)] rounded-lg p-4 overflow-x-auto">
+          {article}
+        </pre>
+      ) : format === "html" ? (
+        <div
+          className="prose prose-sm max-w-none text-[var(--navy-soft)]"
+          dangerouslySetInnerHTML={{ __html: article }}
+        />
+      ) : (
+        <div className="whitespace-pre-wrap text-body-sm text-[var(--navy-soft)]">
+          {article}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BlogCopyButton({ article, format }: { article: string; format: "html" | "markdown" }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(article);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`rounded-3xl border px-4 py-1.5 text-h6 transition-colors ${
+        copied
+          ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+          : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+      }`}
+    >
+      {copied ? "Copied" : `Copy ${format === "html" ? "HTML" : "Markdown"}`}
+    </button>
+  );
+}
+
+function BlogSchemaPanel({
+  faqPairs,
+  articleSchema,
+}: {
+  faqPairs: FaqPair[];
+  articleSchema: BlogArticleSchema | null;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const faqLd = buildFaqPageLd(faqPairs);
+  const articleLd = articleSchema ? buildArticleLd(articleSchema) : null;
+  const blocks = [articleLd, faqLd].filter((b): b is Record<string, unknown> => b !== null);
+
+  if (blocks.length === 0) return null;
+
+  const jsonLd = blocks
+    .map((b) => `<script type="application/ld+json">\n${JSON.stringify(b, null, 2)}\n</script>`)
+    .join("\n");
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(jsonLd);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">Structured Data (JSON-LD)</p>
+        <button
+          onClick={handleCopy}
+          className={`rounded-3xl border px-3 py-1 text-caption transition-colors ${
+            copied
+              ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+              : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-white hover:text-[var(--navy)]"
+          }`}
+        >
+          {copied ? "Copied" : "Copy JSON-LD"}
+        </button>
+      </div>
+      {faqPairs.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-overline text-[var(--navy-hint)]">FAQ ({faqPairs.length})</p>
+          <ul className="space-y-2">
+            {faqPairs.map((pair, i) => (
+              <li key={i} className="rounded-lg bg-white border border-[var(--border)] p-3">
+                <p className="text-body-sm text-[var(--navy)] font-medium">{pair.question}</p>
+                <p className="mt-1 text-body-sm text-[var(--navy-soft)]">{pair.answer}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-caption text-[var(--navy-hint)]">
+        Paste the JSON-LD into the &lt;head&gt; of your blog post page. Answer engines use it to cite and summarise the article.
+      </p>
     </div>
   );
 }

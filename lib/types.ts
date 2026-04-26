@@ -1,3 +1,5 @@
+import { BANNED_PHRASE_PRESETS } from "@/components/onboarding/presets/BANNED_PHRASE_PRESETS";
+
 export interface User {
   id: string;
   email: string;
@@ -12,6 +14,7 @@ export interface User {
   defaultWorkspaceId?: string; // auto-created on signup
   acquisitionSource?: string; // utm_source value at signup, defaults to "direct"
   promoCode?: string;         // e.g. "PRODUCTHUNT" — stored at signup, read by Stripe webhook
+  firstBlogPost?: string;     // slug of first /blog/[slug] visited before signup, for SEO attribution
 
   // ── Promotional fields ──
   trial?: {
@@ -149,6 +152,7 @@ export interface Project {
   pillars: Pillar[];
   platforms: PlatformConfig[];
   carouselBranding?: CarouselBranding;
+  blogSettings?: BlogSettings;
   leonardoStyle?: string;
 }
 
@@ -158,6 +162,100 @@ export interface Slide {
 }
 
 // ── CAROUSEL VISUALS ─────────────────────────────────────────────────────
+
+// ── Blog Types ──────────────────────────────────────────────────────────
+
+export interface BlogCTA {
+  label: string;
+  url: string;
+  description: string;
+}
+
+export interface BlogSettings {
+  targetLength: "short" | "medium" | "long";
+  headingFrequency: "frequent" | "minimal";
+  ctaHeading: string;
+  ctaPrimary: BlogCTA;
+  ctaSecondary?: BlogCTA;
+  outputFormat: "html" | "markdown";
+  includeMetadata: boolean;
+  includeInternalLinks: boolean;
+}
+
+export const DEFAULT_BLOG_SETTINGS: BlogSettings = {
+  targetLength: "medium",
+  headingFrequency: "frequent",
+  ctaHeading: "Get Started",
+  ctaPrimary: { label: "", url: "", description: "" },
+  outputFormat: "html",
+  includeMetadata: true,
+  includeInternalLinks: true,
+};
+
+export interface BlogOutlineSection {
+  heading: string;
+  description: string;
+  headingLevel: "h2" | "h3";
+}
+
+export interface AnswerIntentQuery {
+  query: string;          // natural-language question a reader would ask an AI assistant
+  answer: string;         // 40-60 word direct answer the article must deliver
+  targetSection: number;  // 1-indexed section in BlogOutline.sections this answer belongs to
+}
+
+export interface BlogOutline {
+  sections: BlogOutlineSection[];
+  answerIntentQueries: AnswerIntentQuery[];
+}
+
+export interface FaqPair {
+  question: string;
+  answer: string;
+}
+
+export interface BlogArticleSchema {
+  headline: string;
+  description: string;
+  author: string;
+  publisher: string;
+  date: string;
+  dateModified: string;
+}
+
+export interface BlogGeneration {
+  id: string;
+  userId: string;
+  projectId: string;
+  generationType: "blog";
+  pillarId: string;
+  pillarLabel: string;
+  topic: string;
+  targetKeyword?: string;
+  targetLength: "short" | "medium" | "long";
+  outputFormat: "html" | "markdown";
+  outline: BlogOutlineSection[];
+  answerIntentQueries: AnswerIntentQuery[];
+  draft: string;
+  rawDraft?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  faqPairs: FaqPair[];
+  articleSchema: BlogArticleSchema | null;
+  violations?: string;
+  cost_usd: number;
+  opus_cost_usd: number;
+  sonnet_cost_usd: number;
+  opus_input_tokens: number;
+  opus_output_tokens: number;
+  opus_cache_read_tokens: number;
+  opus_cache_creation_tokens: number;
+  sonnet_input_tokens: number;
+  sonnet_output_tokens: number;
+  createdAt: string;
+  starred: boolean;
+  ttl?: unknown;
+}
 
 export interface CarouselBranding {
   // Colors
@@ -174,8 +272,7 @@ export interface CarouselBranding {
   // Branding
   authorName: string;
   authorHandle: string;       // e.g. "@splitpost"
-  avatarUrl: string;          // URL to profile image
-  logoUrl: string;            // optional brand logo URL
+  logoUrl: string;            // brand logo URL — rendered as circle in slide footers
 
   // Template
   templateId: "modern" | "bold"; // which template set (default: "modern")
@@ -333,6 +430,8 @@ export const PLAN_LIMITS = {
     emotionalIntent: false as const,
     adCopyGeneration: false,
     adPlatforms: [] as readonly string[],
+    blogEnabled: false,
+    blogGenCost: 2,
   },
   pro: {
     generations: 15,
@@ -354,7 +453,9 @@ export const PLAN_LIMITS = {
     priorityQueue: false,
     emotionalIntent: "simple" as const,
     adCopyGeneration: true,
-    adPlatforms: ["meta-feed", "google-search"] as readonly string[],
+    adPlatforms: ["meta-feed", "google-search", "reddit-ads"] as readonly string[],
+    blogEnabled: true,
+    blogGenCost: 2,
   },
   agency: {
     generations: 40,
@@ -376,7 +477,9 @@ export const PLAN_LIMITS = {
     priorityQueue: true,
     emotionalIntent: "full" as const,
     adCopyGeneration: true,
-    adPlatforms: ["meta-feed", "meta-stories", "google-search", "google-display", "youtube-preroll", "tiktok-ads"] as readonly string[],
+    adPlatforms: ["meta-feed", "meta-stories", "google-search", "google-display", "youtube-preroll", "tiktok-ads", "reddit-ads"] as readonly string[],
+    blogEnabled: true,
+    blogGenCost: 2,
   },
 } as const;
 
@@ -566,7 +669,7 @@ export function getDefaultVoice(): Voice {
     exclamationMarks: "rare",
     hashtagStyle: "none",
     vocabularyPreferred: [],
-    vocabularyBanned: [],
+    vocabularyBanned: BANNED_PHRASE_PRESETS.map((p) => p.label),
     sentencePatternsBanned: [],
     ctaStyle: "",
     proofFormat: "",

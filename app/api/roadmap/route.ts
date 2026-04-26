@@ -45,17 +45,16 @@ export async function GET(request: NextRequest) {
     return shippedAt && shippedAt >= cutoffIso;
   });
 
-  // Fetch the current user's votes via collectionGroup query
+  // Fetch the current user's votes from flat collection
   const votesSnap = await db
-    .collectionGroup("votes")
+    .collection("roadmap_votes")
     .where("userId", "==", userId)
     .get();
 
   const votedItemIds = new Set<string>();
   for (const doc of votesSnap.docs) {
-    // Parent is roadmap_items/{itemId}/votes/{userId}
-    const itemId = doc.ref.parent.parent?.id;
-    if (itemId) votedItemIds.add(itemId);
+    const data = doc.data();
+    if (data.itemId) votedItemIds.add(data.itemId as string);
   }
 
   // Compute percentile thresholds from all non-shipped items

@@ -82,6 +82,13 @@ export const rateLimiters = {
     prefix: "ratelimit:roadmap-vote",
     analytics: false,
   }),
+
+  waitlist: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(3, "3600 s"),
+    prefix: "ratelimit:waitlist",
+    analytics: false,
+  }),
 };
 
 export function rateLimitExceededResponse(reset: number) {

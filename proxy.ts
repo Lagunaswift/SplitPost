@@ -16,7 +16,7 @@ const securityHeaders = {
     "img-src 'self' data: blob: https:",
     "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebase.com https://api.anthropic.com https://api.stripe.com https://*.upstash.io wss://*.firebaseio.com https://www.google.com https://eu.i.posthog.com https://eu-assets.i.posthog.com",
     "worker-src 'self' blob:",
-    "frame-src https://js.stripe.com https://hooks.stripe.com https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://www.gstatic.com https://www.youtube-nocookie.com",
+    "frame-src https://js.stripe.com https://hooks.stripe.com https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://www.gstatic.com https://www.youtube-nocookie.com https://demo.arcade.software",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -24,7 +24,7 @@ const securityHeaders = {
   ].join("; "),
 };
 
-export function proxy(request: NextRequest) {
+export function proxy(_request: NextRequest) {
   const response = NextResponse.next();
 
   Object.entries(securityHeaders).forEach(([key, value]) => {
@@ -39,6 +39,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon-192.png|wordmark.png).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icons/|branding/|images/|tour/).*)",
   ],
 };

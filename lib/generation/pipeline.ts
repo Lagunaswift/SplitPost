@@ -7,8 +7,8 @@ import {
   parseReelScript,
   parseStoryFrames,
   stripValidationPreamble,
-  parseViolations,
 } from "@/lib/parse";
+import { tokenizeSections, splitViolations } from "@/lib/section-tokenizer";
 import { containsOutputLeakage } from "@/lib/validate";
 import { PlatformResult, PLATFORMS } from "@/lib/types";
 import type { Project, Pillar, Generation } from "@/lib/types";
@@ -176,7 +176,7 @@ export async function generateForPlatform(
   }
 
   // Post-processing
-  const { content: rawContent, violations } = parseViolations(rawValidated);
+  const { content: rawContent, violations } = splitViolations(rawValidated);
   const validatedContent = stripValidationPreamble(
     rawContent,
     STRUCTURED_PLATFORMS.has(platformId),
@@ -223,19 +223,19 @@ function applyPlatformParsing(
   validatedContent: string,
 ): void {
   if (platformId === "instagram-post") {
-    const captionMatch = validatedContent.match(
-      /(?:\[CAPTION\]|\*\*CAPTION\*\*|^CAPTION:)\s*\n([\s\S]*?)(?=(?:\[HASHTAGS\]|\*\*HASHTAGS\*\*|HASHTAGS:)|$)/im,
-    );
-    const hashtagMatch = validatedContent.match(
-      /(?:\[HASHTAGS\]|\*\*HASHTAGS\*\*|^HASHTAGS:)\s*\n([\s\S]*?)$/im,
-    );
-    if (captionMatch) {
-      result.caption = captionMatch[1].trim();
-      result.content = result.caption;
+    const { sections, warnings } = tokenizeSections(validatedContent);
+    if (warnings.length > 0) {
+      console.log(JSON.stringify({ level: "warn", route: "generate", event: "TOKENIZER_DRIFT", platform: platformId, warnings }));
+    }
+    const captionSection = sections.find((s) => s.name === "CAPTION");
+    const hashtagSection = sections.find((s) => s.name === "HASHTAGS");
+    if (captionSection) {
+      result.caption = captionSection.content;
+      result.content = captionSection.content;
       result.characterCount = result.content.length;
     }
-    if (hashtagMatch) {
-      result.hashtags = hashtagMatch[1].trim();
+    if (hashtagSection) {
+      result.hashtags = hashtagSection.content;
     }
   }
 

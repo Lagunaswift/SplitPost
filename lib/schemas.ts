@@ -114,6 +114,41 @@ export const GenerateAdRequestSchema = z.object({
 });
 export type GenerateAdRequest = z.infer<typeof GenerateAdRequestSchema>;
 
+/**
+ * POST /api/generate-blog body.
+ *
+ * Two-step flow: step "outline" returns a structured outline for review;
+ * step "draft" takes the approved outline and produces the full article.
+ */
+const blogOutlineSectionSchema = z.object({
+  heading: z.string().max(500),
+  description: z.string().max(2000),
+  headingLevel: z.enum(["h2", "h3"]),
+});
+
+const answerIntentQuerySchema = z.object({
+  query: z.string().max(500),
+  answer: z.string().max(2000),
+  targetSection: z.number().int().min(1).max(20),
+});
+
+const blogOutlineSchema = z.object({
+  sections: z.array(blogOutlineSectionSchema).min(1).max(20),
+  answerIntentQueries: z.array(answerIntentQuerySchema).max(10).default([]),
+});
+
+export const GenerateBlogRequestSchema = z.object({
+  projectId: idSchema,
+  step: z.enum(["outline", "draft"]),
+  pillarId: idSchema,
+  topic: z.string().trim().min(1, "topic is required").max(1000, "topic must not exceed 1,000 characters"),
+  targetKeyword: z.string().max(200).optional(),
+  targetLength: z.enum(["short", "medium", "long"]).optional(),
+  outputFormat: z.enum(["html", "markdown"]).optional(),
+  outline: blogOutlineSchema.optional(),
+});
+export type GenerateBlogRequest = z.infer<typeof GenerateBlogRequestSchema>;
+
 // ── Parse helper ─────────────────────────────────────────────────────────
 
 /**

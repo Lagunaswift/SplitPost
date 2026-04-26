@@ -1,0 +1,131 @@
+---
+title: "Three responses to AI writing getting flatter"
+description: "Nastruzzi named it. ossama.is is cataloguing it. SplitPost enforces against it. Three different angles on the same observable problem, plus what readers describe feeling about AI prose and why corporate audiences won't notice."
+slug: "semantic-ablation-three-responses"
+publishedAt: "2026-04-15"
+updatedAt: "2026-04-15"
+tags: ["voice consistency", "ai content", "semantic ablation"]
+ogImage: "/blog/og/semantic-ablation.png"
+---
+
+Three different projects are responding to the same observable problem: AI writing is getting flatter, and people are starting to do something about it.
+
+The problem itself is real and measurable. AI text generation pushes outputs toward the statistical mean of training data. RLHF training penalises unusual word choices and surprising sentence structures. Sequential refinement passes reduce vocabulary diversity, measurable through type-token ratio analysis on the output. Anyone who's used AI writing tools for more than a month has noticed the effect without being able to describe it.
+
+That last point matters more than the technical mechanism. Reader after reader describes the same uncanny experience without having a name for it. One commenter on The Register's coverage of this topic, JasonBloomberg, put it like this: "I find myself stuck between accepting it as correct but finding it unsuitable, somehow 'wrong', but unable to explain why. It's a very odd feeling." Twenty other readers upvoted that comment. They recognised the experience because they'd had it.
+
+The three projects covered here are responding to that recognition. None of them invented the phenomenon. They're each trying to give it shape so people can fight back.
+
+## Response 1: Name it (Nastruzzi)
+
+A piece in The Register from February tried to give the phenomenon a label. Claudio Nastruzzi called it semantic ablation: the way language models systematically strip the rare, precise, and unusual parts of writing during refinement, replacing them with the most statistically probable tokens.
+
+The piece went viral. It got picked up on Hacker News, sparked a 150-reaction LinkedIn thread from John Pettigrew, made it into Mike Elgan's Substack, ended up in academic discussions about preserving human voice. Within two weeks the term was in active use across discourse about AI content quality.
+
+It also got challenged immediately. A user on X called voooooogel posted that "this whole 'semantic ablation' concept is a weirdly convergent myth AIs have about themselves." That post got over a hundred likes from people who'd noticed the same thing. Several commenters on The Register's own forums pointed out that Nastruzzi's article uses the patterns it's meant to be critiquing. Reader mickaroo translated one of Nastruzzi's more florid sentences ("It is a silent, unauthorized amputation of intent, where the pursuit of low-perplexity output results in the total destruction of unique signal") to "Big words for 'You just gutted my sentence'". That comment got 18 upvotes. It was the most efficient critique in the thread.
+
+The article also borrowed without attribution. The "JPEG of thought" phrase that made the piece quotable isn't Nastruzzi's coinage. It's from Ted Chiang's February 2023 New Yorker essay "ChatGPT Is a Blurry JPEG of the Web", which used the lossy compression analogy to describe what large language models do to the text they're trained on. Reader WireTrip flagged the lift in the comments. Anyone citing semantic ablation should cite Chiang too because the visual half of the argument is his.
+
+So the situation with the term is complicated. The phenomenon is real, the article naming it has real problems, the most quotable phrase in it was lifted from someone else, and the discourse around it has grown faster than the rigour. But the impulse to vocabulary-build was right. People who can describe a phenomenon can fight it. The vocabulary work was useful even if the specific term doesn't survive.
+
+## Response 2: Catalogue it (ossama.is)
+
+The reason AI writing feels wrong is that it reaches for the same phrases, the same sentence shapes, and the same grandiose nouns across millions of outputs. Someone decided to start documenting the specific patterns.
+
+tropes.fyi is now a catalogue of 32 of them. Negative parallelism (the "it's not X, it's Y" structure that appears in nearly every AI paragraph). The "delve" family of words that nobody used before 2023 and now appear everywhere. Magic adverbs like "quietly" and "deeply" inserted to make sentences feel weighty. Grandiose nouns like "tapestry" and "landscape" replacing plain alternatives. The "serves as" dodge that substitutes for the simple verb "is". Each pattern documented with real examples from articles where the tell broke the illusion.
+
+The person behind it, ossama.is, is a software engineer who studied CS at Imperial College London and has built AI infrastructure professionally at Fitch Group, Imagination Tech, and Shell. That context matters because he's not attacking AI from outside the field. He builds AI systems for a living and has decided prose specifically is where he draws the line.
+
+The catalogue pairs with tools that do something about it. One called ai;dr takes a bloated AI article and compresses it back to the 30-word prompt that likely produced it, revealing how little original thought survived. Another called Vetter runs pattern matching across 32 tropes and returns a verdict on how AI the writing reads. A third called Deslopify is in development and will do inline rewrite suggestions. The scoring uses weighted regex, no LLM, so the results are deterministic and don't depend on one model's opinion of another.
+
+The catalogue side of the project is what makes the detection side credible. You can argue about whether any particular piece of writing crosses a line, but you can't really argue with "this paragraph contains three negative parallelisms and two delve-family words and a tapestry." Either it does or it doesn't. Specific, documented patterns beat gut-feel critique every time.
+
+There's a position underneath the catalogue worth engaging with. ossama separates AI code generation, which he finds acceptable because machines are talking to machines, from AI prose generation, which he calls deceit when it's passed off as human writing. The distinction is cleaner than most anti-AI positions because it targets the specific harm (reader thinks they're reading a person's thinking; they're not) rather than the technology itself. He built tropes.fyi using Claude and says so directly, which undercuts any claim that he's just against AI in principle.
+
+## Response 3: Enforce against it (SplitPost)
+
+I built SplitPost around a different approach. Where ossama detects patterns post-hoc and Nastruzzi describes the underlying mechanism, SplitPost prevents the patterns from leaving the system in the first place.
+
+SplitPost generates platform-native output from your master content, then enforces an explicit set of rules on every line of that output: banned phrases you never use, vocabulary you prefer over common alternatives, sentence patterns you avoid (each defined with a concrete BAD example showing the AI default and a GOOD example showing your version), contraction rules, formatting constraints. Anything that violates a rule gets rewritten before you see it.
+
+Enforcement works because checking against rules is a different job from creating text. A generation step asked to also verify its own output against constraints is being asked to refuse its own training. Checking rules against output, rather than trusting generation to follow them, is what makes enforcement reliable. It's not creating, it's checking.
+
+I learned enforcement mattered the hard way. Early in the build I tried to do everything in a single generation step with a long system prompt full of rules. The output looked clean to me. Then I started shipping it and realised every fifth paragraph contained a phrase I'd explicitly banned. The model wasn't ignoring the rules. It was weighing them against its training and the training won often enough to break the product. Separating rule checking from content generation was the only thing that worked. Each stage gets to optimise for one job instead of trying to balance creation against constraint.
+
+The defences map directly onto ossama's catalogue. Banned phrase lists catch the dead clichés that replace specific imagery. Vocabulary preferences catch the generic synonyms that replace precise terms. Sentence pattern bans catch the predictable templates that replace unusual structures. None of this requires accepting Nastruzzi's terminology. The defences exist whether you call the problem semantic ablation, voice drift, register flattening, or anything else.
+
+## Where the simple story gets complicated
+
+The argument that RLHF flattens everything is mostly right but technically incomplete. A more nuanced commenter on The Register's discussion (writing anonymously) pointed out that the dimensions of language diversity don't all move together. "Increasing model temperature can increase lexical diversity, but also decrease syntactic and semantic diversity. Adjusting frequency penalty and presence penalty can increase lexical diversity but also lead to invalid outputs."
+
+That matters because it explains why some "fixes" make things worse. Cranking the temperature up to get more interesting word choices can produce text that's less coherent at the sentence level. The model picks more unusual words but stops connecting them properly. The flattening problem is real but it's not solved by simply adding randomness back in.
+
+This is part of why rule-based enforcement works better than tuning the generation step. Enforcement can catch specific failures (this phrase is banned, this sentence pattern violates a rule) without changing the underlying generation behaviour. Tuning generation parameters trades one kind of flatness for another kind of breakage.
+
+## Where SplitPost works best, and where it doesn't matter
+
+The other thing the discussion thread surfaced is uncomfortable for any AI content tool: corporate audiences won't notice the flattening because corporate writing was already there. As reader ClapTrap314 put it, "business-speak is almost precisely this same thing. And likely a major reason that so many have been willing to jump on it. 'This thing does exactly what I do, surely it can do what my subordinates do.'" Reader Aaiieeee made the same point: "AI is very good at corporate speak though. Makes sense really."
+
+That observation has real implications for where voice enforcement matters. If you're generating internal status reports, marketing copy that already sounds like every other marketing copy, or B2B emails to people who don't read them anyway, the flattening costs you nothing because nothing was ever there to lose. The output matches the existing register of the channel.
+
+The cost shows up where the writer's voice is the product. Founders building in public. Creators with distinct voices their audiences chose them for. Freelancers whose specific perspective is what they sell. Anyone whose readers can tell their work from someone else's. For those people, every AI generation that drifts to the statistical mean is a piece of their distinctiveness handed back to the average.
+
+SplitPost is built for that second category. The first category doesn't need it because there was no voice to protect.
+
+## The writing-tools question the flattening debate keeps skipping
+
+Grammarly, Hemingway, and ProWritingAid have been fixing people's prose for years. They don't generate anything. They read what you wrote and flag what could be clearer, what's grammatically wrong, what's harder to read than it needs to be. Writers have used these tools at scale without anyone accusing them of publishing work that wasn't theirs.
+
+Any serious conversation about AI in writing has to separate two different activities. One is a person writing something and using tools to catch mistakes in it. The other is a person typing a prompt and letting a model produce the words. The reader experiences those differently because they are different. The first preserves the writer's thinking and cleans up the presentation. The second replaces the writer's thinking with training-distribution averages.
+
+This matters most for writers who need assistance to produce clean prose. Severe dyslexia is the clearest case. It has no effect on the quality of someone's thinking and a large effect on their ability to spell a sentence without help. A dyslexic writer using Grammarly to clean up a piece they wrote themselves is not doing anything the reader should object to. The same applies to ESL writers whose second-language grammar is behind their first-language thinking, to writers with motor impairments who use voice-to-text, and to anyone whose mechanics don't match their ideas.
+
+A blanket rejection of AI involvement in writing has to explain what it's doing to these people. Usually the answer is that the people building tools in this space should be clearer about what their tool does. That's fair. It's less fair when the argument slides into treating any AI touch as automatic deceit, because that sweeps in tools that have existed for years and have helped real writers get their actual voices onto pages.
+
+SplitPost generates more text than Grammarly does. It generates less than a prompt-to-article tool does. The middle ground isn't a rhetorical convenience. It describes what the tool actually does: the writer provides the thinking in a master piece, the system produces platform-adapted versions that stay inside rules the writer set, and the output gets checked against patterns the writer banned before anything ships. Calling that pure generation misrepresents the workflow. Calling it pure editing does too.
+
+## What makes an AI writing tool honest
+
+Any tool that touches the generation of prose for human readers has to answer the question of what it's actually doing. The honest answer is usually more specific than the marketing.
+
+A tool that takes a vague prompt and produces 800 polished words is generating prose on behalf of a human who didn't write it. The output might be correct, might be useful, might even be what the human would have written given time. None of that changes what happened. Words appeared that the person named on the byline didn't put there.
+
+A tool that takes the writer's draft and fixes grammar is doing something different. The thinking is the writer's. The mechanics got cleaned up. The reader still got the writer's thinking, just more readable.
+
+A tool that takes the writer's master content and adapts it for different platforms while enforcing the writer's explicit voice rules sits somewhere between those two. The content is the writer's. The adaptation is generated. Enforcement catches patterns the writer banned. Calling that pure generation misses what's actually happening. Calling it pure polish also misses what's actually happening.
+
+SplitPost lives in that middle category, and the honest point is that the middle category exists. The writer puts in a master piece they wrote. The system produces platform versions that stay inside rules the writer set, with phrases the writer banned stripped out before anything reaches publish. The output is more generated than Grammarly. It's less generated than a prompt-to-article tool. What matters is whether the reader gets something that represents the writer or something that represents the training distribution. Enforcement decides which.
+
+The writer's own audience is the only test that matters. Not a detection tool, not a catalogue, not a scoring system. Readers who know the writer's voice will feel the wrongness immediately if the tool is producing training-distribution text with the writer's name on it. They'll feel nothing out of place if the tool is producing what the writer would have produced with more time. Every other test is a proxy for that one.
+
+## Why the three responses belong together
+
+Naming a problem without cataloguing it leaves people able to gesture at what's wrong without being able to point at anything specific. Cataloguing a problem without a way to enforce against it leaves people able to identify AI prose but still dependent on manual rewrites. Enforcing against patterns without a vocabulary or a catalogue means the rules get invented from scratch by everyone who builds a tool, which is how you end up with inconsistent definitions of what's even being prevented.
+
+The three responses are complementary because they operate at different points in the pipeline. Vocabulary lets you discuss the problem. Catalogues let you recognise it. Enforcement stops it from reaching the reader. No single response covers all three stages, which is why any serious answer to the flattening problem tends to borrow from all of them.
+
+Reader Eclectic Man, commenting on the Register piece, imagined the next step explicitly: "Maybe in the future there will be an AI that checks to see if there is enough of the 'high entropy' stuff in its writing in future, and we'll complain that it is meaningless drivel." That future already exists in pieces. The checking function is what rule enforcement does. The patterns it checks against are what a trope catalogue defines. The vocabulary for complaining is what the semantic ablation discourse started to build. None of it is fully assembled into a single, consensus answer. All of it is further along than it was a year ago.
+
+## Why generation alone can't fix the flattening
+
+The reason generation tools can't solve this on their own is that the flattening happens during generation. It's not a mistake the model makes. It's the model doing its job correctly. Trained on human feedback that rewards smooth competent output, the model produces smooth competent output. When you tell it "match my voice", it interprets that as one more constraint to balance against its primary training. Your voice loses every time because your voice is by definition statistically rare and the training prefers statistical mean.
+
+This is why "match my tone" prompts never quite work. It's also why uploading writing samples helps but doesn't solve the problem. The model can read your samples and recognise patterns. It won't enforce those patterns against its own training-baked preference for smoothness. Every generation drifts back toward the centre. The drift is invisible per output because each piece looks fine. It accumulates across a body of work because everything you publish slowly converges on the same flattened register.
+
+## What you can do whether you use a tool or not
+
+The semantic ablation debate matters less than the practical question of how to write with AI without losing your voice.
+
+A few things help regardless of tool choice.
+
+Define your voice rules explicitly and write them down. Not "professional tone" or "casual register". Specific bans. The phrases you never use. The sentence shapes you avoid. The words you prefer over their common alternatives. The more specific the rules, the more catchable the violations. The tropes.fyi catalogue is a strong starting list.
+
+Compare originals to AI revisions. The flattening is invisible when you only see the output. It becomes obvious when you can read both versions side by side. If a revision lost three specific terms and gained three generic synonyms, that's the phenomenon happening to you in real time. The diff between what you wrote and what came back tells you everything detection tools would, without depending on someone else's catalogue.
+
+Treat refinement loops as suspect. Each polish pass through an AI is a fresh opportunity for the flattening. Output of three sequential refinement passes will be measurably less varied than output of one. If you must polish, do it once.
+
+Keep your unedited drafts. Save the original so you can compare. Vocabulary range declines are easy to spot when you have both versions side by side and impossible to spot when you only have the polished output.
+
+Decide whether the flattening costs you anything. If your audience expects corporate register and won't notice the patterns, voice consistency is a lower priority. If your audience reads you for your specific voice, every flattened output costs you a piece of what they came for.
+
+The core problem is observable whether or not we settle on a name for it. Tools that address it through enforcement instead of refinement are doing the structurally honest work. Tools that just generate prettier output are participating in the phenomenon, regardless of what we end up calling it.

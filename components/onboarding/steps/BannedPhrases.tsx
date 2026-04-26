@@ -36,12 +36,35 @@ export function BannedPhrases({
   const presetLabels = BANNED_PHRASE_PRESETS.map((p) => p.label);
   const customBans = bannedPhrases.filter((p) => !presetLabels.includes(p));
 
+  const toggleAllInGroup = (presets: typeof BANNED_PHRASE_PRESETS) => {
+    const labels = presets.map((p) => p.label);
+    const allSelected = labels.every((l) => bannedPhrases.includes(l));
+    if (allSelected) {
+      onBannedPhrasesChange(bannedPhrases.filter((p) => !labels.includes(p)));
+    } else {
+      const toAdd = labels.filter((l) => !bannedPhrases.includes(l));
+      onBannedPhrasesChange([...bannedPhrases, ...toAdd]);
+    }
+  };
+
+  const allFillerSelected = fillerPresets.every((p) => bannedPhrases.includes(p.label));
+  const allFormattingSelected = formattingPresets.every((p) => bannedPhrases.includes(p.label));
+
   return (
     <div>
       <div className="mb-7">
-        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
-          AI filler phrases
-        </label>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-h6 block text-[var(--navy)]">
+            AI filler phrases
+          </label>
+          <button
+            type="button"
+            onClick={() => toggleAllInGroup(fillerPresets)}
+            className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+          >
+            {allFillerSelected ? "Deselect all" : "Select all"}
+          </button>
+        </div>
         <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           These phrases commonly appear in AI-generated content. Toggle the ones
           you want banned from your output.
@@ -60,9 +83,18 @@ export function BannedPhrases({
       </div>
 
       <div className="mb-7">
-        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
-          Formatting bans
-        </label>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-h6 block text-[var(--navy)]">
+            Formatting bans
+          </label>
+          <button
+            type="button"
+            onClick={() => toggleAllInGroup(formattingPresets)}
+            className="text-caption text-[var(--rose)] hover:text-[var(--rose-deep)] transition-colors"
+          >
+            {allFormattingSelected ? "Deselect all" : "Select all"}
+          </button>
+        </div>
         <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
           Formatting patterns you want to avoid entirely.
         </p>

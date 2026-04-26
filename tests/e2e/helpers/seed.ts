@@ -3,7 +3,7 @@
  * Uses Admin SDK to write/delete docs directly in the E2E Firestore.
  */
 
-import { initializeApp, cert, getApps, App } from "firebase-admin/app";
+import { getApps } from "firebase-admin/app";
 import { getFirestore, Firestore } from "firebase-admin/firestore";
 
 let e2eDb: Firestore | null = null;

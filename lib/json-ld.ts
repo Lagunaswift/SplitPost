@@ -19,3 +19,32 @@ export function escapeJsonLd(value: unknown): string {
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 }
+
+import type { BlogArticleSchema, FaqPair } from "./types";
+
+export function buildFaqPageLd(faqPairs: FaqPair[]): Record<string, unknown> | null {
+  const valid = faqPairs.filter((p) => p.question.trim() && p.answer.trim());
+  if (valid.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: valid.map((p) => ({
+      "@type": "Question",
+      name: p.question,
+      acceptedAnswer: { "@type": "Answer", text: p.answer },
+    })),
+  };
+}
+
+export function buildArticleLd(schema: BlogArticleSchema): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: schema.headline,
+    description: schema.description,
+    author: { "@type": "Person", name: schema.author },
+    publisher: { "@type": "Organization", name: schema.publisher },
+    datePublished: schema.date,
+    dateModified: schema.dateModified || schema.date,
+  };
+}

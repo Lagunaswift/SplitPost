@@ -2,13 +2,16 @@
 
 import { useEffect, useCallback } from "react";
 import Link from "next/link";
+import posthog from "posthog-js";
 
 interface UpgradeCtaModalProps {
   isOpen: boolean;
   onClose: () => void;
+  itemId?: string;
+  userTier?: string;
 }
 
-export function UpgradeCtaModal({ isOpen, onClose }: UpgradeCtaModalProps) {
+export function UpgradeCtaModal({ isOpen, onClose, itemId, userTier }: UpgradeCtaModalProps) {
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -45,6 +48,12 @@ export function UpgradeCtaModal({ isOpen, onClose }: UpgradeCtaModalProps) {
             href="/pricing"
             className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-opacity"
             data-track="roadmap_upgrade_cta"
+            onClick={() => {
+              posthog.capture("roadmap.upgrade_cta_clicked", {
+                itemId,
+                userTier,
+              });
+            }}
           >
             See Pro plans
           </Link>
