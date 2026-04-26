@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { LandingDemo } from "@/components/LandingDemo";
+import { AutoplayVideoSection } from "@/components/AutoplayVideoSection";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { escapeJsonLd } from "@/lib/json-ld";
@@ -22,9 +23,9 @@ const FAQ_DATA = [
   { q: "How does SplitPost enforce my voice rules?", a: "Every line of your generated output is checked against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
   { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
   { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
-  { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, add your source content. That\u2019s it." },
-  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of your master content. Add your blog post and generate for Instagram, LinkedIn, and Twitter. That\u2019s one generation, not three. Each plan has a per-generation platform limit (Free: 2, Pro: 4, Agency: 5)." },
-  { q: "What are \u201Ccontent pillars\u201D?", a: "Content angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost\u2122 frames your output around that angle." },
+  { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That\u2019s it." },
+  { q: "What counts as one \u201Cgeneration\u201D?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and X. That\u2019s one generation, not three. Each plan has a per-generation platform limit (Free: 2, Pro: 4, Agency: 5)." },
+  { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost&#8482; frames the output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it\u2019s copy and paste." },
   { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 15 generations with up to 4 platforms per generation. Upgrade or cancel any time." },
   { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t check output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost catches drift line by line and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
@@ -246,10 +247,12 @@ export default function HomePage() {
         <section className="pt-[120px] pb-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <div className="grid md:grid-cols-[1fr_1.3fr] gap-12 items-center">
             <div>
-              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-                Voice-enforced repurposing
-              </p>
-              <h1 className="font-display text-5xl max-md:text-4xl font-normal leading-tight tracking-tight mt-3.5">
+              <div className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium space-y-1">
+                <p>Not a scheduler.</p>
+                <p>Not a prompt template.</p>
+                <p>Not a tone slider.</p>
+              </div>
+              <h1 className="font-display text-5xl max-md:text-4xl font-normal leading-tight tracking-tight mt-5">
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
@@ -415,75 +418,95 @@ export default function HomePage() {
         {/* ── 3. BEFORE / AFTER ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            The difference
+            The proof
           </p>
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
-            Generic AI output vs. voice-enforced output
+            What the second pass actually catches
           </h2>
-          <p className="mt-4 text-lg leading-relaxed text-[var(--navy-soft)] font-body max-w-[780px]">
-            Two outputs from the same source content and the same AI model. The only difference is SplitPost&rsquo;s voice rules.
+          <p className="mt-4 text-base text-[var(--navy-soft)] font-body max-w-[640px]">
+            Three real generations across three platforms. The validator caught what the generation pass let through, then rewrote it before output.
           </p>
-          <div className="mt-12 grid md:grid-cols-2 gap-6">
-            {/* Generic AI */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
-              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium mb-5">
-                Generic AI
-              </p>
-              <p className="text-base leading-relaxed text-[var(--navy-soft)] font-body">
-                <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Let&rsquo;s dive into</span> why building in public matters for solo founders. <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Here&rsquo;s the thing &mdash;</span> transparency is a <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">total game changer</span> when it comes to earning trust. Being open about your journey creates authentic connections with your audience. Ready to start sharing your story? <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">{"\uD83D\uDD25"}</span>
-              </p>
-            </div>
-            {/* SplitPost */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--sage-light)] p-8">
-              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--sage-dark)] font-medium mb-5">
-                SplitPost&trade;
-              </p>
-              <p className="text-base leading-relaxed text-[var(--navy)] font-body">
-                I published my API cost breakdown on Reddit last month. Two people told me I was undercharging. One told me the model was unsustainable. All three signed up. <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] px-1 rounded border border-[var(--sage)]/30">Transparency converts better than polish because it answers the question people are already asking: what&rsquo;s the catch.</span>
-              </p>
-              <div className="mt-6 pt-5 border-t border-dashed border-[var(--sage)]/40 flex flex-wrap gap-1.5">
-                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  no em dashes
-                </span>
-                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  no &ldquo;dive into&rdquo;
-                </span>
-                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  no hype language
-                </span>
-                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  no emoji
-                </span>
+          <div className="mt-12 grid md:grid-cols-3 gap-6">
+            {[
+              {
+                platform: "LinkedIn",
+                platformChip: "bg-[#DCE8F0] text-[#2A5E82]",
+                count: 3,
+                rules: ["Rhetorical question", "Em dash", "Hype word"],
+                before: (
+                  <>
+                    <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">What if I told you</span> most people are doing progressive overload wrong? Here&rsquo;s the thing <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">&mdash;</span> the <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">breakthrough</span> comes from a counterintuitive shift in how you program.
+                  </>
+                ),
+                after: "Most people program progressive overload wrong. The shift that fixes it is counterintuitive: load the eccentric, not the concentric.",
+              },
+              {
+                platform: "Reddit",
+                platformChip: "bg-[var(--rose-light)] text-[var(--rose-deep)]",
+                count: 4,
+                rules: ["Hype word (\u00d72)", "Marketing superlative", "Banned: \u201cunlock\u201d"],
+                before: (
+                  <>
+                    This <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">game-changing</span> technique will <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">unlock</span> your potential and is the <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">most powerful</span> way to <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">leverage</span> your training time.
+                  </>
+                ),
+                after: "This technique works because it loads the muscle for longer. About 30% more time under tension per set.",
+              },
+              {
+                platform: "Instagram",
+                platformChip: "bg-[var(--rose-light)] text-[var(--rose-deep)]",
+                count: 3,
+                rules: ["Emoji", "Hype word", "Exclamation mark"],
+                before: (
+                  <>
+                    Your overload strategy is INCOMPLETE <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">{"\uD83D\uDD25"}</span> Here&rsquo;s the <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">revolutionary</span> fix that changed everything for my clients<span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">!</span>
+                  </>
+                ),
+                after: "Your overload strategy is missing one variable. Here\u2019s the fix that changed every client\u2019s results in 6 weeks.",
+              },
+            ].map((ex) => (
+              <div key={ex.platform} className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden flex flex-col">
+                <div className="px-6 pt-5 pb-3 flex items-center justify-between">
+                  <span className={`px-3 py-1 rounded-full text-overline font-medium ${ex.platformChip}`}>{ex.platform}</span>
+                </div>
+                <div className="mx-6 mb-4 p-3 rounded-xl bg-[var(--rose-light)]/60 border border-[var(--rose)]/15">
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-[var(--rose)] text-white flex items-center justify-center text-[11px] font-semibold flex-shrink-0">
+                      {ex.count}
+                    </div>
+                    <p className="text-xs font-medium text-[var(--rose-deep)]">
+                      {ex.count} violations caught and rewritten
+                    </p>
+                  </div>
+                  <ul className="mt-2 ml-7 text-[11px] text-[var(--rose-deep)]/80 leading-relaxed list-disc">
+                    {ex.rules.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="px-6 pb-3">
+                  <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium mb-2">
+                    Before
+                  </p>
+                  <p className="text-sm leading-relaxed text-[var(--navy-soft)] font-body">
+                    {ex.before}
+                  </p>
+                </div>
+                <div className="mt-auto bg-[var(--sage-light)] border-t border-[var(--sage)]/20 px-6 py-5">
+                  <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--sage-dark)] font-medium mb-2">
+                    After SplitPost&trade;
+                  </p>
+                  <p className="text-sm leading-relaxed text-[var(--navy)] font-body">
+                    {ex.after}
+                  </p>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
         </section>
 
-        {/* ── 7. SEE IT IN ACTION ── */}
-        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            See it in action
-          </p>
-          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
-            From voice rules to published content
-          </h2>
-          <div className="mt-12 relative w-full overflow-hidden rounded-2xl border border-[var(--border)]/50" style={{ paddingBottom: "calc(47.8646% + 41px)" }}>
-            <iframe
-              src="https://demo.arcade.software/1E8QMJuVJaxNEHb4YeUn?embed&embed_mobile=inline&embed_desktop=inline&show_copy_link=true"
-              title="Repurpose Content for Multiple Social Platforms"
-              frameBorder="0"
-              loading="lazy"
-              allowFullScreen
-              allow="clipboard-write"
-              className="absolute inset-0 h-full w-full"
-              style={{ colorScheme: "light" }}
-            />
-          </div>
-        </section>
+        {/* ── 4.5. QUICK LOOK VIDEO (autoplay-on-scroll) ── */}
+        <AutoplayVideoSection />
 
         {/* ── 5. HOW IT WORKS ── */}
         <section id="how-it-works" className="py-28 scroll-mt-20 max-w-[1400px] mx-auto px-12 max-md:px-6">
@@ -493,13 +516,16 @@ export default function HomePage() {
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Three steps. No prompt engineering.
           </h2>
+          <p className="mt-5 text-base text-[var(--navy-soft)] font-body max-w-[720px]">
+            One paste, up to five platform-native versions, every line validated. That replaces running a separate prompt and editing pass for each channel you publish on.
+          </p>
           <div className="mt-14 grid md:grid-cols-3 gap-10">
             {/* Step 1 */}
             <div>
               <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">01</p>
-              <h3 className="font-display text-xl mt-4">Define your voice</h3>
+              <h3 className="font-display text-xl mt-4">Build your voice profile</h3>
               <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                Set explicit rules: banned phrases, required vocabulary, sentence patterns, contraction preferences, and formatting constraints.
+                The voice profile is the database every generation runs against. Banned phrases, required vocabulary, sentence patterns, formality rules. Define it once. The validator checks every output against it forever.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <div className="flex flex-wrap gap-2">
@@ -583,7 +609,7 @@ export default function HomePage() {
               {
                 label: "Carousel rendering",
                 tier: "pro",
-                desc: "Instagram carousels rendered as branded slide images. Set fonts, colours, and layout once \u2014 download ready-to-post visuals.",
+                desc: "Instagram carousels rendered as branded slide images. Set fonts, colours, and layout once. Download ready-to-post visuals.",
                 visual: (
                   <div className="flex gap-1.5">
                     {[1, 2, 3, 4, 5].map((n) => (
@@ -717,6 +743,36 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* ── 7. INTERACTIVE WALKTHROUGH (arcade embed) ── */}
+        <section className="py-28 bg-[var(--white-deep)]/40">
+          <div className="max-w-[1400px] mx-auto px-12 max-md:px-6">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
+                  Interactive walkthrough
+                </p>
+                <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
+                  Try the demo &mdash; click through the full flow
+                </h2>
+                <p className="mt-4 text-base text-[var(--navy-soft)] font-body max-w-[640px]">
+                  Hands-on, not a video. Click through every step from voice rules to published content. Takes about two minutes.
+                </p>
+              </div>
+            </div>
+            <div className="mt-10 relative w-full overflow-hidden rounded-2xl border-2 border-[var(--rose)]/30 bg-[var(--navy)] shadow-xl" style={{ paddingBottom: "56.25%" }}>
+              <iframe
+                src="https://demo.arcade.software/1E8QMJuVJaxNEHb4YeUn?embed&show_copy_link=true"
+                title="SplitPost interactive walkthrough"
+                frameBorder={0}
+                loading="lazy"
+                allow="clipboard-write; fullscreen"
+                allowFullScreen
+                className="absolute inset-0 h-full w-full"
+              />
+            </div>
+          </div>
+        </section>
+
         {/* ── 7.5. BUILT IN PUBLIC ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
@@ -746,9 +802,9 @@ export default function HomePage() {
             </div>
           </div>
           <p className="mt-10 text-base leading-relaxed text-[var(--navy-soft)] font-body max-w-[780px]">
-            Solo-built, bootstrapped, shipped in public across r/LLMDevs, r/nextjs, and r/ClaudeAI. Follow the build on X{" "}
-            <a href="https://x.com/SplitPostIO" target="_blank" rel="noopener noreferrer" className="text-[var(--rose)] underline underline-offset-2 hover:no-underline">
-              @SplitPostIO
+            Follow the build on Instagram{" "}
+            <a href="https://www.instagram.com/Splitpost.io" target="_blank" rel="noopener noreferrer" className="text-[var(--rose)] underline underline-offset-2 hover:no-underline">
+              @Splitpost.io
             </a>.
           </p>
         </section>
@@ -802,9 +858,6 @@ export default function HomePage() {
 
                 {/* Pro */}
                 <div className="rounded-2xl border-2 border-[var(--rose)] bg-[var(--card-bg)] p-7 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg relative">
-                  <span className="absolute -top-3 left-7 bg-[var(--rose)] text-white text-overline font-mono tracking-[1.5px] uppercase px-3 py-1 rounded-full">
-                    Most popular
-                  </span>
                   <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">Pro</p>
                   <p className="mt-4 font-display text-4xl">{p.symbol}{p.pro}<span className="text-base font-body text-[var(--navy-soft)]"> / mo</span></p>
                   <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-body">

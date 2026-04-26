@@ -1,14 +1,6 @@
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
 
-function XIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  );
-}
-
 function RedditIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -77,13 +69,10 @@ export function SiteFooter() {
           </div>
 
           <div className="flex items-center gap-5">
-            <a href="https://x.com/SplitPostIO" target="_blank" rel="noopener noreferrer" className={socialLink} aria-label="Follow us on X">
-              <XIcon className="w-3.5 h-3.5" />
-            </a>
             <a href="https://reddit.com/r/SplitPost" target="_blank" rel="noopener noreferrer" className={socialLink} aria-label="Join r/SplitPost on Reddit">
               <RedditIcon className="w-3.5 h-3.5" />
             </a>
-            <a href="https://instagram.com/Splitpost.io" target="_blank" rel="noopener noreferrer" className={socialLink} aria-label="Follow us on Instagram">
+            <a href="https://www.instagram.com/Splitpost.io" target="_blank" rel="noopener noreferrer" className={socialLink} aria-label="Follow us on Instagram">
               <InstagramIcon className="w-3.5 h-3.5" />
             </a>
             <a href="mailto:hello@splitpost.io" className={socialLink} aria-label="Email us">

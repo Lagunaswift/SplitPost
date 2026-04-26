@@ -88,10 +88,22 @@ export function LandingDemo() {
           placeholder="Paste your blog post, newsletter, or article here..."
           className="block w-full rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--white)] px-4 py-3.5 text-sm leading-relaxed text-[var(--navy-soft)] focus:border-[var(--rose)] focus:outline-none disabled:opacity-50 resize-none"
         />
-        <div className="flex gap-2 mt-3.5">
+        <div className="flex flex-wrap gap-1.5 mt-3.5">
           <span className="px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--rose-light)] text-[var(--rose-deep)]">Instagram</span>
           <span className="px-3.5 py-1 rounded-full text-overline font-medium bg-[#DCE8F0] text-[#2A5E82]">LinkedIn</span>
-          <span className="px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--white-deep)] text-[var(--navy-faint)]">Twitter</span>
+          <span className="px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--navy)]/10 text-[var(--navy)]">X</span>
+          <span className="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--white-deep)] text-[var(--navy-faint)]">
+            Reddit <span className="text-[9px] tracking-[1px] uppercase bg-[var(--navy)]/10 text-[var(--navy-soft)] rounded-full px-1.5 py-px">Pro</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--white-deep)] text-[var(--navy-faint)]">
+            Facebook <span className="text-[9px] tracking-[1px] uppercase bg-[var(--navy)]/10 text-[var(--navy-soft)] rounded-full px-1.5 py-px">Pro</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--white-deep)] text-[var(--navy-faint)]">
+            TikTok <span className="text-[9px] tracking-[1px] uppercase bg-[var(--navy)]/10 text-[var(--navy-soft)] rounded-full px-1.5 py-px">Pro</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-overline font-medium bg-[var(--white-deep)] text-[var(--navy-faint)]">
+            Threads <span className="text-[9px] tracking-[1px] uppercase bg-[var(--navy)]/10 text-[var(--navy-soft)] rounded-full px-1.5 py-px">Pro</span>
+          </span>
         </div>
       </div>
 
@@ -103,9 +115,14 @@ export function LandingDemo() {
           <button
             onClick={handleGenerate}
             disabled={!content.trim() || overLimit || rateLimited}
-            className="px-8 py-2.5 rounded-3xl bg-[var(--rose)] text-white text-body-sm font-medium hover:scale-[1.03] disabled:opacity-50 transition-transform"
+            className="inline-flex items-center gap-2 px-10 py-3.5 rounded-3xl bg-[var(--rose)] text-white text-sm font-semibold shadow-md ring-2 ring-[var(--rose)]/15 hover:shadow-lg hover:scale-[1.03] disabled:opacity-50 disabled:shadow-none disabled:ring-0 disabled:hover:scale-100 transition-all"
           >
-            {rateLimited ? "Demo used" : "Generate preview"}
+            {rateLimited ? "Demo used" : (
+              <>
+                Generate preview
+                <span aria-hidden="true">&rarr;</span>
+              </>
+            )}
           </button>
         )}
       </div>
@@ -143,7 +160,7 @@ export function LandingDemo() {
                       : "border-transparent text-[var(--navy-hint)] hover:text-[var(--navy-soft)]"
                   }`}
                 >
-                  {tab === "instagram" ? "Instagram" : tab === "linkedin" ? "LinkedIn" : "Twitter"}
+                  {tab === "instagram" ? "Instagram" : tab === "linkedin" ? "LinkedIn" : "X"}
                 </button>
               ))}
             </div>
