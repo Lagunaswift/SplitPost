@@ -618,3 +618,28 @@
 .driver-popover.splitpost-tour-popover .driver-popover-arrow-side-right {
   border-left-color: var(--card-bg);
 }
+.driver-popover.splitpost-tour-popover .splitpost-tour-mute-btn {
+  position: absolute;
+  top: 0.625rem;
+  right: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--navy-hint);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.driver-popover.splitpost-tour-popover .splitpost-tour-mute-btn:hover {
+  background: var(--white-deep);
+  color: var(--navy);
+}
+.driver-popover.splitpost-tour-popover .splitpost-tour-mute-btn:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+}
