@@ -5,7 +5,8 @@ import { useAuth } from "@/lib/auth-context";
 import { getProject, getGenerations, toggleGenerationStar, type HistoryEntry } from "@/lib/db";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HistoryPageSkeleton } from "@/components/ui/skeleton";
-import { Project, BlogGeneration, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
+import { Project, BlogGeneration, AdGeneration, PlatformResult, PLATFORMS, PLAN_LIMITS } from "@/lib/types";
+import { AD_PLATFORMS } from "@/lib/ad-platforms";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,10 @@ import { updateProject } from "@/lib/db";
 
 function isBlog(entry: HistoryEntry): entry is BlogGeneration {
   return (entry as BlogGeneration).generationType === "blog";
+}
+
+function isAd(entry: HistoryEntry): entry is AdGeneration {
+  return (entry as AdGeneration).generationType === "ad";
 }
 
 export default function HistoryPage(props: { params: Promise<{ id: string }> }) {
@@ -147,7 +152,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
       const a = document.createElement("a");
       a.href = url;
       const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
-      const pLabel = selectedGen?.pillarLabel || selectedGen?.pillarId || "content";
+      const pLabel = selectedGen && !isAd(selectedGen) && !isBlog(selectedGen) ? (selectedGen.pillarLabel || selectedGen.pillarId || "content") : "content";
       const date = new Date().toISOString().slice(0, 10);
       a.download = project ? `${slug(project.name)}_${slug(pLabel)}_linkedin-carousel_${date}.pdf` : `carousel_${date}.pdf`;
       a.click();
@@ -214,9 +219,11 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
             {" "}at{" "}
             {new Date(selectedGen.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
           </p>
-          <p className="text-body-sm font-medium text-[var(--navy)] mt-1">
-            Pillar: {selectedGen.pillarLabel || selectedGen.pillarId}
-          </p>
+          {!isAd(selectedGen) && (
+            <p className="text-body-sm font-medium text-[var(--navy)] mt-1">
+              Pillar: {selectedGen.pillarLabel || selectedGen.pillarId}
+            </p>
+          )}
           {blog ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <span className="rounded-full bg-[var(--rose-light)] px-2.5 py-0.5 text-caption font-medium text-[var(--rose-deep)]">
@@ -228,6 +235,20 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
               <span className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
                 {selectedGen.outputFormat}
               </span>
+            </div>
+          ) : isAd(selectedGen) ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-caption font-medium text-orange-700">
+                Ad copy
+              </span>
+              {selectedGen.adPlatformIds.map((pid) => {
+                const def = AD_PLATFORMS.find((p) => p.id === pid);
+                return (
+                  <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2.5 py-0.5 text-caption text-[var(--navy-faint)]">
+                    {def?.label || pid}
+                  </span>
+                );
+              })}
             </div>
           ) : (
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -258,24 +279,28 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
             </svg>
             {selectedGen.starred ? "Starred" : "Star"}
           </button>
-          <button
-            onClick={() => {
-              const reuseContent = blog
-                ? (selectedGen.outputFormat === "html"
-                    ? selectedGen.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
-                    : selectedGen.draft)
-                : selectedGen.masterContent;
-              sessionStorage.setItem("reuse-master-content", reuseContent);
-              router.push(`/dashboard/projects/${project.id}?reuseMaster=1`);
-            }}
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
-          >
-            Reuse as master
-          </button>
+          {!isAd(selectedGen) && (
+            <button
+              onClick={() => {
+                const reuseContent = blog
+                  ? (selectedGen.outputFormat === "html"
+                      ? selectedGen.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+                      : selectedGen.draft)
+                  : selectedGen.masterContent;
+                sessionStorage.setItem("reuse-master-content", reuseContent);
+                router.push(`/dashboard/projects/${project.id}?reuseMaster=1`);
+              }}
+              className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            >
+              Reuse as master
+            </button>
+          )}
         </div>
 
         {blog ? (
           <BlogDetailView blog={selectedGen} />
+        ) : isAd(selectedGen) ? (
+          <AdDetailView ad={selectedGen} />
         ) : (
           <div className="space-y-4">
             {selectedGen.results.map((result) => (
@@ -334,10 +359,13 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
         <div data-tour="history-list" className="mt-4 space-y-3">
           {filteredGenerations.map((gen) => {
             const blog = isBlog(gen);
+            const ad = isAd(gen);
             const previewText = blog
               ? (gen.outputFormat === "html"
                   ? gen.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
                   : gen.draft)
+              : ad
+              ? gen.offerDetails ?? ""
               : (gen.masterContent ?? "");
             return (
             <div
@@ -371,11 +399,13 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
                 <span className="text-caption text-[var(--navy-hint)]">
                   {blog
                     ? "Blog post"
+                    : ad
+                    ? `Ad · ${gen.adPlatformIds.length} platform${gen.adPlatformIds.length !== 1 ? "s" : ""}`
                     : `${(gen.platforms ?? []).length} platform${(gen.platforms ?? []).length !== 1 ? "s" : ""}`}
                 </span>
               </div>
               <p className="mt-1 text-body-sm font-medium text-[var(--navy)]">
-                {blog && gen.topic ? gen.topic : `Pillar: ${gen.pillarLabel || gen.pillarId}`}
+                {blog && gen.topic ? gen.topic : ad ? "Ad copy" : `Pillar: ${gen.pillarLabel || gen.pillarId}`}
               </p>
               <p className="mt-1 text-body-sm text-[var(--navy-soft)] line-clamp-1">
                 {previewText.slice(0, 80)}{previewText.length > 80 ? "..." : ""}
@@ -389,6 +419,20 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
                     <span className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
                       {gen.targetLength}
                     </span>
+                  </>
+                ) : ad ? (
+                  <>
+                    <span className="rounded-full bg-orange-100 px-2 py-0.5 text-overline font-medium text-orange-700">
+                      Ad
+                    </span>
+                    {gen.adPlatformIds.map((pid) => {
+                      const def = AD_PLATFORMS.find((p) => p.id === pid);
+                      return (
+                        <span key={pid} className="rounded-full bg-[var(--white-deep)] px-2 py-0.5 text-overline text-[var(--navy-hint)]">
+                          {def?.label || pid}
+                        </span>
+                      );
+                    })}
                   </>
                 ) : (
                   (gen.platforms ?? []).map((pid) => {
@@ -578,6 +622,99 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
           <p className="whitespace-pre-wrap text-body-sm text-[var(--navy-soft)]">{blog.violations}</p>
         </div>
       )}
+    </div>
+  );
+}
+
+function AdDetailView({ ad }: { ad: AdGeneration }) {
+  const [copiedSlot, setCopiedSlot] = useState<string | null>(null);
+
+  const handleCopyVariants = (platformId: string, slotId: string, variants: string[]) => {
+    const key = `${platformId}-${slotId}`;
+    navigator.clipboard.writeText(variants.join("\n\n"));
+    setCopiedSlot(key);
+    setTimeout(() => setCopiedSlot(null), 2000);
+  };
+
+  return (
+    <div className="space-y-4">
+      {ad.offerDetails && (
+        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+          <p className="text-overline uppercase text-[var(--navy-hint)] mb-1">Offer Details</p>
+          <p className="text-body-sm text-[var(--navy)] whitespace-pre-wrap">{ad.offerDetails}</p>
+          {ad.landingUrl && (
+            <p className="mt-2 text-caption text-[var(--navy-hint)]">
+              Landing URL: <span className="text-[var(--navy-soft)]">{ad.landingUrl}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {ad.adResults.map((result) => {
+        const platformDef = AD_PLATFORMS.find((p) => p.id === result.adPlatformId);
+        return (
+          <div key={result.adPlatformId} className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
+            <h3 className="text-body-sm font-medium text-[var(--navy)] mb-4">
+              {platformDef?.label || result.adPlatformLabel}
+            </h3>
+
+            <div className="space-y-4">
+              {result.variants.map((slot) => {
+                const copyKey = `${result.adPlatformId}-${slot.slotId}`;
+                return (
+                  <div key={slot.slotId}>
+                    <div className="mb-2">
+                      <div className="flex items-center justify-between">
+                        <p className="text-caption font-medium text-[var(--navy-hint)] uppercase tracking-wider">
+                          {slot.slotLabel}
+                          <span className="ml-2 font-normal text-[var(--navy-hint)]">({slot.maxChars} chars max)</span>
+                          {slot.variants.length > 1 && (
+                            <span className="ml-2 normal-case font-bold text-[var(--rose)]">· pick one</span>
+                          )}
+                        </p>
+                        <button
+                          onClick={() => handleCopyVariants(result.adPlatformId, slot.slotId, slot.variants)}
+                          className={`rounded-3xl border px-2.5 py-0.5 text-overline transition-colors ${
+                            copiedSlot === copyKey
+                              ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                              : "border-[var(--border)] text-[var(--navy-faint)] hover:text-[var(--navy)]"
+                          }`}
+                        >
+                          {copiedSlot === copyKey ? "Copied" : "Copy All"}
+                        </button>
+                      </div>
+                      {slot.hint && (
+                        <p className="text-overline text-[var(--navy-hint)] mt-0.5">{slot.hint}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {slot.variants.map((variant, i) => (
+                        <div key={i} className="rounded-xl bg-[var(--white-deep)] p-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-body-sm text-[var(--navy)] whitespace-pre-wrap">
+                              <span className="text-caption font-semibold text-[var(--navy-hint)] mr-1.5">{i + 1}.</span>
+                              {variant}
+                            </p>
+                            <span className={`flex-shrink-0 font-mono text-overline ${slot.overLimit[i] ? "text-[var(--rose-deep)]" : "text-[var(--navy-hint)]"}`}>
+                              {variant.length}/{slot.maxChars}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {result.violations && result.violations.length > 0 && (
+              <div className="mt-4">
+                <VoiceCheckPanel violations={result.violations} />
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

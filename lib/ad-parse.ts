@@ -82,6 +82,7 @@ export function parseAdOutput(raw: string, adPlatformId: string): AdResult | nul
       variants: trimmedLines,
       maxChars: slot.maxChars,
       overLimit: trimmedLines.map((l) => l.length > slot.maxChars),
+      ...(slot.hint ? { hint: slot.hint } : {}),
     };
 
     variants.push(adVariant);

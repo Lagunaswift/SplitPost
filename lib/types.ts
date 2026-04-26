@@ -491,6 +491,7 @@ export interface AdVariant {
   variants: string[];
   maxChars: number;
   overLimit: boolean[];
+  hint?: string;
 }
 
 export interface AdResult {

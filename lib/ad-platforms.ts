@@ -6,6 +6,7 @@ export interface AdVariantSlot {
   maxChars: number;
   variants: number;
   required: boolean;
+  hint?: string;
 }
 
 export interface AdPlatform {
@@ -96,13 +97,14 @@ export const AD_PLATFORMS: AdPlatform[] = [
     id: "reddit-ads",
     label: "Reddit Promoted Post",
     icon: "reddit",
-    description: "Promoted posts in subreddit feeds",
+    description: "Promoted posts across Reddit ad formats (Image, Video, Carousel, Free-form, Conversation)",
     slots: [
-      { id: "title", label: "Post Title", maxChars: 300, variants: 5, required: true },
-      { id: "body", label: "Post Body", maxChars: 500, variants: 3, required: true },
-      { id: "short_title", label: "Short Title (conversation/mobile)", maxChars: 100, variants: 3, required: false },
+      { id: "headline", label: "Headline — for Image, Video & Carousel ads", maxChars: 300, variants: 3, required: true, hint: "Paste into the Headline field. These ads have no body text — the headline is the entire copy." },
+      { id: "freeform_headline", label: "Free-form Ad — Headline", maxChars: 300, variants: 2, required: true, hint: "Headline 1 pairs with Body 1. Headline 2 pairs with Body 2." },
+      { id: "freeform_body", label: "Free-form Ad — Body", maxChars: 500, variants: 2, required: true, hint: "Paste into the Content field. Body 1 pairs with Headline 1 above." },
+      { id: "conversation_headline", label: "Conversation Placement", maxChars: 100, variants: 2, required: false, hint: "Shown as a small promoted unit inside Reddit comment threads." },
     ],
-    notes: "Reddit promoted posts appear in subreddit feeds alongside organic posts. Copy that reads like advertising gets downvoted and ignored. The title is the primary engagement lever. Platform max is 300 characters but Reddit recommends under 100, and under 80 for mobile-safe display. Feed placements show up to 150 characters, conversation placements cap at 100. Write titles that look like organic Reddit posts, not ad headlines. Use first person or direct address. No corporate register. No superlatives ('best', 'leading', '#1'). No trademark symbols. Body text appears when users click through or in free-form ad previews (3-6 lines visible in feed). The platform allows up to 40,000 characters but effective ad body copy is under 500. Short titles are for conversation placements and mobile where titles truncate at 80-100 characters. Reddit's Max campaigns (beta) mix and match headline variants automatically, so generating 5 variants feeds directly into the optimiser. Reddit users are hostile to obvious marketing language. Match the register of the subreddit, not the brand.",
+    notes: "Reddit has 4 ad post types: Image, Video, Carousel, and Free-form. Image/Video/Carousel ads only accept a headline (300 chars max) — there is no body text field. Free-form ads accept a headline (300 chars) plus rich body content (platform allows 40,000 chars, but effective ad copy is under 500). Conversation placement ads appear in comment threads with a shorter headline (100 chars max). Reddit users are hostile to marketing language. Write like a Reddit user, not a brand. No superlatives, trademark symbols, or corporate register. Sentence case, not Title Case.",
   },
 ];
 
@@ -469,69 +471,69 @@ CRITICAL: Read every variant and ask — does this sound like something a creato
 
 
     case "reddit-ads":
-      return `OUTPUT FORMAT — REDDIT PROMOTED POST:
+      return `OUTPUT FORMAT — REDDIT ADS (all formats):
 
-Reddit promoted posts appear in subreddit feeds alongside organic content. If the post reads like an ad, Reddit users will ignore it, downvote it, or mock it in the comments. The goal is native-feeling copy that earns engagement the same way an organic post would.
+Reddit has 4 ad post types. Each type accepts different text fields in the Reddit Ads Manager:
+- Image / Video / Carousel ads: Only a Headline field (300 chars). No body text field exists in the ad editor.
+- Free-form ads: Headline field (300 chars) + Content field (rich body text). Body appears inline in the feed like a Reddit text post.
+- Conversation placement: Short headline (100 chars max) shown inside comment threads.
 
-Reddit is not like other ad platforms. On Meta, users tolerate advertising. On TikTok, ads that feel like creator content work. On Reddit, the audience is actively hostile to marketing language. Any whiff of corporate copy — superlatives, trademark symbols, buzzwords, forced enthusiasm — triggers immediate distrust. Write like a Reddit user, not a brand.
+Your output is organized by ad type so the user pastes the right copy into the right field.
 
-TITLE RULES:
-- 300 characters is the platform max. Hard limit. But effective Reddit ad titles are under 100 characters, and under 80 for mobile-safe display.
-- The title is the primary engagement lever. On Reddit, most users decide to engage based on the title alone. The body is secondary.
-- Generate 5 variants. Reddit's Max campaigns (beta) automatically rotate headline variants, so more variants feed directly into the optimiser.
-- Each variant must use a genuinely different approach:
-  - Variant 1: Personal experience ("I switched from X to Y and here's what happened")
-  - Variant 2: Direct address / question ("Anyone else tired of editing AI output by hand?")
-  - Variant 3: Specific result or data point ("Cut our content repurposing from 3 hours to 20 minutes")
-  - Variant 4: Curiosity / observation ("The thing nobody tells you about AI-generated content")
-  - Variant 5: Community-native framing ("Built a tool that does X — feedback welcome")
-- NO superlatives: "best", "leading", "#1", "world-class", "top-rated" — all banned. Reddit users treat these as ad markers.
-- NO trademark symbols (™, ®, ©). They scream "legal department wrote this".
+UNIVERSAL RULES (apply to ALL sections):
+- NO superlatives: "best", "leading", "#1", "world-class", "top-rated" — all banned.
+- NO trademark symbols (™, ®, ©).
 - NO corporate register. No "Transform your workflow". No "Unlock the power of". No "Discover how".
-- Use first person or direct address ("you"). Third-person brand voice ("Our platform enables...") reads as advertising immediately.
-- Sentence case, not Title Case. Reddit titles use sentence case natively. Title Case signals "this is an ad" to Reddit users.
-- No exclamation marks unless the voice profile explicitly uses them. Enthusiasm reads as marketing on Reddit.
+- Use first person or direct address ("you"). Third-person brand voice reads as advertising.
+- Sentence case, not Title Case. Title Case signals "this is an ad" to Reddit users.
+- No exclamation marks unless the voice profile explicitly uses them.
+- Each variant is an independent option — the user picks the one that fits their campaign.
+- Do NOT generate CTA text. Reddit provides a CTA button dropdown in the ad editor (Learn More, Sign Up, etc.) — the user selects one themselves.
 
-BODY RULES:
-- 500 characters max for ad copy. The platform allows 40,000 but effective promoted post body copy is short.
-- Body text appears when users click through, or in free-form ad previews where 3-6 lines are visible in feed.
-- Generate 3 variants. Each should complement the title variants, not repeat them.
-- Write like a Reddit comment or self-post, not like ad copy:
+═══ SECTION 1: IMAGE / VIDEO / CAROUSEL ADS ═══
+These ad types only have a Headline field in Reddit's ad editor. There is NO body text field. The headline is the entire text copy — the image/video/carousel does the visual work.
+- Generate 3 headline variants. Aim for under 80 characters each (mobile-safe).
+- Each variant must be a complete, standalone headline. Do NOT include CTA suggestions, image recommendations, or any meta-commentary — only the headline text itself.
+- Variant 1: Personal experience or direct address approach.
+- Variant 2: A different angle (question, data point, or curiosity hook).
+- Variant 3: Community-native framing ("Built a tool that does X — feedback welcome").
+
+═══ SECTION 2: FREE-FORM ADS ═══
+Free-form ads have a Headline field AND a Content field in Reddit's ad editor. The body appears inline in the feed like a Reddit text post. This is the only ad type with body copy.
+- Generate 2 headline variants (aim for under 100 chars each).
+- Generate 2 body variants (500 chars max each).
+- IMPORTANT: Headline 1 pairs with Body 1. Headline 2 pairs with Body 2. Each pair is a complete ad option.
+- Write body like a Reddit self-post, not ad copy:
   - Short paragraphs (1-3 sentences each)
-  - Conversational tone
-  - Can acknowledge limitations or tradeoffs — Reddit users respect honesty over polish
-  - End with a low-pressure nudge, not a hard CTA ("check it out if you're curious" > "Sign up now!")
-- No bullet-point feature lists unless the voice profile specifically uses them on Reddit. Feature lists read as marketing collateral.
-- No "Learn more at [link]" — the ad unit handles the link. Body text is for context and persuasion.
+  - Conversational tone, acknowledge tradeoffs
+  - End with a low-pressure nudge ("check it out if you're curious" > "Sign up now!")
+- No bullet-point feature lists unless the voice profile specifically uses them.
+- No "Learn more at [link]" — the ad unit handles the link.
 
-SHORT TITLE RULES (OPTIONAL):
-- 100 characters max. Hard limit.
-- For conversation placement ads (which cap at 100 characters) and mobile feed where titles truncate at 80-100 characters.
-- Generate 3 variants. These are compressed versions of the title that work at truncated length.
-- Same register rules as the full title. No corporate copy. Sentence case. No superlatives.
-- The short title must be a complete thought, not a truncated version of the full title. "I switched from X to Y and here's what happened" is fine. "I switched from X to Y and" is not — that's mid-sentence truncation.
-- Short titles may be shown WITHOUT body text in some placements. They must work standalone.
+═══ SECTION 3: CONVERSATION PLACEMENT ═══
+Conversation ads appear inside Reddit comment threads as a small promoted unit. Only a short headline (100 chars max). No body text, no images. Users see these while reading comments.
+- Generate 2 variants. Each must be a complete thought, not a truncated title.
 
-Return EXACTLY this structure:
+Return EXACTLY this structure (only headline/body text — no CTA suggestions, no image tips, no meta-commentary):
 
-[TITLE] (300 chars max, 5 variants — aim for under 100 chars each)
-1.
-2.
-3.
-4.
-5.
-
-[BODY] (500 chars max, 3 variants)
+[HEADLINE] (300 chars max, 3 variants — aim under 80 chars — paste into Headline field for Image / Video / Carousel ads)
 1.
 2.
 3.
 
-[SHORT_TITLE] (100 chars max, 3 variants — optional, for conversation/mobile placements)
+[FREEFORM_HEADLINE] (300 chars max, 2 variants — paste into Headline field for Free-form ads — headline 1 pairs with body 1)
 1.
 2.
-3.
 
-CRITICAL: Read every variant aloud and ask — would a Reddit user scroll past this because it sounds like an ad? If yes, rewrite it. Reddit is the hardest ad platform to write for because the audience is the most ad-hostile. The copy must earn attention the same way an organic post would. No shortcuts.`;
+[FREEFORM_BODY] (500 chars max, 2 variants — paste into Content field for Free-form ads — body 1 pairs with headline 1)
+1.
+2.
+
+[CONVERSATION_HEADLINE] (100 chars max, 2 variants — for ads shown inside comment threads)
+1.
+2.
+
+CRITICAL: Every line you output must be ad copy the user can paste directly into Reddit's ad editor. Do NOT output anything that is not ad copy — no CTA suggestions, no image dimensions, no notes. Read every variant and ask — would a Reddit user scroll past this because it sounds like an ad? If yes, rewrite it.`;
 
 
     default:

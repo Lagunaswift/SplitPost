@@ -13,7 +13,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { getDbInstance } from "./firebase";
-import { User, Project, Generation, Article, Workspace, BlogGeneration } from "./types";
+import { User, Project, Generation, Article, Workspace, BlogGeneration, AdGeneration } from "./types";
 import { getEffectivePlanLimits } from "./plan-resolver";
 
 function db() {
@@ -184,7 +184,7 @@ export async function createGeneration(generation: Generation): Promise<void> {
   await setDoc(doc(db(),"generations", generation.id), generation);
 }
 
-export type HistoryEntry = Generation | BlogGeneration;
+export type HistoryEntry = Generation | BlogGeneration | AdGeneration;
 
 export async function getGenerations(userId: string, projectId: string, maxResults: number = 20): Promise<HistoryEntry[]> {
   const q = query(
@@ -211,6 +211,16 @@ export async function getGenerations(userId: string, projectId: string, maxResul
         starred: data.starred ?? false,
       } as BlogGeneration;
     }
+    if (data.generationType === "ad") {
+      return {
+        ...data,
+        adPlatformIds: data.adPlatformIds ?? [],
+        adResults: data.adResults ?? [],
+        offerDetails: data.offerDetails ?? "",
+        landingUrl: data.landingUrl ?? "",
+        starred: data.starred ?? false,
+      } as AdGeneration;
+    }
     return {
       ...data,
       masterContent: data.masterContent ?? "",
@@ -235,15 +245,17 @@ export async function getRecentGenerations(userId: string, maxResults: number = 
   );
   const snap = await getDocs(q);
   return snap.docs.map((d) => {
-    const data = d.data() as Generation;
+    const data = d.data();
     return {
       id: data.id,
       projectId: data.projectId,
-      pillarId: data.pillarId,
-      pillarLabel: data.pillarLabel,
+      generationType: data.generationType,
+      pillarId: data.pillarId ?? "",
+      pillarLabel: data.pillarLabel ?? "",
       platforms: data.platforms ?? [],
+      adPlatformIds: data.adPlatformIds,
       createdAt: data.createdAt,
-      starred: data.starred,
+      starred: data.starred ?? false,
     };
   });
 }
@@ -252,9 +264,11 @@ export async function getRecentGenerations(userId: string, maxResults: number = 
 export interface GenerationMeta {
   id: string;
   projectId: string;
+  generationType?: string;
   pillarId: string;
   pillarLabel: string;
   platforms: string[];
+  adPlatformIds?: string[];
   createdAt: string;
   starred: boolean;
 }

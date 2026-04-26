@@ -28,13 +28,21 @@ export function AdResultCard({ result }: AdResultCardProps) {
       <div className="p-default space-y-default">
         {result.variants.map((slot) => (
           <div key={slot.slotId}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-overline uppercase text-[var(--navy-hint)]">
-                {slot.slotLabel}
-              </span>
-              <span className="text-overline text-[var(--navy-hint)]">
-                {slot.maxChars} char limit
-              </span>
+            <div className="mb-2">
+              <div className="flex items-center justify-between">
+                <span className="text-overline uppercase text-[var(--navy-hint)]">
+                  {slot.slotLabel}
+                  {slot.variants.length > 1 && (
+                    <span className="ml-2 normal-case text-[var(--rose)] font-bold">· pick one</span>
+                  )}
+                </span>
+                <span className="text-overline text-[var(--navy-hint)]">
+                  {slot.maxChars} char limit
+                </span>
+              </div>
+              {slot.hint && (
+                <p className="text-overline text-[var(--navy-hint)] mt-0.5">{slot.hint}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
