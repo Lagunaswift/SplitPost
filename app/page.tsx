@@ -799,9 +799,9 @@ export default function HomePage() {
             </div>
           </div>
           <p className="mt-10 text-base leading-relaxed text-[var(--navy-soft)] font-body max-w-[780px]">
-            Solo-built, bootstrapped, shipped in public across r/LLMDevs, r/nextjs, and r/ClaudeAI. Follow the build on X{" "}
-            <a href="https://x.com/SplitPostIO" target="_blank" rel="noopener noreferrer" className="text-[var(--rose)] underline underline-offset-2 hover:no-underline">
-              @SplitPostIO
+            Follow the build on Instagram{" "}
+            <a href="https://www.instagram.com/Splitpost.io" target="_blank" rel="noopener noreferrer" className="text-[var(--rose)] underline underline-offset-2 hover:no-underline">
+              @Splitpost.io
             </a>.
           </p>
         </section>
