@@ -244,10 +244,12 @@ export default function HomePage() {
         <section className="pt-[120px] pb-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <div className="grid md:grid-cols-[1fr_1.3fr] gap-12 items-center">
             <div>
-              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-                Voice-enforced repurposing
-              </p>
-              <h1 className="font-display text-5xl max-md:text-4xl font-normal leading-tight tracking-tight mt-3.5">
+              <div className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium space-y-1">
+                <p>Not a scheduler.</p>
+                <p>Not a prompt template.</p>
+                <p>Not a tone slider.</p>
+              </div>
+              <h1 className="font-display text-5xl max-md:text-4xl font-normal leading-tight tracking-tight mt-5">
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-[var(--navy-soft)] font-body">
@@ -518,9 +520,9 @@ export default function HomePage() {
             {/* Step 1 */}
             <div>
               <p className="font-display text-6xl text-[var(--rose)]/20 leading-none">01</p>
-              <h3 className="font-display text-xl mt-4">Define your voice</h3>
+              <h3 className="font-display text-xl mt-4">Build your voice profile</h3>
               <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                Set explicit rules: banned phrases, required vocabulary, sentence patterns, contraction preferences, and formatting constraints.
+                The voice profile is the database every generation runs against. Banned phrases, required vocabulary, sentence patterns, formality rules. Define it once. The validator checks every output against it forever.
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <div className="flex flex-wrap gap-2">

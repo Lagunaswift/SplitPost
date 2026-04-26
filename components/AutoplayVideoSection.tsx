@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const VIDEO_ID = "KyRzk0FtqNc";
+const VIDEO_ID = "hEWkdaWNUkQ";
 const SRC = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?enablejsapi=1&mute=1&playsinline=1&rel=0&modestbranding=1&controls=1`;
 
 function postCommand(iframe: HTMLIFrameElement, func: string) {
