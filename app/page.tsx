@@ -272,9 +272,6 @@ export default function HomePage() {
                   See pricing
                 </a>
               </div>
-              <div className="mt-8 max-w-[420px]">
-                {renderWaitlistForm("Not ready to try it yet? Get notified when we launch on Product Hunt.")}
-              </div>
             </div>
             <div className="bg-[var(--white-deep)] rounded-3xl p-4">
               <LandingDemo />
