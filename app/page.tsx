@@ -511,6 +511,9 @@ export default function HomePage() {
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
             Three steps. No prompt engineering.
           </h2>
+          <p className="mt-5 text-base text-[var(--navy-soft)] font-body max-w-[720px]">
+            One paste, up to five platform-native versions, every line validated. That replaces running a separate prompt and editing pass for each channel you publish on.
+          </p>
           <div className="mt-14 grid md:grid-cols-3 gap-10">
             {/* Step 1 */}
             <div>
