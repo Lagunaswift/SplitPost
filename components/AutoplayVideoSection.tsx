@@ -46,7 +46,7 @@ export function AutoplayVideoSection() {
         Quick look
       </p>
       <h2 className="font-display text-3xl font-normal leading-tight tracking-tight mt-3.5 text-center">
-        60 seconds of the product working
+        Watch it in action
       </h2>
       <div className="mt-10 mx-auto max-w-[800px]">
         <div
