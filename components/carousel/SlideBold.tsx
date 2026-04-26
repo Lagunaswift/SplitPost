@@ -22,6 +22,16 @@ function getBoldCoverFontSize(heading: string): number {
   return 110;
 }
 
+function getBoldContentHeadingSize(heading: string): number {
+  const words = heading.trim().split(/\s+/);
+  const charCount = heading.length;
+  if (words.length <= 2) return 130;
+  if (charCount <= 20) return 130;
+  if (charCount <= 30) return 110;
+  if (charCount <= 45) return 90;
+  return 72;
+}
+
 function splitHeadingForBold(heading: string, accentWord: string): string[] {
   const words = heading.trim().split(/\s+/);
 
@@ -202,27 +212,55 @@ export function ContentSlide({
         </div>
 
         {/* Heading */}
-        {slide.heading && (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              marginBottom: 28,
-              maxWidth: 920,
-            }}
-          >
-            {renderAccentedText(
-              slide.heading,
-              slide.accentWord,
-              "#FFFFFF",
-              accent,
-              130,
-              900,
-              1.05,
-              "left",
-            )}
-          </div>
-        )}
+        {slide.heading && (() => {
+          const headingSize = getBoldContentHeadingSize(slide.heading);
+          const lines = splitHeadingForBold(slide.heading, slide.accentWord || "");
+          const isFallback = lines.length === 1 && slide.heading.trim().split(/\s+/).length >= 6;
+          const isAccentLine = (line: string) =>
+            slide.accentWord &&
+            line.replace(/[.,!?]$/, "").toLowerCase() === slide.accentWord.toLowerCase();
+
+          return (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                marginBottom: 28,
+                maxWidth: 920,
+              }}
+            >
+              {isFallback ? (
+                renderAccentedText(
+                  slide.heading,
+                  slide.accentWord,
+                  "#FFFFFF",
+                  accent,
+                  headingSize,
+                  900,
+                  1.05,
+                  "left",
+                )
+              ) : (
+                lines.map((line, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      fontSize: headingSize,
+                      fontWeight: 900,
+                      letterSpacing: "-0.04em",
+                      lineHeight: 1.05,
+                      color: isAccentLine(line) ? accent : "#FFFFFF",
+                    }}
+                  >
+                    {line}
+                  </div>
+                ))
+              )}
+            </div>
+          );
+        })()}
 
         {/* Body */}
         <div
