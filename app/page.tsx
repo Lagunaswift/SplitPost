@@ -855,9 +855,6 @@ export default function HomePage() {
 
                 {/* Pro */}
                 <div className="rounded-2xl border-2 border-[var(--rose)] bg-[var(--card-bg)] p-7 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg relative">
-                  <span className="absolute -top-3 left-7 bg-[var(--rose)] text-white text-overline font-mono tracking-[1.5px] uppercase px-3 py-1 rounded-full">
-                    Most popular
-                  </span>
                   <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">Pro</p>
                   <p className="mt-4 font-display text-4xl">{p.symbol}{p.pro}<span className="text-base font-body text-[var(--navy-soft)]"> / mo</span></p>
                   <ul className="mt-6 space-y-2.5 text-sm text-[var(--navy-soft)] font-body">
