@@ -497,130 +497,6 @@ export default function HomePage() {
                 </div>
               </div>
             ))}
-          <p className="mt-4 text-lg leading-relaxed text-[var(--navy-soft)] font-body max-w-[780px]">
-            Two outputs from the same source content and the same AI model. The only difference is SplitPost&rsquo;s voice rules.
-          </p>
-          <div className="mt-12 grid md:grid-cols-2 gap-6">
-            {/* Generic AI */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-8">
-              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--navy-soft)] font-medium mb-5">
-                Generic AI
-              </p>
-              <p className="text-base leading-relaxed text-[var(--navy-soft)] font-body">
-                <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Let&rsquo;s dive into</span> why building in public matters for solo founders. <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">Here&rsquo;s the thing &mdash;</span> transparency is a <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">total game changer</span> when it comes to earning trust. Being open about your journey creates authentic connections with your audience. Ready to start sharing your story? <span className="bg-[var(--rose-light)] text-[var(--rose-deep)] px-1 rounded">{"\uD83D\uDD25"}</span>
-              </p>
-            </div>
-            {/* SplitPost */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--sage-light)] p-8">
-              <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--sage-dark)] font-medium mb-5">
-                SplitPost&trade;
-              </p>
-              <p className="text-base leading-relaxed text-[var(--navy)] font-body">
-                I published my API cost breakdown on Reddit last month. Two people told me I was undercharging. One told me the model was unsustainable. All three signed up. <span className="bg-[var(--sage-light)] text-[var(--sage-dark)] px-1 rounded border border-[var(--sage)]/30">Transparency converts better than polish because it answers the question people are already asking: what&rsquo;s the catch.</span>
-              </p>
-              <div className="mt-6 pt-5 border-t border-dashed border-[var(--sage)]/40 flex flex-wrap gap-1.5">
-                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  no em dashes
-                </span>
-                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  no &ldquo;dive into&rdquo;
-                </span>
-                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  no hype language
-                </span>
-                <span className="inline-flex items-center gap-1 text-overline font-mono bg-white/60 text-[var(--sage-dark)] rounded-full px-2.5 py-0.5 border border-[var(--sage)]/30">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                  no emoji
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── 7. SEE IT IN ACTION ── */}
-        <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
-            See it in action
-          </p>
-          <div className="mt-10 grid md:grid-cols-3 gap-6">
-            {/* Card 1 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="h-1.5 bg-[var(--rose)]" />
-              <div className="p-7">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--rose)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 6v6l4 2" />
-                </svg>
-                <h3 className="font-display text-lg mt-4 leading-snug">
-                  You spend more time editing AI output than writing from scratch
-                </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  You&rsquo;ve tried Jasper, Copy.ai, maybe a raw Claude or GPT prompt with a detailed system message. The output is close enough that you don&rsquo;t throw it out, far enough that you spend 20 minutes per platform fixing register, removing filler, and rewriting the parts that don&rsquo;t sound like you. Multiply that by seven platforms and you&rsquo;ve spent your morning editing instead of writing. <Link href="/blog/repurpose-blog-content-social-media" className="text-[var(--rose)] hover:underline">Why this happens &rarr;</Link>
-                </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
-                  SplitPost&trade; fixes this: catches violations before you see output.
-                </p>
-              </div>
-            </div>
-            {/* Card 2 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="h-1.5 bg-[var(--navy)]/20" />
-              <div className="p-7">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.5">
-                  <rect x="3" y="3" width="7" height="7" rx="1" />
-                  <rect x="14" y="3" width="7" height="7" rx="1" />
-                  <rect x="3" y="14" width="7" height="7" rx="1" />
-                  <rect x="14" y="14" width="7" height="7" rx="1" />
-                </svg>
-                <h3 className="font-display text-lg mt-4 leading-snug">
-                  Your Instagram carousel reads exactly like your LinkedIn post
-                </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  Same structure, same hooks, same register. The only difference is character count. Platform context is ignored.
-                </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
-                  SplitPost&trade; fixes this: platform-native output with different structure per channel.
-                </p>
-              </div>
-            </div>
-            {/* Card 3 */}
-            <div className="rounded-2xl border border-[var(--border)]/50 bg-[var(--card-bg)] overflow-hidden">
-              <div className="h-1.5 bg-[var(--sage)]" />
-              <div className="p-7">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--sage)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-                <h3 className="font-display text-lg mt-4 leading-snug">
-                  You manage multiple brands and the voice bleeds between them
-                </h3>
-                <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  One brand&rsquo;s tone leaks into another. The AI doesn&rsquo;t keep boundaries between projects.
-                </p>
-                <p className="mt-5 text-sm font-medium text-[var(--sage)] font-body">
-                  SplitPost&trade; fixes this: separate voice profiles per project.
-                </p>
-              </div>
-            </div>
-          <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
-            From voice rules to published content
-          </h2>
-          <div className="mt-12 relative w-full overflow-hidden rounded-2xl border border-[var(--border)]/50" style={{ paddingBottom: "calc(47.8646% + 41px)" }}>
-            <iframe
-              src="https://demo.arcade.software/1E8QMJuVJaxNEHb4YeUn?embed&embed_mobile=inline&embed_desktop=inline&show_copy_link=true"
-              title="Repurpose Content for Multiple Social Platforms"
-              frameBorder="0"
-              loading="lazy"
-              allowFullScreen
-              allow="clipboard-write"
-              className="absolute inset-0 h-full w-full"
-              style={{ colorScheme: "light" }}
-            />
           </div>
         </section>
 
@@ -892,6 +768,10 @@ export default function HomePage() {
                 allowFullScreen
                 className="absolute inset-0 h-full w-full"
               />
+            </div>
+          </div>
+        </section>
+
         {/* ── 7.5. BUILT IN PUBLIC ── */}
         <section className="py-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
           <p className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium">
