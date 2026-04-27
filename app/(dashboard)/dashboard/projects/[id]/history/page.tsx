@@ -480,47 +480,101 @@ function Header({ project }: { project: Project }) {
   );
 }
 
+function buildGraphLd(blog: BlogGeneration): Record<string, unknown> | null {
+  const graph: Record<string, unknown>[] = [];
+  if (blog.articleSchema) {
+    graph.push({
+      "@type": "Article",
+      headline: blog.articleSchema.headline,
+      description: blog.articleSchema.description,
+      author: { "@type": "Person", name: blog.articleSchema.author },
+      publisher: { "@type": "Organization", name: blog.articleSchema.publisher },
+      datePublished: blog.articleSchema.date,
+      dateModified: blog.articleSchema.dateModified || blog.articleSchema.date,
+    });
+  }
+  if (blog.faqPairs && blog.faqPairs.length > 0) {
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: blog.faqPairs.map((pair) => ({
+        "@type": "Question",
+        name: pair.question,
+        acceptedAnswer: { "@type": "Answer", text: pair.answer },
+      })),
+    });
+  }
+  if (graph.length === 0) return null;
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
 function BlogDetailView({ blog }: { blog: BlogGeneration }) {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = () => {
+  const [copiedSource, setCopiedSource] = useState(false);
+  const [copiedRich, setCopiedRich] = useState(false);
+  const [copiedSchema, setCopiedSchema] = useState(false);
+  const [draftOpen, setDraftOpen] = useState(true);
+
+  const isHtml = blog.outputFormat === "html";
+
+  const handleCopySource = () => {
     navigator.clipboard.writeText(blog.draft);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopiedSource(true);
+    setTimeout(() => setCopiedSource(false), 2000);
   };
 
-  const handleDownloadSchema = () => {
-    const schemas: Record<string, unknown>[] = [];
-
-    if (blog.articleSchema) {
-      schemas.push({
-        "@context": "https://schema.org",
-        "@type": "Article",
-        headline: blog.articleSchema.headline,
-        description: blog.articleSchema.description,
-        author: { "@type": "Person", name: blog.articleSchema.author },
-        publisher: { "@type": "Organization", name: blog.articleSchema.publisher },
-        datePublished: blog.articleSchema.date,
-      });
+  const handleCopyRichText = async () => {
+    if (!isHtml) {
+      navigator.clipboard.writeText(blog.draft);
+      setCopiedRich(true);
+      setTimeout(() => setCopiedRich(false), 2000);
+      return;
     }
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([blog.draft], { type: "text/html" }),
+          "text/plain": new Blob([blog.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()], { type: "text/plain" }),
+        }),
+      ]);
+      setCopiedRich(true);
+      setTimeout(() => setCopiedRich(false), 2000);
+    } catch {
+      navigator.clipboard.writeText(blog.draft);
+      setCopiedRich(true);
+      setTimeout(() => setCopiedRich(false), 2000);
+    }
+  };
 
+  const handleExportMd = () => {
+    const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+    const date = new Date(blog.createdAt).toISOString().slice(0, 10);
+    const parts: string[] = [];
+    parts.push(`# ${blog.metaTitle || blog.topic || "Blog Post"}`);
+    if (blog.metaDescription) parts.push("", `> ${blog.metaDescription}`);
+    const articleContent = isHtml
+      ? blog.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      : blog.draft;
+    parts.push("", articleContent);
     if (blog.faqPairs && blog.faqPairs.length > 0) {
-      schemas.push({
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: blog.faqPairs.map((pair) => ({
-          "@type": "Question",
-          name: pair.question,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: pair.answer,
-          },
-        })),
+      parts.push("", "## FAQ");
+      blog.faqPairs.forEach((pair) => {
+        parts.push("", `### ${pair.question}`, "", pair.answer);
       });
     }
+    const md = parts.join("\n");
+    const blob = new Blob([md], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug(blog.topic || "blog")}_${date}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
-    if (schemas.length === 0) return;
+  const graphLd = buildGraphLd(blog);
 
-    const json = JSON.stringify(schemas.length === 1 ? schemas[0] : schemas, null, 2);
+  const handleDownloadSchema = () => {
+    if (!graphLd) return;
+    const json = JSON.stringify(graphLd, null, 2);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -531,7 +585,12 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
     URL.revokeObjectURL(url);
   };
 
-  const hasSchema = !!(blog.articleSchema || (blog.faqPairs && blog.faqPairs.length > 0));
+  const handleCopySchema = () => {
+    if (!graphLd) return;
+    navigator.clipboard.writeText(JSON.stringify(graphLd, null, 2));
+    setCopiedSchema(true);
+    setTimeout(() => setCopiedSchema(false), 2000);
+  };
 
   return (
     <div className="space-y-4">
@@ -559,23 +618,64 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
         </div>
       )}
 
-      <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-overline uppercase text-[var(--navy-hint)]">
-            Draft ({blog.outputFormat})
-          </p>
+      {/* Draft section — collapsible */}
+      <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)]">
+        {/* Sticky action bar */}
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 flex-wrap rounded-t-2xl bg-[var(--card-bg)] border-b border-[var(--border)] px-5 py-3">
           <button
-            onClick={handleCopy}
-            className={`rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
-              copied
-                ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
-                : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
-            }`}
+            onClick={() => setDraftOpen(!draftOpen)}
+            className="flex items-center gap-1.5 text-overline uppercase text-[var(--navy-hint)]"
           >
-            {copied ? "Copied" : "Copy"}
+            <svg
+              className={`h-3.5 w-3.5 transition-transform ${draftOpen ? "rotate-90" : ""}`}
+              fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+            Draft ({blog.outputFormat})
           </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={handleCopyRichText}
+              className={`rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
+                copiedRich
+                  ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                  : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+              }`}
+            >
+              {copiedRich ? "Copied" : "Copy Rich Text"}
+            </button>
+            <button
+              onClick={handleCopySource}
+              className={`rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
+                copiedSource
+                  ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                  : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+              }`}
+            >
+              {copiedSource ? "Copied" : `Copy ${isHtml ? "HTML" : "Markdown"}`}
+            </button>
+            <button
+              onClick={handleExportMd}
+              className="rounded-3xl border border-[var(--border)] px-3 py-1 text-caption font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            >
+              Export .md
+            </button>
+          </div>
         </div>
-        <pre className="whitespace-pre-wrap font-sans text-body-sm text-[var(--navy-soft)]">{blog.draft}</pre>
+
+        {draftOpen && (
+          <div className="p-5">
+            {isHtml ? (
+              <div
+                className="prose prose-sm max-w-none text-[var(--navy-soft)] [&_h1]:text-[var(--navy)] [&_h1]:text-h3 [&_h1]:font-display [&_h2]:text-[var(--navy)] [&_h2]:text-h5 [&_h3]:text-[var(--navy)] [&_h3]:text-h6 [&_strong]:text-[var(--navy)] [&_a]:text-[var(--rose)] [&_a]:underline"
+                dangerouslySetInnerHTML={{ __html: blog.draft }}
+              />
+            ) : (
+              <pre className="whitespace-pre-wrap font-sans text-body-sm text-[var(--navy-soft)]">{blog.draft}</pre>
+            )}
+          </div>
+        )}
       </div>
 
       {blog.faqPairs && blog.faqPairs.length > 0 && (
@@ -592,26 +692,38 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
         </div>
       )}
 
-      {hasSchema && (
+      {graphLd && (
         <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-overline uppercase text-[var(--navy-hint)] mb-1">Schema (JSON-LD)</p>
               <p className="text-caption text-[var(--navy-hint)]">
-                {[blog.articleSchema && "Article", blog.faqPairs?.length && "FAQPage"].filter(Boolean).join(" + ")}
+                @graph: {[blog.articleSchema && "Article", blog.faqPairs?.length && "FAQPage"].filter(Boolean).join(" + ")}
               </p>
             </div>
-            <button
-              onClick={handleDownloadSchema}
-              className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-caption font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors flex items-center gap-1.5"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              Download JSON
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleCopySchema}
+                className={`rounded-3xl border px-3 py-1 text-caption font-medium transition-colors ${
+                  copiedSchema
+                    ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                    : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+                }`}
+              >
+                {copiedSchema ? "Copied" : "Copy JSON"}
+              </button>
+              <button
+                onClick={handleDownloadSchema}
+                className="rounded-3xl border border-[var(--border)] px-3 py-1 text-caption font-medium text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors flex items-center gap-1.5"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Download .json
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -48,3 +48,37 @@ export function buildArticleLd(schema: BlogArticleSchema): Record<string, unknow
     dateModified: schema.dateModified || schema.date,
   };
 }
+
+export function buildGraphLd(
+  articleSchema: BlogArticleSchema | null,
+  faqPairs: FaqPair[],
+): Record<string, unknown> | null {
+  const graph: Record<string, unknown>[] = [];
+
+  if (articleSchema) {
+    graph.push({
+      "@type": "Article",
+      headline: articleSchema.headline,
+      description: articleSchema.description,
+      author: { "@type": "Person", name: articleSchema.author },
+      publisher: { "@type": "Organization", name: articleSchema.publisher },
+      datePublished: articleSchema.date,
+      dateModified: articleSchema.dateModified || articleSchema.date,
+    });
+  }
+
+  const validFaq = faqPairs.filter((p) => p.question.trim() && p.answer.trim());
+  if (validFaq.length > 0) {
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: validFaq.map((p) => ({
+        "@type": "Question",
+        name: p.question,
+        acceptedAnswer: { "@type": "Answer", text: p.answer },
+      })),
+    });
+  }
+
+  if (graph.length === 0) return null;
+  return { "@context": "https://schema.org", "@graph": graph };
+}

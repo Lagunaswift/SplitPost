@@ -24,7 +24,7 @@ import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 import { GENERATION_MESSAGES, buildGenerationMessages, BLOG_OUTLINE_MESSAGES, BLOG_DRAFT_MESSAGES, BLOG_VALIDATION_MESSAGES } from "@/lib/loading-messages";
 import type { BlogOutline, BlogArticleSchema, FaqPair } from "@/lib/types";
-import { buildArticleLd, buildFaqPageLd } from "@/lib/json-ld";
+import { buildGraphLd } from "@/lib/json-ld";
 import { GenerationCardSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProjectPageSkeleton } from "@/components/ui/skeleton";
@@ -2451,29 +2451,6 @@ function BlogArticlePreview({ article, format }: { article: string; format: "htm
   );
 }
 
-function BlogCopyButton({ article, format }: { article: string; format: "html" | "markdown" }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(article);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  return (
-    <button
-      onClick={handleCopy}
-      className={`rounded-3xl border px-4 py-1.5 text-h6 transition-colors ${
-        copied
-          ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
-          : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
-      }`}
-    >
-      {copied ? "Copied" : `Copy ${format === "html" ? "HTML" : "Markdown"}`}
-    </button>
-  );
-}
-
 function BlogSchemaPanel({
   faqPairs,
   articleSchema,
@@ -2483,15 +2460,10 @@ function BlogSchemaPanel({
 }) {
   const [copied, setCopied] = useState(false);
 
-  const faqLd = buildFaqPageLd(faqPairs);
-  const articleLd = articleSchema ? buildArticleLd(articleSchema) : null;
-  const blocks = [articleLd, faqLd].filter((b): b is Record<string, unknown> => b !== null);
+  const graphLd = buildGraphLd(articleSchema, faqPairs);
+  if (!graphLd) return null;
 
-  if (blocks.length === 0) return null;
-
-  const jsonLd = blocks
-    .map((b) => `<script type="application/ld+json">\n${JSON.stringify(b, null, 2)}\n</script>`)
-    .join("\n");
+  const jsonLd = `<script type="application/ld+json">\n${JSON.stringify(graphLd, null, 2)}\n</script>`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(jsonLd);

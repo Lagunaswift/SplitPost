@@ -33,10 +33,11 @@ function slugify(s: string) {
 }
 
 async function downloadZip(images: CarouselImage[], projectName?: string, pillarLabel?: string) {
+  const prefix = projectName ? `${slugify(projectName)}_` : "";
   const zip = new JSZip();
   for (const img of images) {
     zip.file(
-      `slide-${String(img.slideIndex + 1).padStart(2, "0")}.png`,
+      `${prefix}slide-${String(img.slideIndex + 1).padStart(2, "0")}.png`,
       base64ToUint8Array(img.dataUrl),
     );
   }
@@ -139,7 +140,7 @@ export function CarouselPreview({ images, projectName, pillarLabel }: CarouselPr
             <div className="flex justify-center mt-2">
               <a
                 href={images[modalIdx].dataUrl}
-                download={`slide-${modalIdx + 1}.png`}
+                download={`${projectName ? `${slugify(projectName)}_` : ""}slide-${String(modalIdx + 1).padStart(2, "0")}.png`}
                 className="text-xs text-white/60 hover:text-white underline"
               >
                 Download this slide
