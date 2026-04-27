@@ -91,6 +91,33 @@ export interface Voice {
 
 export type LengthRegister = "short" | "medium" | "long";
 
+// ── REEL STYLES ─────────────────────────────────────────────────────────
+
+export type ReelStyle = "talking-head" | "app-demo" | "voiceover" | "product-showcase";
+
+export const REEL_STYLES: { id: ReelStyle; label: string; description: string }[] = [
+  {
+    id: "talking-head",
+    label: "Talking Head",
+    description: "Creator on camera with B-roll cutaways. Best for personal brands, coaches, consultants.",
+  },
+  {
+    id: "app-demo",
+    label: "App / Screen Demo",
+    description: "Screen recordings and UI walkthroughs. Best for SaaS, tech startups, apps.",
+  },
+  {
+    id: "voiceover",
+    label: "Voiceover",
+    description: "Faceless narration over footage. Best for media brands, agencies, educational content.",
+  },
+  {
+    id: "product-showcase",
+    label: "Product Showcase",
+    description: "Product shots, close-ups, demonstrations. Best for e-commerce and DTC brands.",
+  },
+];
+
 export interface Pillar {
   id: string;
   label: string;
@@ -154,6 +181,7 @@ export interface Project {
   carouselBranding?: CarouselBranding;
   blogSettings?: BlogSettings;
   leonardoStyle?: string;
+  reelStyle?: ReelStyle;
 }
 
 export interface Slide {

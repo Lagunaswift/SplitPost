@@ -309,11 +309,25 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `- Each body line must be under 15 words. If longer, split or compress.\n`;
   prompt += `- Body must follow the PAIPS emotional arc: agitate → intrigue → positive future → solution. If the body reads as five neutral facts with no escalation, restructure.\n`;
   prompt += `- Total spoken content (hook + body + CTA) must be 50-75 words. If over, cut the weakest line.\n`;
-  prompt += `- CTA must include BOTH a save/share prompt AND a keyword-automation trigger. If only one is present, add the missing element.\n`;
-  prompt += `- CTA keyword must be ONE word, all caps. The deliverable must be specifically named.\n`;
+
+  const reelStyle = project.reelStyle ?? "talking-head";
+  if (reelStyle === "talking-head") {
+    prompt += `- CTA must include BOTH a save/share prompt AND a keyword-automation trigger. If only one is present, add the missing element.\n`;
+    prompt += `- CTA keyword must be ONE word, all caps. The deliverable must be specifically named.\n`;
+    prompt += `- CTA keyword and deliverable must be topically matched to the reel content. If the keyword references a service or product not discussed in the reel body, replace it with a keyword derived from the reel's actual topic and a deliverable that extends the reel's educational content.\n`;
+  } else if (reelStyle === "app-demo") {
+    prompt += `- CTA must drive to product trial, signup, or feature discovery. Do NOT add DM keyword automation — app demos convert through product signup.\n`;
+    prompt += `- CTA must name the specific feature or outcome, not a generic benefit.\n`;
+  } else if (reelStyle === "voiceover") {
+    prompt += `- CTA must drive saves, follows, or content consumption. Do NOT add DM keyword automation — faceless brands build audience through content value.\n`;
+    prompt += `- CTA should promise more content (topic, frequency, or format), not personal interaction.\n`;
+  } else if (reelStyle === "product-showcase") {
+    prompt += `- CTA must drive to shop or product page. Use "link in bio" or "shop now" as the conversion path.\n`;
+    prompt += `- If an offer is mentioned (discount, bundle), it must be specific. Do not manufacture fake scarcity.\n`;
+  }
+
   prompt += `- Every body line must sound natural spoken aloud. Flag written-register phrases.\n`;
   prompt += `- VISUAL DIRECTION must have one line per body beat plus a pacing note and audio note. If missing, add them.\n`;
-  prompt += `- CTA keyword and deliverable must be topically matched to the reel content. If the keyword references a service or product not discussed in the reel body, replace it with a keyword derived from the reel's actual topic and a deliverable that extends the reel's educational content.\n`;
 
   prompt += `\n11. STRUCTURAL MARKERS — PRESERVE EXACTLY:\n`;
   prompt += `- Do NOT remove, rename, or reformat section markers like [COVER], [SLIDE 1], [CTA], [CAPTION], [HASHTAGS], [TWEET 1], [POST 1], [HOOK], [BODY], [BROLL], [VISUAL DIRECTION], [FRAME 1], [TITLE], [BODY], [LEONARDO_PROMPT].\n`;

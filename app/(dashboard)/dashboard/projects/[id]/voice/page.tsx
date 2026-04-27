@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { VoicePageSkeleton } from "@/components/ui/skeleton";
 import { getProject, updateProject } from "@/lib/db";
-import { Project, Voice, Pillar, SentencePattern, VoiceSources, CarouselBranding } from "@/lib/types";
+import { Project, Voice, Pillar, SentencePattern, VoiceSources, CarouselBranding, ReelStyle, REEL_STYLES } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { getDefaultCarouselBranding } from "@/lib/carousel-branding";
 import { BrandingPanel } from "@/components/carousel/BrandingPanel";
@@ -47,6 +47,7 @@ export default function VoiceEditorPage() {
   const [newPattern, setNewPattern] = useState<SentencePattern>({ description: "", badExample: "", goodExample: "" });
   const [newPillarName, setNewPillarName] = useState("");
   const [leonardoStyle, setLeonardoStyle] = useState("");
+  const [reelStyle, setReelStyle] = useState<ReelStyle>("talking-head");
 
   useEffect(() => {
     if (!user || !id) return;
@@ -58,6 +59,7 @@ export default function VoiceEditorPage() {
         setVoiceSources(p.voiceSources ?? {});
         setCarouselBranding(p.carouselBranding || getDefaultCarouselBranding(p.color));
         setLeonardoStyle(p.leonardoStyle || "");
+        setReelStyle(p.reelStyle || "talking-head");
         const matchedModel = AUTHORITY_MODELS.find((m) => m.label === p.voice.authorityModel);
         if (!matchedModel && p.voice.authorityModel) {
           setCustomAuthorityModel(p.voice.authorityModel);
@@ -71,8 +73,8 @@ export default function VoiceEditorPage() {
 
   // Auto-save: debounce voice state changes and persist
   const savePayload = useMemo(
-    () => JSON.stringify({ voice, pillars, voiceSources, carouselBranding, leonardoStyle }),
-    [voice, pillars, voiceSources, carouselBranding, leonardoStyle]
+    () => JSON.stringify({ voice, pillars, voiceSources, carouselBranding, leonardoStyle, reelStyle }),
+    [voice, pillars, voiceSources, carouselBranding, leonardoStyle, reelStyle]
   );
   const debouncedPayload = useDebounce(savePayload, 1500);
 
@@ -90,6 +92,7 @@ export default function VoiceEditorPage() {
         voiceSources,
         ...(carouselBranding && { carouselBranding }),
         leonardoStyle,
+        reelStyle,
       });
       setSaveState("saved");
       setLastSavedAt(new Date());
@@ -99,7 +102,7 @@ export default function VoiceEditorPage() {
     } finally {
       setSaving(false);
     }
-  }, [voice, pillars, voiceSources, carouselBranding, leonardoStyle, customAuthorityModel, project]);
+  }, [voice, pillars, voiceSources, carouselBranding, leonardoStyle, reelStyle, customAuthorityModel, project]);
 
   useEffect(() => {
     if (!initialLoadDone.current || !project || !voice) return;
@@ -725,6 +728,24 @@ export default function VoiceEditorPage() {
           placeholder="e.g., Clean editorial photography, warm lighting, muted earth tones"
           className="w-full px-4 py-3 rounded-xl border-[1.5px] border-[var(--border)] text-body-sm text-[var(--navy)] bg-[var(--card-bg)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
         />
+      </Section>
+
+      {/* Reel Style */}
+      <Section label="Reel Style">
+        <p className="text-caption text-[var(--navy-hint)] mb-2">
+          Controls how your Instagram Reel scripts are structured — visual direction, CTA approach, and filming instructions.
+        </p>
+        <SingleSelectRow
+          options={REEL_STYLES.map((s) => s.label)}
+          selected={REEL_STYLES.find((s) => s.id === reelStyle)?.label || "Talking Head"}
+          onChange={(label) => {
+            const match = REEL_STYLES.find((s) => s.label === label);
+            if (match) setReelStyle(match.id);
+          }}
+        />
+        <p className="text-caption text-[var(--navy-faint)] mt-2">
+          {REEL_STYLES.find((s) => s.id === reelStyle)?.description}
+        </p>
       </Section>
 
       {/* Carousel Style */}

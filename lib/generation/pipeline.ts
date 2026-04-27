@@ -85,7 +85,7 @@ export async function generateForPlatform(
     masterContent: safeContent,
     emotionalIntent: emotionalIntent as Generation["emotionalIntent"],
   });
-  const platformInstructions = getPlatformInstructions(platformId);
+  const platformInstructions = getPlatformInstructions(platformId, { reelStyle: project.reelStyle });
 
   // Build structured system param with cache_control on the static block.
   const cachedPrefix =

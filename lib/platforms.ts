@@ -1,4 +1,189 @@
-export function getPlatformInstructions(platformId: string): string {
+import type { ReelStyle } from "@/lib/types";
+
+interface ReelStyleInstructions {
+  scriptFraming: string;
+  hookPatterns: string;
+  bodyRules: string;
+  ctaRules: string;
+  visualDirection: string;
+}
+
+function getReelStyleInstructions(style: ReelStyle): ReelStyleInstructions {
+  switch (style) {
+    case "talking-head":
+      return {
+        scriptFraming:
+`This is a SPOKEN SCRIPT for filming, not written copy. Every line must sound natural read aloud or delivered to camera. If a sentence would not come out of someone's mouth in conversation, rewrite it.`,
+        hookPatterns:
+`(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
+- Mistake/Negative: "This one [X] mistake is costing you [Y]"
+- Contrarian: "Everything you have been told about [X] is wrong"
+- Curiosity gap: "This one number explains why your [X] stalled"
+- Direct callout: "If you are [specific person] doing [specific thing], stop"
+Do NOT open with a neutral fact. The first word must provoke or challenge.)`,
+        bodyRules:
+`BODY RULES:
+- No line over 15 words. Most should be 8-12.
+- Use contractions for natural spoken rhythm unless the voice profile explicitly bans them.
+- No written-register constructions: "furthermore", "in terms of", "this means that", "it is worth noting".
+- Read every line aloud. If you stumble, shorten it.`,
+        ctaRules:
+`(2-3 seconds. LAYERED CTA — combine a save/share prompt with a keyword-automation trigger. Two short sentences max.)
+
+Format: "[Save/share action] + [Comment KEYWORD for specific deliverable]"
+Example: "Save this for your next session. Comment PROGRAMME and I will DM you the full guide."
+
+CTA RULES:
+- The save/share prompt targets the two highest-weighted algorithmic signals (saves and DM sends).
+- The keyword trigger drives comment volume (strong algorithmic signal) and captures leads into DM automation.
+- The keyword must be ONE word, all caps, relevant to the content.
+- Name the specific deliverable. "I will DM you the guide" fails. "I will DM you the 12-week female strength protocol" passes.
+- Do NOT use "link in bio". This actively harms algorithmic distribution.
+- The keyword and deliverable MUST match the specific content of THIS reel, not the project's default offer or commercial service. If the reel is about female rep schemes, the keyword is PROGRAMME or TRIPLES and the deliverable is a rep scheme guide. If the reel is about bracing mechanics, the keyword is BRACING and the deliverable is a bracing protocol. Do NOT default to a generic booking CTA or reuse the same keyword across different content topics.`,
+        visualDirection:
+`(One line per body beat PLUS audio and transition notes. These are production instructions the creator uses when filming and editing.)
+
+Line 1: (camera angle, framing, text overlay content)
+Line 2: (camera change or punch-in for emphasis, text overlay swap)
+Line 3: (cut to B-roll or demonstration footage, describe what is in frame)
+Line 4: (back to talking head or new angle)
+Line 5: (direct to camera, closing energy)
+Pacing: (note that visual changes should happen every 2-3 seconds — specify jump cuts, punch-ins, or speed ramps between beats)
+Audio: ("Add trending audio track at 1% volume via Instagram audio library for algorithmic categorisation. Keep voiceover at 100%.")`,
+      };
+
+    case "app-demo":
+      return {
+        scriptFraming:
+`This is a VOICEOVER SCRIPT for screen recording, not on-camera delivery. The viewer watches a screen — your app, dashboard, or UI — while hearing narration. Every line must sound natural as voiceover narrating what the viewer sees. Write for someone watching a walkthrough, not someone watching a face.`,
+        hookPatterns:
+`(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
+- Mistake/Negative: "This one setting is why your [workflow] takes twice as long"
+- Contrarian: "Everyone uses [feature] wrong — here is what the docs do not tell you"
+- Curiosity gap: "This hidden feature cuts your [task] time in half"
+- Direct callout: "If your [dashboard/workflow] looks like this, you are leaving [outcome] on the table"
+Do NOT open with a neutral fact. The first word must provoke or challenge.)`,
+        bodyRules:
+`BODY RULES:
+- No line over 15 words. Most should be 8-12.
+- Each line narrates what is currently on screen. Focus on what the viewer sees and what it means for them.
+- Use "watch this", "see how", "notice that" sparingly — the visual should speak for itself.
+- Use contractions for natural spoken rhythm unless the voice profile explicitly bans them.
+- No written-register constructions: "furthermore", "in terms of", "this means that", "it is worth noting".
+- Read every line aloud. If you stumble, shorten it.`,
+        ctaRules:
+`(2-3 seconds. PRODUCT CTA — drive to trial, signup, or feature discovery. Two short sentences max.)
+
+Format: "[Value statement] + [Try free / Start your trial / Link in bio]"
+Example: "Set this up in under two minutes. Link in bio to start free."
+
+CTA RULES:
+- No DM keyword automation — screen demo audiences convert through product trial, not DMs.
+- Name the specific feature or outcome, not a generic benefit.
+- "Link in bio" is acceptable for app demos because the conversion path is product signup.
+- Two sentences maximum.`,
+        visualDirection:
+`(One line per body beat. These are screen recording and editing instructions.)
+
+Line 1: (which screen/page to show, cursor movement, text overlay describing the feature)
+Line 2: (zoom into specific UI element, highlight or circle annotation, text overlay swap)
+Line 3: (show the result — before/after, metric change, or completed workflow)
+Line 4: (back to full dashboard or next screen, transition note)
+Line 5: (final result screen or success state, closing energy)
+Pacing: (visual changes every 2-3 seconds — specify cursor movements, zoom-ins, highlight animations, or screen transitions between beats)
+Audio: ("Use upbeat background music at 10-15% volume. Voiceover at 100%.")`,
+      };
+
+    case "voiceover":
+      return {
+        scriptFraming:
+`This is a VOICEOVER SCRIPT for faceless video. No person appears on camera. The viewer watches stock footage, custom clips, motion graphics, or product footage while hearing narration. Every line must sound natural as voiceover. Write for someone listening while watching visuals they cannot control the pacing of.`,
+        hookPatterns:
+`(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
+- Mistake/Negative: "Most [audience] make this one mistake with [topic] — and it is costing them [consequence]"
+- Contrarian: "Everything you have been told about [topic] is backwards"
+- Curiosity gap: "There is one reason your [desired outcome] stalled — and it is not what you think"
+- Direct callout: "If you are still [common wrong approach], this changes everything"
+Do NOT open with a neutral fact. The first word must provoke or challenge.)`,
+        bodyRules:
+`BODY RULES:
+- No line over 15 words. Most should be 8-12.
+- Write for narration over footage. Do not reference being on camera, filming, or "looking at me".
+- Each line should pair naturally with a visual — describe concepts the viewer can picture.
+- Vary sentence rhythm for voiceover cadence — mix short punches with slightly longer explanatory lines.
+- Use contractions for natural spoken rhythm unless the voice profile explicitly bans them.
+- No written-register constructions: "furthermore", "in terms of", "this means that", "it is worth noting".
+- Read every line aloud. If you stumble, shorten it.`,
+        ctaRules:
+`(2-3 seconds. ENGAGEMENT CTA — drive saves, follows, or content consumption. Two short sentences max.)
+
+Format: "[Save/share action] + [Follow/subscribe prompt with specific promise]"
+Example: "Save this for later. Follow for one breakdown like this every week."
+
+CTA RULES:
+- Faceless accounts build audience through content value, not personal connection. The CTA should promise more content, not personal interaction.
+- No DM keyword automation — faceless brands rarely use DM funnels.
+- Save prompts are high-value for faceless accounts — they signal content worth returning to.
+- Name what the audience gets by following — topic, frequency, or format.`,
+        visualDirection:
+`(One line per body beat. These are footage selection and editing instructions for a faceless edit.)
+
+Line 1: (footage type: stock/custom/product. Describe the visual — what is in frame, mood, movement. Text overlay content.)
+Line 2: (footage change or zoom. New visual or angle. Text overlay swap.)
+Line 3: (cut to contrasting footage or data visualization. Describe what appears.)
+Line 4: (aspirational or outcome footage. Show the "after" state.)
+Line 5: (closing visual — logo, text card, or final product shot.)
+Pacing: (visual cuts every 2-3 seconds. Specify transitions: hard cut, crossfade, or zoom. Faceless edits need faster pacing than talking head to hold attention.)
+Audio: ("Add trending audio at 1-5% volume for algorithmic categorisation. Voiceover at 100%. Consider sound effects on key transitions.")`,
+      };
+
+    case "product-showcase":
+      return {
+        scriptFraming:
+`This is a VOICEOVER or TEXT-OVERLAY SCRIPT for product footage. The viewer watches the product — close-ups, unboxing, demonstrations, lifestyle shots. The script may be delivered as voiceover or as on-screen text synced to visuals. Every line must be tight enough for text overlay and natural enough for voiceover.`,
+        hookPatterns:
+`(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
+- Mistake/Negative: "You have been using [product category] that [specific failing]"
+- Contrarian: "Forget everything [category influencers] told you about [feature/material]"
+- Curiosity gap: "This is the one thing about [product] that [competitor users] do not know"
+- Direct callout: "If your [product category] [specific common problem], you need to see this"
+Do NOT open with a neutral fact. The first word must provoke or challenge.)`,
+        bodyRules:
+`BODY RULES:
+- No line over 15 words. Most should be 8-12.
+- Each line describes or reacts to what the viewer sees of the product.
+- Use sensory language — texture, weight, sound, speed, feel.
+- Do not write abstract benefit claims ("premium quality", "best in class"). Show the benefit through what the product DOES.
+- The product is the star — let it demonstrate, do not lecture about it.
+- Use contractions for natural spoken rhythm unless the voice profile explicitly bans them.
+- No written-register constructions: "furthermore", "in terms of", "this means that", "it is worth noting".
+- Read every line aloud. If you stumble, shorten it.`,
+        ctaRules:
+`(2-3 seconds. PURCHASE CTA — drive to shop or product page. Two short sentences max.)
+
+Format: "[Desire statement] + [Shop action with specificity]"
+Example: "Grab yours before they are gone. Shop the link in bio — 15% off this week."
+
+CTA RULES:
+- "Link in bio" or "Shop now" is the standard e-commerce conversion path. Use it directly.
+- If there is an offer (discount, limited edition, bundle), name it specifically.
+- Create scarcity only if genuine (limited stock, seasonal, time-limited offer). Do not manufacture fake urgency.
+- One sentence of desire, one sentence of action. Maximum two sentences.`,
+        visualDirection:
+`(One line per body beat. These are product filming and editing instructions.)
+
+Line 1: (opening shot: product hero shot or unboxing moment. Angle, lighting, background. Text overlay content.)
+Line 2: (close-up of key feature or texture. Slow motion or macro if applicable. Text overlay swap.)
+Line 3: (product in use — demonstration, application, or lifestyle context. Show the product doing its job.)
+Line 4: (result or transformation — before/after, or the product in its final context.)
+Line 5: (product beauty shot with branding visible. Closing energy, packaging or logo.)
+Pacing: (visual changes every 2-3 seconds. Product reels benefit from slow-motion close-ups mixed with quick cuts. Specify speed ramps on satisfying moments — pouring, clicking, applying.)
+Audio: ("Use trending audio at 5-10% volume. If voiceover, keep at 100%. If text-only, trending audio at 30-50% as the primary audio element.")`,
+      };
+  }
+}
+
+export function getPlatformInstructions(platformId: string, options?: { reelStyle?: ReelStyle }): string {
   switch (platformId) {
 
     // ── EXISTING PLATFORMS (improved) ─────────────────────────────────────
@@ -51,7 +236,7 @@ Heading: (one sentence call to action, max 15 words)
 Button: (2-5 words — a direct, actionable phrase the brand would actually use)
 
 [CAPTION]
-(Instagram caption — this is where all the depth, context, and nuance goes. Conversational, under 2200 characters. The caption tells the story. The slides are the scannable version.)
+(Instagram caption. Hard limit: 2,200 characters. Only the first 125 characters are visible in the feed before "more" — so the opening line MUST hook and make sense on its own. Structure: one punchy opening sentence (under 125 chars) → line break → 3-5 short paragraphs of depth/context → optional CTA line. Keep the total caption tight and scannable — aim for 800-1,200 characters. The caption tells the story. The slides are the scannable version.)
 
 [HASHTAGS]
 (3-5 hashtags only. Niche and specific to the content — not broad generic tags like #fitness or #motivation. Double-check spelling of every word in every hashtag.)
@@ -82,7 +267,7 @@ CTA RULES:
 Write an Instagram caption — this is a standalone text post, NOT a carousel. No slide markers, no [COVER], no [SLIDE] tags.
 
 STRUCTURE RULES:
-- Line 1 is the hook. It must work as a standalone statement visible before "more". A bold claim, specific number, or direct assertion.
+- Line 1 is the hook. Only the first 125 characters show in the feed before "more" — so the opening line MUST hook and make sense on its own. A bold claim, specific number, or direct assertion.
 - Use short paragraphs (1-2 sentences max). Hit return frequently — Instagram captions need white space.
 - Build toward the point. Let the structure create tension or deliver value progressively.
 - End with a question, CTA, or strong closing statement to drive engagement.
@@ -287,10 +472,11 @@ Return exactly this structure:
 [POST N]
 (Resolution — under 500 characters, add more POST blocks if needed up to 6 total)`;
 
-    case "instagram-reel":
+    case "instagram-reel": {
+      const style = getReelStyleInstructions(options?.reelStyle ?? "talking-head");
       return `OUTPUT FORMAT — INSTAGRAM REEL SCRIPT:
 
-This is a SPOKEN SCRIPT for filming, not written copy. Every line must sound natural read aloud or delivered to camera. If a sentence would not come out of someone's mouth in conversation, rewrite it.
+${style.scriptFraming}
 
 DURATION TARGET: 15-30 seconds total spoken time. This is the engagement sweet spot — long enough for substance, short enough for high completion rates. Do NOT write 45-60 seconds of content.
 
@@ -304,12 +490,7 @@ NARRATIVE FRAMEWORK — use the PAIPS structure:
 - Solution (line 5): The actionable takeaway. What to do differently, starting now.
 
 [HOOK]
-(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
-- Mistake/Negative: "This one [X] mistake is costing you [Y]"
-- Contrarian: "Everything you have been told about [X] is wrong"
-- Curiosity gap: "This one number explains why your [X] stalled"
-- Direct callout: "If you are [specific person] doing [specific thing], stop"
-Do NOT open with a neutral fact. The first word must provoke or challenge.)
+${style.hookPatterns}
 
 [BODY]
 (15-25 seconds. Exactly 5 lines following the PAIPS structure after the hook. Each line is ONE spoken beat — a single clause or short sentence delivered, paused, then cut to the next visual.)
@@ -320,36 +501,13 @@ Line 3: (INTRIGUE — the surprising mechanism, counter-intuitive fact, or refra
 Line 4: (POSITIVE FUTURE — what changes when they fix this. One line, grounded.)
 Line 5: (SOLUTION — the specific action. What to do differently.)
 
-BODY RULES:
-- No line over 15 words. Most should be 8-12.
-- Use contractions for natural spoken rhythm unless the voice profile explicitly bans them.
-- No written-register constructions: "furthermore", "in terms of", "this means that", "it is worth noting".
-- Read every line aloud. If you stumble, shorten it.
+${style.bodyRules}
 
 [CTA]
-(2-3 seconds. LAYERED CTA — combine a save/share prompt with a keyword-automation trigger. Two short sentences max.)
-
-Format: "[Save/share action] + [Comment KEYWORD for specific deliverable]"
-Example: "Save this for your next session. Comment PROGRAMME and I will DM you the full guide."
-
-CTA RULES:
-- The save/share prompt targets the two highest-weighted algorithmic signals (saves and DM sends).
-- The keyword trigger drives comment volume (strong algorithmic signal) and captures leads into DM automation.
-- The keyword must be ONE word, all caps, relevant to the content.
-- Name the specific deliverable. "I will DM you the guide" fails. "I will DM you the 12-week female strength protocol" passes.
-- Do NOT use "link in bio". This actively harms algorithmic distribution.
-- The keyword and deliverable MUST match the specific content of THIS reel, not the project's default offer or commercial service. If the reel is about female rep schemes, the keyword is PROGRAMME or TRIPLES and the deliverable is a rep scheme guide. If the reel is about bracing mechanics, the keyword is BRACING and the deliverable is a bracing protocol. Do NOT default to a generic booking CTA or reuse the same keyword across different content topics.
+${style.ctaRules}
 
 [VISUAL DIRECTION]
-(One line per body beat PLUS audio and transition notes. These are production instructions the creator uses when filming and editing.)
-
-Line 1: (camera angle, framing, text overlay content)
-Line 2: (camera change or punch-in for emphasis, text overlay swap)
-Line 3: (cut to B-roll or demonstration footage, describe what is in frame)
-Line 4: (back to talking head or new angle)
-Line 5: (direct to camera, closing energy)
-Pacing: (note that visual changes should happen every 2-3 seconds — specify jump cuts, punch-ins, or speed ramps between beats)
-Audio: ("Add trending audio track at 1% volume via Instagram audio library for algorithmic categorisation. Keep voiceover at 100%.")
+${style.visualDirection}
 
 [CAPTION]
 (One line. Max 80 characters. A teaser that makes someone watch — NOT a summary. NOT the hook repeated.)
@@ -364,6 +522,7 @@ SCRIPT RULES:
 - VISUAL DIRECTION is mandatory. The creator needs to know what to film.
 - The PAIPS structure is not optional. Label compliance is not required but the emotional arc must be present: pain → amplify → surprise → aspiration → action.
 - Do NOT include a word count in the output. The count is for your internal verification only.`;
+    }
 
     case "instagram-story":
       return `OUTPUT FORMAT — INSTAGRAM STORY:
