@@ -679,7 +679,7 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
             {isHtml ? (
               <div
                 className="prose prose-sm max-w-none text-[var(--navy-soft)] [&_h1]:text-[var(--navy)] [&_h1]:text-h3 [&_h1]:font-display [&_h2]:text-[var(--navy)] [&_h2]:text-h5 [&_h3]:text-[var(--navy)] [&_h3]:text-h6 [&_strong]:text-[var(--navy)] [&_a]:text-[var(--rose)] [&_a]:underline"
-                dangerouslySetInnerHTML={{ __html: blog.draft }}
+                dangerouslySetInnerHTML={{ __html: fullHtml }}
               />
             ) : (
               <pre className="whitespace-pre-wrap font-sans text-body-sm text-[var(--navy-soft)]">{blog.draft}</pre>
@@ -687,20 +687,6 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
           </div>
         )}
       </div>
-
-      {blog.faqPairs && blog.faqPairs.length > 0 && (
-        <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
-          <p className="text-overline uppercase text-[var(--navy-hint)] mb-3">FAQs</p>
-          <div className="space-y-3">
-            {blog.faqPairs.map((pair, i) => (
-              <div key={i}>
-                <p className="text-body-sm font-medium text-[var(--navy)]">{pair.question}</p>
-                <p className="mt-1 text-body-sm text-[var(--navy-soft)]">{pair.answer}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {graphLd && (
         <div className="rounded-2xl bg-[var(--card-bg)] p-5 border border-[var(--border)]">
