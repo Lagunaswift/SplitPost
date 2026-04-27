@@ -516,14 +516,24 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
   const isHtml = blog.outputFormat === "html";
 
   const handleCopySource = () => {
-    navigator.clipboard.writeText(blog.draft);
+    const faqSrc = blog.faqPairs && blog.faqPairs.length > 0
+      ? (isHtml
+          ? `\n<h2>FAQ</h2>\n${blog.faqPairs.map((p) => `<h3>${p.question}</h3>\n<p>${p.answer}</p>`).join("\n")}`
+          : `\n\n## FAQ\n${blog.faqPairs.map((p) => `\n### ${p.question}\n\n${p.answer}`).join("\n")}`)
+      : "";
+    navigator.clipboard.writeText(blog.draft + faqSrc);
     setCopiedSource(true);
     setTimeout(() => setCopiedSource(false), 2000);
   };
 
+  const faqHtml = blog.faqPairs && blog.faqPairs.length > 0
+    ? `<h2>FAQ</h2>\n${blog.faqPairs.map((p) => `<h3>${p.question}</h3>\n<p>${p.answer}</p>`).join("\n")}`
+    : "";
+  const fullHtml = faqHtml ? `${blog.draft}\n${faqHtml}` : blog.draft;
+
   const handleCopyRichText = async () => {
     if (!isHtml) {
-      navigator.clipboard.writeText(blog.draft);
+      navigator.clipboard.writeText(fullHtml);
       setCopiedRich(true);
       setTimeout(() => setCopiedRich(false), 2000);
       return;
@@ -531,14 +541,14 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
     try {
       await navigator.clipboard.write([
         new ClipboardItem({
-          "text/html": new Blob([blog.draft], { type: "text/html" }),
-          "text/plain": new Blob([blog.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()], { type: "text/plain" }),
+          "text/html": new Blob([fullHtml], { type: "text/html" }),
+          "text/plain": new Blob([fullHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()], { type: "text/plain" }),
         }),
       ]);
       setCopiedRich(true);
       setTimeout(() => setCopiedRich(false), 2000);
     } catch {
-      navigator.clipboard.writeText(blog.draft);
+      navigator.clipboard.writeText(fullHtml);
       setCopiedRich(true);
       setTimeout(() => setCopiedRich(false), 2000);
     }
