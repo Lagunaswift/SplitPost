@@ -1,4 +1,142 @@
-User-agent: *
+# SplitPost (splitpost.io) - robots.txt
+# Last updated: 2026-04-27
+# Strategy: Block AI TRAINING crawlers, allow AI SEARCH crawlers for discoverability
+# Source: github.com/ai-robots-txt/ai.robots.txt
+
+# =============================================================================
+# ALLOW: Search engines (keep these - they drive organic traffic)
+# =============================================================================
+User-agent: Googlebot
 Allow: /
 
+User-agent: Bingbot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+# =============================================================================
+# ALLOW: AI search/retrieval bots (these surface SplitPost in AI search results)
+# =============================================================================
+# ChatGPT live browsing - shows SplitPost when users ask about content tools
+User-agent: ChatGPT-User
+Allow: /
+
+# OpenAI search bot - powers ChatGPT search results
+User-agent: OAI-SearchBot
+Allow: /
+
+# Perplexity - AI search engine, good referral source
+User-agent: PerplexityBot
+Allow: /
+
+# =============================================================================
+# BLOCK: AI training crawlers (these scrape content to train models)
+# =============================================================================
+
+# OpenAI - model training
+User-agent: GPTBot
+Disallow: /
+
+# Anthropic - model training
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+# Google - AI/Gemini training (does NOT affect search rankings)
+User-agent: Google-Extended
+Disallow: /
+
+# Apple - AI model training (does NOT affect standard Applebot search)
+User-agent: Applebot-Extended
+Disallow: /
+
+# Common Crawl - open dataset used to train most LLMs
+User-agent: CCBot
+Disallow: /
+
+# ByteDance/TikTok - training crawler
+User-agent: Bytespider
+Disallow: /
+
+# Meta/Facebook - training crawler (sends zero referral traffic)
+User-agent: FacebookBot
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: Meta-ExternalAgent
+Disallow: /
+
+# Cohere - model training
+User-agent: cohere-ai
+Disallow: /
+
+# Diffbot - content extraction
+User-agent: Diffbot
+Disallow: /
+
+# Amazon - AI training
+User-agent: Amazonbot
+Disallow: /
+
+# AI2/Semantic Scholar
+User-agent: AI2Bot
+Disallow: /
+
+User-agent: Ai2Bot-Dolma
+Disallow: /
+
+# Webz.io / Omgili
+User-agent: omgili
+Disallow: /
+
+User-agent: omgilibot
+Disallow: /
+
+# Timpi
+User-agent: Timpibot
+Disallow: /
+
+# Kangaroo Bot
+User-agent: img2dataset
+Disallow: /
+
+# Scrapy-based generic crawlers
+User-agent: Scrapy
+Disallow: /
+
+# Semrush bot (aggressive crawler)
+User-agent: SemrushBot
+Disallow: /
+
+# AhrefsBot (aggressive crawler)
+User-agent: AhrefsBot
+Disallow: /
+
+# MJ12bot (Majestic SEO - aggressive)
+User-agent: MJ12bot
+Disallow: /
+
+# DataForSEO
+User-agent: DataForSeoBot
+Disallow: /
+
+# =============================================================================
+# BLOCK: Protect app routes from all crawlers
+# =============================================================================
+User-agent: *
+Disallow: /api/
+Disallow: /app/
+Disallow: /dashboard/
+Disallow: /auth/
+Disallow: /_next/
+
+# Sitemap
 Sitemap: https://splitpost.io/sitemap.xml
