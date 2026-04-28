@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LogoSvg } from "@/components/Logo";
 
 export default function VerifyEmailPage() {
-  const { firebaseUser, loading: authLoading, getIdToken } = useAuth();
+  const { firebaseUser, emailVerified, loading: authLoading, getIdToken, reloadAuth } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [resending, setResending] = useState(false);
@@ -43,31 +43,26 @@ export default function VerifyEmailPage() {
       return;
     }
 
-    if (firebaseUser.emailVerified) {
+    if (emailVerified) {
       completeVerification();
       return;
     }
 
     const comingBack = searchParams.get("verified") === "true";
     if (comingBack) {
-      firebaseUser.reload().then(() => {
-        if (firebaseUser.emailVerified) {
-          completeVerification();
-        }
+      reloadAuth().then(() => {
+        // emailVerified state will update via reloadAuth, triggering this effect again
       });
       return;
     }
 
     const interval = setInterval(async () => {
-      await firebaseUser.reload();
-      if (firebaseUser.emailVerified) {
-        clearInterval(interval);
-        completeVerification();
-      }
+      await reloadAuth();
+      // emailVerified state update will trigger this effect again
     }, 4000);
 
     return () => clearInterval(interval);
-  }, [authLoading, firebaseUser, searchParams, router, completeVerification]);
+  }, [authLoading, firebaseUser, emailVerified, searchParams, router, completeVerification, reloadAuth]);
 
   const handleResend = async () => {
     setResending(true);

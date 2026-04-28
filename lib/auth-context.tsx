@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -22,6 +22,7 @@ interface AuthState {
   sessionExpired: boolean;
   clearSessionExpired: () => void;
   getIdToken: () => Promise<string | null>;
+  reloadAuth: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<{ needsVerification: boolean }>;
   signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<{ created: boolean }>;
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [emailVerified, setEmailVerified] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const clearSessionExpired = () => setSessionExpired(false);
 
@@ -42,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
+      setEmailVerified(fbUser?.emailVerified ?? false);
       if (fbUser) {
         let dbUser = await getUser(fbUser.uid);
 
@@ -76,6 +79,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return unsub;
   }, []);
+
+  const reloadAuth = useCallback(async () => {
+    if (!firebaseUser) return;
+    await firebaseUser.reload();
+    setEmailVerified(firebaseUser.emailVerified);
+  }, [firebaseUser]);
 
   const signIn = async (email: string, password: string) => {
     await signInWithEmailAndPassword(getAuthInstance(), email, password);
@@ -157,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ firebaseUser, user, loading, emailVerified: firebaseUser?.emailVerified ?? false, sessionExpired, clearSessionExpired, getIdToken, signIn, signUp, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ firebaseUser, user, loading, emailVerified, sessionExpired, clearSessionExpired, getIdToken, reloadAuth, signIn, signUp, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );
