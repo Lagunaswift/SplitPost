@@ -158,4 +158,15 @@ export const roadmapItems: RoadmapSeedItem[] = [
     shippedAt: null,
     releasePostUrl: null,
   },
+  {
+    slug: "email-funnel-generator",
+    title: "Email funnel copy generator",
+    description:
+      "Generate multi-email sequences (3, 5, or 7 emails) from a single input. Describe a sequence goal, review an editable plan, then generate the full sequence with cross-email voice validation.",
+    bucket: "under_consideration",
+    tier: "agency",
+    order: 6,
+    shippedAt: null,
+    releasePostUrl: null,
+  },
 ];
