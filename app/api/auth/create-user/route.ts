@@ -157,14 +157,15 @@ export async function POST(request: NextRequest) {
 
       const { sendEmail, DEFAULT_FROM } = await import("@/lib/email");
       const { VerifyEmail } = await import("@/emails/VerifyEmail");
-      sendEmail({
+      const result = await sendEmail({
         to: email,
         subject: "Verify your email",
         react: VerifyEmail({ name: name ?? undefined, verificationLink }),
         from: DEFAULT_FROM,
-      }).catch((err) => {
-        logError("auth/create-user", "VERIFY.SEND_FAILED", err, { userId });
       });
+      if (!result.success) {
+        logError("auth/create-user", "VERIFY.SEND_FAILED", new Error(result.error ?? "unknown"), { userId });
+      }
     } catch (err) {
       logError("auth/create-user", "VERIFY.LINK_FAILED", err, { userId });
     }
