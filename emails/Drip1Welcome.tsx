@@ -74,7 +74,7 @@ export function Drip1Welcome({ name }: Drip1WelcomeProps) {
         already written and see what comes back.
       </Paragraph>
 
-      <Button href="https://splitpost.io/dashboard">
+      <Button href="https://splitpost.io/dashboard?utm_source=email&utm_medium=drip&utm_campaign=onboarding&utm_content=drip1">
         Try your first generation
       </Button>
     </Layout>

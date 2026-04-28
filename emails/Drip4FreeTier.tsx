@@ -28,7 +28,7 @@ export function Drip4FreeTier({ name: _name }: Drip4FreeTierProps) {
         voice without manual editing.
       </Paragraph>
 
-      <Button href="https://splitpost.io/dashboard">
+      <Button href="https://splitpost.io/dashboard?utm_source=email&utm_medium=drip&utm_campaign=onboarding&utm_content=drip4">
         Run your first generation
       </Button>
     </Layout>

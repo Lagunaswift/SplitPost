@@ -23,7 +23,7 @@ export function Reeng1Friction({ name: _name }: Reeng1FrictionProps) {
         Pick two platforms. Hit generate. The whole thing takes under a minute.
       </Paragraph>
 
-      <Button href="https://splitpost.io/dashboard">
+      <Button href="https://splitpost.io/dashboard?utm_source=email&utm_medium=drip&utm_campaign=reengagement&utm_content=reeng1">
         Try it now
       </Button>
     </Layout>

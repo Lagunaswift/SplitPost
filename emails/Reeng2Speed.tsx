@@ -32,7 +32,7 @@ export function Reeng2Speed() {
         the output is usable.
       </Paragraph>
 
-      <Button href="https://splitpost.io/dashboard">
+      <Button href="https://splitpost.io/dashboard?utm_source=email&utm_medium=drip&utm_campaign=reengagement&utm_content=reeng2">
         Paste something and try
       </Button>
     </Layout>

@@ -37,7 +37,7 @@ export function Drip2Problem({ name: _name }: Drip2ProblemProps) {
         If it only sounds roughly like you, you do.
       </Paragraph>
 
-      <Button href="https://splitpost.io/dashboard">
+      <Button href="https://splitpost.io/dashboard?utm_source=email&utm_medium=drip&utm_campaign=onboarding&utm_content=drip2">
         Try a generation
       </Button>
     </Layout>

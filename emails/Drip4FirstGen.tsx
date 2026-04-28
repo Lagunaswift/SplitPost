@@ -30,7 +30,7 @@ export function Drip4FirstGen({ name, remaining }: Drip4FirstGenProps) {
         You&apos;ve got {remaining} generation{remaining === 1 ? "" : "s"} left this month.
       </Paragraph>
 
-      <Button href="https://splitpost.io/dashboard">
+      <Button href="https://splitpost.io/dashboard?utm_source=email&utm_medium=drip&utm_campaign=onboarding&utm_content=drip4b">
         Open your generations
       </Button>
     </Layout>

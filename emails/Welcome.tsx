@@ -16,7 +16,7 @@ export function WelcomeEmail({ name }: WelcomeEmailProps) {
         Create a project, define your voice constraints, paste your content, and
         generate. Your rules are enforced on every line of every output.
       </Paragraph>
-      <Button href="https://splitpost.io/dashboard">Go to your dashboard</Button>
+      <Button href="https://splitpost.io/dashboard?utm_source=email&utm_medium=drip&utm_campaign=welcome&utm_content=welcome">Go to your dashboard</Button>
     </Layout>
   );
 }

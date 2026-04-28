@@ -34,7 +34,7 @@ export function Drip5Build({ name: _name }: Drip5BuildProps) {
         hitting the free cap or want more platforms, that&apos;s what Pro is for.
       </Paragraph>
 
-      <Button href="https://splitpost.io/dashboard/settings">
+      <Button href="https://splitpost.io/dashboard/settings?utm_source=email&utm_medium=drip&utm_campaign=onboarding&utm_content=drip5">
         See Pro plan
       </Button>
     </Layout>

@@ -85,7 +85,7 @@ export function Drip3Validator({ name: _name }: Drip3ValidatorProps) {
         the exact rewrite.
       </Paragraph>
 
-      <Button href="https://splitpost.io/dashboard">
+      <Button href="https://splitpost.io/dashboard?utm_source=email&utm_medium=drip&utm_campaign=onboarding&utm_content=drip3">
         See it in action
       </Button>
     </Layout>
