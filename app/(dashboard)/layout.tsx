@@ -14,7 +14,7 @@ import { ReauthModal } from "@/components/ui/ReauthModal";
 import { ProductTour, TourTriggerButton } from "@/components/ui/ProductTour";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, emailVerified, signOut } = useAuth();
   const { usage } = useUsage(user?.id);
   const router = useRouter();
 
@@ -23,6 +23,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.push("/login");
     }
   }, [loading, user, router]);
+
+  useEffect(() => {
+    if (!loading && user && !emailVerified) {
+      router.replace("/verify-email");
+    }
+  }, [loading, user, emailVerified, router]);
 
   if (loading) {
     return (

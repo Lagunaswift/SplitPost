@@ -127,14 +127,47 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 10. Schedule onboarding drip sequence (fire and forget)
-  try {
-    const { scheduleDripSequence } = await import("@/lib/drip");
-    scheduleDripSequence(userId, email, name ?? undefined).catch((err) => {
-      logError("auth/create-user", "DRIP.SCHEDULE_FAILED", err, { userId });
-    });
-  } catch (err) {
-    logError("auth/create-user", "DRIP.IMPORT_FAILED", err, { userId });
+  // 10. Email verification gate: Google users are already verified — schedule drips.
+  //     Email/password users need to verify first — send verification email.
+  if (authUser.emailVerified) {
+    try {
+      await db.collection("users").doc(userId).update({
+        emailVerifiedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      logError("auth/create-user", "VERIFY.STORE_FAILED", err, { userId });
+    }
+
+    try {
+      const { scheduleDripSequence } = await import("@/lib/drip");
+      scheduleDripSequence(userId, email, name ?? undefined).catch((err) => {
+        logError("auth/create-user", "DRIP.SCHEDULE_FAILED", err, { userId });
+      });
+    } catch (err) {
+      logError("auth/create-user", "DRIP.IMPORT_FAILED", err, { userId });
+    }
+  } else {
+    try {
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://splitpost.io";
+      const { getAdminAuth: getAuth } = await import("@/lib/firebase-admin");
+      const verificationLink = await getAuth().generateEmailVerificationLink(
+        email,
+        { url: `${appUrl}/verify-email?verified=true` }
+      );
+
+      const { sendEmail, DEFAULT_FROM } = await import("@/lib/email");
+      const { VerifyEmail } = await import("@/emails/VerifyEmail");
+      sendEmail({
+        to: email,
+        subject: "Verify your email",
+        react: VerifyEmail({ name: name ?? undefined, verificationLink }),
+        from: DEFAULT_FROM,
+      }).catch((err) => {
+        logError("auth/create-user", "VERIFY.SEND_FAILED", err, { userId });
+      });
+    } catch (err) {
+      logError("auth/create-user", "VERIFY.LINK_FAILED", err, { userId });
+    }
   }
 
   return Response.json({ ok: true });

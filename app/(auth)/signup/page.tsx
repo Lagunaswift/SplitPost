@@ -85,7 +85,7 @@ export default function SignupPage() {
         setLoading(false);
         return;
       }
-      await signUp(email, password, name, new Date().toISOString(), acquisitionSource, promoCode, firstBlogPost);
+      const { needsVerification } = await signUp(email, password, name, new Date().toISOString(), acquisitionSource, promoCode, firstBlogPost);
       posthog.capture("signup", { method: "password", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
       if (typeof window !== 'undefined' && window.rdt) {
         window.rdt('track', 'SignUp');
@@ -106,7 +106,7 @@ export default function SignupPage() {
         } catch {}
       }
 
-      router.push("/dashboard/projects/new");
+      router.push(needsVerification ? "/verify-email" : "/dashboard/projects/new");
     } catch {
       setError("Could not create account. Email may already be in use.");
     } finally {

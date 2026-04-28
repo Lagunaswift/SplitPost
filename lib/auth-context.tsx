@@ -18,11 +18,12 @@ interface AuthState {
   firebaseUser: FirebaseUser | null;
   user: User | null;
   loading: boolean;
+  emailVerified: boolean;
   sessionExpired: boolean;
   clearSessionExpired: () => void;
   getIdToken: () => Promise<string | null>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<void>;
+  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<{ needsVerification: boolean }>;
   signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<{ created: boolean }>;
   signOut: () => Promise<void>;
 }
@@ -80,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(getAuthInstance(), email, password);
   };
 
-  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => {
+  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null): Promise<{ needsVerification: boolean }> => {
     const cred = await createUserWithEmailAndPassword(getAuthInstance(), email, password);
     const token = await cred.user.getIdToken();
     const res = await fetch("/api/auth/create-user", {
@@ -95,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await cred.user.delete();
       throw new Error("Account creation failed");
     }
+    return { needsVerification: !cred.user.emailVerified };
   };
 
   const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null): Promise<{ created: boolean }> => {
@@ -155,7 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ firebaseUser, user, loading, sessionExpired, clearSessionExpired, getIdToken, signIn, signUp, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ firebaseUser, user, loading, emailVerified: firebaseUser?.emailVerified ?? false, sessionExpired, clearSessionExpired, getIdToken, signIn, signUp, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );

@@ -35,6 +35,7 @@ export interface User {
   emailPrefs?: {
     promotions: boolean;           // Default true. Set false on unsubscribe.
   };
+  emailVerifiedAt?: string;         // ISO date — set when user verifies email
   limitReachedEmailSent?: string;  // Period ID when limit email was last sent
 
   dripSequence?: {
