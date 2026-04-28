@@ -36,6 +36,30 @@ export interface User {
     promotions: boolean;           // Default true. Set false on unsubscribe.
   };
   limitReachedEmailSent?: string;  // Period ID when limit email was last sent
+
+  dripSequence?: {
+    scheduledEmailIds: {
+      drip1?: string;
+      drip2?: string;
+      drip3?: string;
+      drip4?: string;
+      drip5?: string;
+    };
+    scheduledAt: string;
+    cancelledAt?: string;
+    completedAt?: string;
+    drip4Replaced?: boolean;
+  };
+
+  reengagement?: {
+    sentAt: string;
+    scheduledEmailIds: {
+      reeng1?: string;
+      reeng2?: string;
+      reeng3?: string;
+    };
+    cancelledAt?: string;
+  };
 }
 
 // ── WORKSPACES ──────────────────────────────────────────────────────────

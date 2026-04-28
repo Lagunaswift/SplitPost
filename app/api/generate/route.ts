@@ -349,6 +349,57 @@ export async function POST(request: NextRequest) {
       await incrementUsage(userId);
     }
 
+    // 11b. Conditional drip branching + re-engagement cancellation
+    if (hasAnyContent && !isValidRetry) {
+      try {
+        const db = getAdminDb();
+        const userData = (await db.collection("users").doc(userId).get()).data();
+
+        if (
+          userData?.dripSequence?.scheduledEmailIds?.drip4 &&
+          !userData?.dripSequence?.drip4Replaced &&
+          userData?.generationsUsed === 1
+        ) {
+          const { cancelScheduledEmail, sendEmail: sendDripEmail, DRIP_FROM } = await import("@/lib/email");
+          await cancelScheduledEmail(userData.dripSequence.scheduledEmailIds.drip4);
+
+          const signupTime = new Date(userData.dripSequence.scheduledAt).getTime();
+          const replacementTime = signupTime + (144 + Math.floor(Math.random() * 6)) * 60 * 60 * 1000;
+          const now = Date.now();
+
+          if (replacementTime > now) {
+            const { Drip4FirstGen } = await import("@/emails/Drip4FirstGen");
+            const currentUsage = await checkUsageLimit(userId);
+            await sendDripEmail({
+              to: userData.email,
+              subject: userData.name ? `${userData.name}, what to try next` : "what to try next",
+              react: Drip4FirstGen({
+                name: userData.name || undefined,
+                remaining: currentUsage.limit - currentUsage.used,
+              }),
+              from: DRIP_FROM,
+              scheduledAt: new Date(replacementTime).toISOString(),
+            });
+          }
+
+          await db.collection("users").doc(userId).update({
+            "dripSequence.drip4Replaced": true,
+          });
+        }
+
+        if (userData?.reengagement?.scheduledEmailIds && !userData?.reengagement?.cancelledAt) {
+          const { cancelScheduledEmail } = await import("@/lib/email");
+          const ids = Object.values(userData.reengagement.scheduledEmailIds).filter(Boolean) as string[];
+          await Promise.allSettled(ids.map((id) => cancelScheduledEmail(id)));
+          await db.collection("users").doc(userId).update({
+            "reengagement.cancelledAt": new Date().toISOString(),
+          });
+        }
+      } catch (err) {
+        logError("generate", "DRIP.BRANCH_FAILED", err, { userId });
+      }
+    }
+
     // 12. Persist generation history — only successful results
     const successfulResults = results.filter((r) => !r.error);
     const failedPlatformIds = results.filter((r) => r.error).map((r) => r.platform);

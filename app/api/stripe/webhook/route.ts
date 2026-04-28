@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { grantBonusGenerations } from "@/lib/admin-actions";
+import { cancelScheduledEmail } from "@/lib/email";
 import Stripe from "stripe";
 import { User, PLAN_LIMITS } from "@/lib/types";
 import { getPostHogServer } from "@/lib/posthog-server";
@@ -135,6 +136,27 @@ export async function POST(request: NextRequest) {
             "trial.converted": true,
           });
           console.log("[stripe/webhook] Marked trial as converted for", userId);
+        }
+
+        // Cancel onboarding drip emails
+        if (userData?.dripSequence?.scheduledEmailIds) {
+          const ids = Object.values(userData.dripSequence.scheduledEmailIds).filter(Boolean) as string[];
+          await Promise.allSettled(ids.map((id) => cancelScheduledEmail(id)));
+          await getAdminDb().collection("users").doc(userId).update({
+            "dripSequence.cancelledAt": new Date().toISOString(),
+            "dripSequence.scheduledEmailIds": {},
+          });
+          console.log("[stripe/webhook] Cancelled drip sequence for", userId);
+        }
+
+        // Cancel re-engagement emails if active
+        if (userData?.reengagement?.scheduledEmailIds && !userData?.reengagement?.cancelledAt) {
+          const reengIds = Object.values(userData.reengagement.scheduledEmailIds).filter(Boolean) as string[];
+          await Promise.allSettled(reengIds.map((id) => cancelScheduledEmail(id)));
+          await getAdminDb().collection("users").doc(userId).update({
+            "reengagement.cancelledAt": new Date().toISOString(),
+          });
+          console.log("[stripe/webhook] Cancelled re-engagement for", userId);
         }
       } catch (err) {
         console.error("[stripe/webhook] Failed to mark trial as converted:", err);

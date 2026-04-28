@@ -127,17 +127,14 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 10. Send welcome email (fire and forget)
+  // 10. Schedule onboarding drip sequence (fire and forget)
   try {
-    const { sendEmail } = await import("@/lib/email");
-    const { WelcomeEmail } = await import("@/emails/Welcome");
-    sendEmail({
-      to: email,
-      subject: "Your SplitPost account is ready",
-      react: WelcomeEmail({ name: name ?? undefined }),
+    const { scheduleDripSequence } = await import("@/lib/drip");
+    scheduleDripSequence(userId, email, name ?? undefined).catch((err) => {
+      logError("auth/create-user", "DRIP.SCHEDULE_FAILED", err, { userId });
     });
   } catch (err) {
-    logError("auth/create-user", "EMAIL.WELCOME_FAILED", err, { userId });
+    logError("auth/create-user", "DRIP.IMPORT_FAILED", err, { userId });
   }
 
   return Response.json({ ok: true });
