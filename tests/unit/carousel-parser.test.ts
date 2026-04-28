@@ -123,7 +123,7 @@ Body: Content.`;
     expect(result.slides).toHaveLength(0);
   });
 
-  it("parses 8 content slides (full carousel)", () => {
+  it("parses 8 content slides (standard carousel)", () => {
     const slides = Array.from({ length: 8 }, (_, i) => {
       return `[SLIDE ${i + 1}]\nHeading: Point ${i + 1}\nBody: Content for slide ${i + 1}.`;
     }).join("\n\n");
@@ -132,6 +132,50 @@ Body: Content.`;
 
     const result = parseCarouselSlides(content);
     expect(result.slides).toHaveLength(8);
+    expect(result.cover).toBeTruthy();
+    expect(result.cta).toBeTruthy();
+  });
+
+  it("parses 3 content slides (compact carousel)", () => {
+    const content = `[COVER]
+Subtitle: Quick Tip
+Heading: One Thing You Need
+Description: A fast takeaway
+
+[SLIDE 1]
+Heading: The Truth
+Body: Most people overcomplicate this.
+
+[SLIDE 2]
+Heading: The Fix
+Body: Do this one thing instead.
+
+[SLIDE 3]
+Heading: The Result
+Body: You will see results in two weeks.
+
+[CTA]
+Subtitle: Free Guide
+Heading: Get the one-page protocol
+Button: Download now`;
+
+    const result = parseCarouselSlides(content);
+    expect(result.slides).toHaveLength(3);
+    expect(result.cover).toBeTruthy();
+    expect(result.cta).toBeTruthy();
+    expect(result.slides[0].heading).toBe("The Truth");
+    expect(result.slides[2].heading).toBe("The Result");
+  });
+
+  it("parses 5 content slides (compact carousel)", () => {
+    const slides = Array.from({ length: 5 }, (_, i) => {
+      return `[SLIDE ${i + 1}]\nHeading: Point ${i + 1}\nBody: Content for slide ${i + 1}.`;
+    }).join("\n\n");
+
+    const content = `[COVER]\nSubtitle: Test\nHeading: Hook\nDescription: Desc\n\n${slides}\n\n[CTA]\nSubtitle: CTA\nHeading: Get it\nButton: Download`;
+
+    const result = parseCarouselSlides(content);
+    expect(result.slides).toHaveLength(5);
     expect(result.cover).toBeTruthy();
     expect(result.cta).toBeTruthy();
   });

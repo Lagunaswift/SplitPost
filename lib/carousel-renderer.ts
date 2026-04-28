@@ -87,6 +87,27 @@ export function getAccentWord(heading: string): string {
   return words[words.length - 1] || "";
 }
 
+// ── Role map by slide count ──────────────────────────────────────────────
+
+type SlideRole = "rehook" | "stakes" | "insight" | "pivot" | "summary";
+
+export function getRoleMap(slideCount: number): Record<number, SlideRole> {
+  if (slideCount <= 3) {
+    return { 0: "rehook", 1: "insight", 2: "summary" };
+  }
+  if (slideCount === 4) {
+    return { 0: "rehook", 1: "insight", 2: "pivot", 3: "summary" };
+  }
+  if (slideCount === 5) {
+    return { 0: "rehook", 1: "stakes", 2: "insight", 3: "pivot", 4: "summary" };
+  }
+  if (slideCount === 7) {
+    return { 0: "rehook", 1: "stakes", 2: "insight", 3: "insight", 4: "insight", 5: "pivot", 6: "summary" };
+  }
+  // 8 slides (standard) or fallback
+  return { 0: "rehook", 1: "stakes", 2: "insight", 3: "insight", 4: "insight", 5: "pivot", 6: "insight", 7: "summary" };
+}
+
 // ── Map parsed data to visual slides ─────────────────────────────────────
 
 export function mapToVisualSlides(
@@ -117,17 +138,8 @@ export function mapToVisualSlides(
     });
   }
 
-  // Content slides
-  const roleMap: Record<number, "stakes" | "rehook" | "insight" | "pivot" | "summary"> = {
-    0: "rehook",
-    1: "stakes",
-    2: "insight",
-    3: "insight",
-    4: "insight",
-    5: "pivot",
-    6: "insight",
-    7: "summary",
-  };
+  // Content slides — role map adapts to slide count
+  const roleMap = getRoleMap(parsed.slides.length);
 
   parsed.slides.forEach((slide, i) => {
     slides.push({

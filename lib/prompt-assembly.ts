@@ -201,6 +201,28 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
     }
   }
 
+  if (platformId === "instagram-reel" || platformId === "tiktok-script") {
+    const useCommentTrigger = project.carouselBranding?.useCommentTrigger === true;
+
+    if (useCommentTrigger) {
+      platformBlock += `\n\nREEL CTA PATTERN — SHARE + COMMENT TRIGGER:`;
+      platformBlock += `\nThe [CTA] must open with a share prompt, then add a comment-keyword trigger.`;
+      platformBlock += `\nFormat: "[Share action targeting a specific person] + [Comment KEYWORD for specific deliverable]"`;
+      platformBlock += `\nExample: "Send this to someone who still thinks cardio burns more fat than lifting. Comment PROGRAMME and I will DM you the full guide."`;
+      platformBlock += `\n- The share prompt must name a specific person the viewer would send this to. "Share this" alone fails. "Send this to your training partner who skips warm-ups" passes.`;
+      platformBlock += `\n- The keyword must be ONE word, all caps, topically matched to this reel's content.`;
+      platformBlock += `\n- Name the specific deliverable. Generic fails.`;
+    } else {
+      platformBlock += `\n\nREEL CTA PATTERN — SHARE-FIRST:`;
+      platformBlock += `\nThe [CTA] must be a share prompt targeting a specific person the viewer would send this to.`;
+      platformBlock += `\nFormat: "Send this to [specific person] who [specific situation from this reel's content]"`;
+      platformBlock += `\nExample: "Send this to someone who still thinks they need to train to failure every set."`;
+      platformBlock += `\n- "Share this" or "Send this to a friend" alone fails — too generic. The viewer must be able to picture ONE specific person.`;
+      platformBlock += `\n- Do NOT use "Comment X below" or any keyword-trigger pattern.`;
+      platformBlock += `\n- Do NOT use "Save this for later" as the primary CTA. Save prompts can appear in the caption, not the spoken script.`;
+    }
+  }
+
   return { staticBlock, platformBlock };
 }
 
@@ -291,17 +313,19 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `\n9. CAROUSEL STRUCTURE (if applicable):\n`;
   prompt += `- If the text contains [COVER], [SLIDE], and [CTA] markers, validate the full structure.\n`;
   prompt += `- COVER must have Subtitle (3-5 words), Heading (3-7 words), and Description (max 15 words).\n`;
-  prompt += `- There must be exactly 8 content slides ([SLIDE 1] through [SLIDE 8]). If fewer, add slides. If more, merge or cut.\n`;
+  prompt += `- There must be between 3 and 8 content slides. Compact carousels (3-5 slides) and standard carousels (7-8 slides) are both valid. Do NOT add slides to pad a compact carousel to 8, and do NOT cut a standard carousel below 7. If the count is 6, either cut to 5 or expand to 7.\n`;
   prompt += `- Every content slide MUST have both a "Heading:" line (2-5 words) and a "Body:" line (one sentence, max 25 words). If either is missing, add it. If the Heading repeats the Body or is a full sentence, compress it to a 2-5 word label.\n`;
   prompt += `- SLIDE 1 must be a STANDALONE re-hook — a surprising or provocative claim that works without context from the cover. If the Body reads as a continuation of the cover, rewrite it as an independent attention-grabber.\n`;
-  prompt += `- SLIDE 2 must set stakes / "why it matters" — not a key point. If it reads as a standalone tip, rewrite the Body to frame the problem.\n`;
-  prompt += `- SLIDE 8 must be a summary/reinforcement — not new information. If the Body introduces a new point, rewrite as a compression of slides 1-7.\n`;
+  prompt += `- For standard carousels (7-8 slides): SLIDE 2 must set stakes / "why it matters" — not a key point. The final slide must be a summary/reinforcement — not new information.\n`;
+  prompt += `- For compact carousels (3-5 slides): The final slide must be a summary/takeaway unless the carousel is only 3 slides, in which case the third slide may be the core insight.\n`;
   prompt += `- CTA must have Subtitle (2-4 words), Heading (max 15 words), and Button (2-5 words).\n`;
   prompt += `- CTA Heading must complete the sentence "I want to..." from the reader's perspective. If it reads as a generic instruction rather than a specific promise, rewrite it.\n`;
   prompt += `- CTA Button must NOT be any of: "Click Here", "Learn More", "Submit", "Check it out", "More Info", "Like and Share", "Engage". If it matches any banned phrase, rewrite with a specific action verb and named deliverable.\n`;
   prompt += `- Do NOT add a [CTA] "Keyword:" line. The comment-trigger keyword, if any, lives inside the Button text (e.g. "Comment VOICE below") — never as a separate field.\n`;
   prompt += `- The [CAPTION] section carries the depth. Slides are compressed headlines only.\n`;
   prompt += `- The CTA deliverable must be topically matched to the carousel content. If the CTA references a service or product not discussed in the slides, replace it with a deliverable that extends the carousel's educational content.\n`;
+  prompt += `- SLIDE 1 SHAREABILITY: Slide 1 (the RE-HOOK) must contain a claim that would make the reader think of a specific person to send this to. If the Body states a generic fact without a "most people" or "common mistake" angle, rewrite it with a named wrong belief or behaviour.\n`;
+  prompt += `- CAPTION SAVE PROMPT: the final line of the [CAPTION] must be a save prompt that names a specific future situation. "Save this" or "Bookmark for later" fails. "Save this for the next time you [specific situation from this content]" passes. If missing or generic, add one.\n`;
 
   // 10. Reel script validation
   prompt += `\n10. REEL SCRIPT (if applicable):\n`;
@@ -312,9 +336,11 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
 
   const reelStyle = project.reelStyle ?? "talking-head";
   if (reelStyle === "talking-head") {
-    prompt += `- CTA must include BOTH a save/share prompt AND a keyword-automation trigger. If only one is present, add the missing element.\n`;
+    prompt += `- CTA must follow the CTA pattern specified in the generation prompt. If a share prompt is present, it must target a specific person type. If a comment keyword is present, it must be one word, all caps, topically matched.\n`;
     prompt += `- CTA keyword must be ONE word, all caps. The deliverable must be specifically named.\n`;
     prompt += `- CTA keyword and deliverable must be topically matched to the reel content. If the keyword references a service or product not discussed in the reel body, replace it with a keyword derived from the reel's actual topic and a deliverable that extends the reel's educational content.\n`;
+    prompt += `- SHAREABILITY CHECK: Read body Line 3 (the INTRIGUE beat). Could the viewer name a specific person they would send this to? If the line states a generic fact without a "most people" or "common mistake" angle, rewrite it so it calls out a specific wrong belief or behaviour someone the viewer knows would recognise in themselves.\n`;
+    prompt += `- CTA SHARE SPECIFICITY: If the CTA contains a share prompt, it must name a specific person type and situation. "Send this to a friend" fails. "Send this to your training partner who still does static stretching before squats" passes. If generic, rewrite with a specific person and behaviour from the reel's content.\n`;
   } else if (reelStyle === "app-demo") {
     prompt += `- CTA must drive to product trial, signup, or feature discovery. Do NOT add DM keyword automation — app demos convert through product signup.\n`;
     prompt += `- CTA must name the specific feature or outcome, not a generic benefit.\n`;
@@ -328,11 +354,18 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
 
   prompt += `- Every body line must sound natural spoken aloud. Flag written-register phrases.\n`;
   prompt += `- VISUAL DIRECTION must have one line per body beat plus a pacing note and audio note. If missing, add them.\n`;
+  prompt += `- CAPTION SAVE PROMPT: if the [CAPTION] has two lines, the second must be a save prompt naming a specific situation. If it repeats the hook or is generic ("save this"), rewrite it.\n`;
 
   prompt += `\n11. STRUCTURAL MARKERS — PRESERVE EXACTLY:\n`;
   prompt += `- Do NOT remove, rename, or reformat section markers like [COVER], [SLIDE 1], [CTA], [CAPTION], [HASHTAGS], [TWEET 1], [POST 1], [HOOK], [BODY], [BROLL], [VISUAL DIRECTION], [FRAME 1], [TITLE], [BODY], [LEONARDO_PROMPT].\n`;
   prompt += `- These markers are parsed by downstream code. Changing "[SLIDE 1]" to "**Slide 1**" or "Slide 1:" will break the output.\n`;
   prompt += `- Only edit the content between markers, never the markers themselves.\n`;
+
+  // 12. Value density — cross-platform
+  prompt += `\n12. VALUE DENSITY (all platforms):\n`;
+  prompt += `- SPECIFICITY COUNT: scan the entire output for specific nouns — named methods, named tools, specific numbers, named mistakes, named time periods, named body parts, named frameworks. If the total count is fewer than 3 across the whole output, the content is too abstract. Rewrite the weakest lines to include concrete specifics drawn from the master content.\n`;
+  prompt += `- TAKEAWAY TEST: could the reader do something differently after reading this that they could not do before? If the content restates common knowledge without a specific mechanism, technique, or method, rewrite to add one actionable detail. "Warm up before training" fails. "Spend 90 seconds on the couch stretch before any squat session" passes.\n`;
+  prompt += `- Do NOT invent specifics that are not present in or derivable from the master content. If the master content is too thin for three specifics, work with what exists — do not fabricate.\n`;
 
   prompt += `\nCRITICAL OUTPUT RULES:`;
   prompt += `\n- Do NOT write "I need to check...", "Let me review...", "Checking for...", or any analysis.`;

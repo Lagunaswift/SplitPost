@@ -28,18 +28,12 @@ Do NOT open with a neutral fact. The first word must provoke or challenge.)`,
 - No written-register constructions: "furthermore", "in terms of", "this means that", "it is worth noting".
 - Read every line aloud. If you stumble, shorten it.`,
         ctaRules:
-`(2-3 seconds. LAYERED CTA — combine a save/share prompt with a keyword-automation trigger. Two short sentences max.)
-
-Format: "[Save/share action] + [Comment KEYWORD for specific deliverable]"
-Example: "Save this for your next session. Comment PROGRAMME and I will DM you the full guide."
+`(2-3 seconds. One or two short sentences max.)
 
 CTA RULES:
-- The save/share prompt targets the two highest-weighted algorithmic signals (saves and DM sends).
-- The keyword trigger drives comment volume (strong algorithmic signal) and captures leads into DM automation.
-- The keyword must be ONE word, all caps, relevant to the content.
-- Name the specific deliverable. "I will DM you the guide" fails. "I will DM you the 12-week female strength protocol" passes.
+- The CTA format is injected by the system based on project settings. Follow the REEL CTA PATTERN instructions above exactly.
 - Do NOT use "link in bio". This actively harms algorithmic distribution.
-- The keyword and deliverable MUST match the specific content of THIS reel, not the project's default offer or commercial service. If the reel is about female rep schemes, the keyword is PROGRAMME or TRIPLES and the deliverable is a rep scheme guide. If the reel is about bracing mechanics, the keyword is BRACING and the deliverable is a bracing protocol. Do NOT default to a generic booking CTA or reuse the same keyword across different content topics.`,
+- The CTA must be topically matched to THIS reel's content, not the project's default offer.`,
         visualDirection:
 `(One line per body beat PLUS audio and transition notes. These are production instructions the creator uses when filming and editing.)
 
@@ -191,16 +185,48 @@ export function getPlatformInstructions(platformId: string, options?: { reelStyl
     case "instagram":
       return `OUTPUT FORMAT — INSTAGRAM CAROUSEL:
 
-STRUCTURE — 10 visual slides total (cover + 8 content + CTA). Each slide position has a specific job:
+FIRST: Read the master content and decide which format fits best:
+
+FORMAT A — COMPACT (3-5 content slides). Use when the master content makes ONE core point, delivers a quick tip, shares a single actionable takeaway, or is a high-impact statement that does not need extended development. Total slides: cover + 3-5 content + CTA.
+
+FORMAT B — STANDARD (7-8 content slides). Use when the master content has multiple distinct insights, builds an educational argument, tells a layered story, or covers a topic that benefits from depth. Total slides: cover + 7-8 content + CTA.
+
+Choose the format BEFORE writing. Do NOT pad a compact idea to fill 8 slides. Do NOT compress a rich topic into 3 slides. Match the format to the content's natural depth.
+
+── SHARED STRUCTURE (both formats) ──
 
 [COVER]
 Subtitle: (3-5 word topic label — the angle or category, e.g. "Training Myth Debunked")
 Heading: (the hook — a provocative or curiosity-driven claim drawn from the master content's strongest insight, 3-7 words. NOT the pillar name. e.g. "Your Core Training Is Incomplete")
 Description: (one sentence expanding the hook, max 15 words — give the reader a reason to swipe)
 
+── FORMAT A: COMPACT (3-5 content slides) ──
+
+[SLIDE 1]
+Heading: (2-5 word label)
+Body: (RE-HOOK — a surprising standalone claim that works as an entry point. Instagram re-serves slide 2 to users who missed the cover. Max 25 words.)
+
+[SLIDE 2]
+Heading: (2-5 word label)
+Body: (KEY INSIGHT — the core value point. Max 25 words.)
+
+[SLIDE 3]
+Heading: (2-5 word label)
+Body: (SUMMARY or SECOND INSIGHT — if 3 slides, this is the takeaway compression. If 4-5 slides, this is a second value point. Max 25 words.)
+
+[SLIDE 4] (optional — include if 4-5 slides)
+Heading: (2-5 word label)
+Body: (PIVOT or INSIGHT — a reframe or additional value point. Max 25 words.)
+
+[SLIDE 5] (optional — include if 5 slides)
+Heading: (2-5 word label)
+Body: (SUMMARY — reinforce the core takeaway. Not new information. Max 25 words.)
+
+── FORMAT B: STANDARD (7-8 content slides) ──
+
 [SLIDE 1]
 Heading: (2-5 word label, e.g. "The Uncomfortable Truth")
-Body: (RE-HOOK — a surprising, counterintuitive, or emotionally provocative standalone claim. This slide MUST work as an entry point — Instagram's algorithm re-serves carousels showing slide 2 to users who scrolled past the first time. One sentence, max 25 words. Do NOT make this a continuation of the cover.)
+Body: (RE-HOOK — a surprising, counterintuitive, or emotionally provocative standalone claim. This slide MUST work as an entry point — Instagram's algorithm re-serves carousels showing slide 2 to users who scrolled past the first time. One sentence, max 25 words. Do NOT make this a continuation of the cover. Optimise for shares: the reader should think of a specific person who needs to see this. "Most people" or "common mistake" framing works because it triggers "I need to send this to someone who does this".)
 
 [SLIDE 2]
 Heading: (2-5 word label for this slide's idea, e.g. "The Silent Decline")
@@ -226,9 +252,11 @@ Body: (PIVOT / REFRAME — shift perspective. Challenge an assumption, introduce
 Heading: (2-5 word label)
 Body: (KEY INSIGHT or PRACTICAL APPLICATION — either a final piece of value or a concrete action the reader can take. One sentence, max 25 words.)
 
-[SLIDE 8]
+[SLIDE 8] (optional — include if 8 slides)
 Heading: (2-5 word label, e.g. "The Bottom Line")
-Body: (SUMMARY — reinforce the core takeaway. One sentence, max 25 words. Not new information — a compression of slides 1-7. This is the last thing they read before the CTA.)
+Body: (SUMMARY — reinforce the core takeaway. One sentence, max 25 words. Not new information — a compression of earlier slides. This is the last thing they read before the CTA.)
+
+── SHARED CLOSING (both formats) ──
 
 [CTA]
 Subtitle: (2-4 words framing the offer — e.g. "Free Week Trial", "Alpha Access", "Start Free")
@@ -236,13 +264,19 @@ Heading: (one sentence call to action, max 15 words)
 Button: (2-5 words — a direct, actionable phrase the brand would actually use)
 
 [CAPTION]
-(Instagram caption. Hard limit: 2,200 characters. Only the first 125 characters are visible in the feed before "more" — so the opening line MUST hook and make sense on its own. Structure: one punchy opening sentence (under 125 chars) → line break → 3-5 short paragraphs of depth/context → optional CTA line. Keep the total caption tight and scannable — aim for 800-1,200 characters. The caption tells the story. The slides are the scannable version.)
+(Instagram caption. Hard limit: 2,200 characters. Only the first 125 characters are visible in the feed before "more" — so the opening line MUST hook and make sense on its own. Keep the total caption tight and scannable — aim for 800-1,200 characters. The caption tells the story. The slides are the scannable version.
+
+CAPTION RULES:
+- The first line of the caption should be a share hook: "Send this to your [specific person] who [specific behaviour from this content]." This goes above the depth content, not buried at the end.
+- The final line of the caption must be a save prompt. Not "save this for later" — too generic. Name the specific situation when they will need this information. Example: "Save this for the next time you programme a deload week and forget which variables to keep." The reader must picture a future moment where pulling up this post solves a problem.
+- If the caption includes a question for the reader, place it between the share hook and the save prompt.
+- Structure: share hook → depth → question (optional) → save prompt.)
 
 [HASHTAGS]
 (3-5 hashtags only. Niche and specific to the content — not broad generic tags like #fitness or #motivation. Double-check spelling of every word in every hashtag.)
 
 CRITICAL SLIDE RULES:
-- Every content slide (1-8) MUST have both a Heading and a Body on separate lines with their prefixes.
+- Every content slide MUST have both a Heading and a Body on separate lines with their prefixes.
 - Heading is 2-5 words. It is the scannable label for the idea — not a sentence, not a repeat of the body.
 - Body is ONE sentence, maximum 25 words. Hard limit.
 - Heading and Body serve different purposes. The Heading is what the eye reads first at 40px bold. The Body is the supporting sentence at 32px regular weight underneath. Do NOT make them redundant.
@@ -251,7 +285,7 @@ CRITICAL SLIDE RULES:
 - Do NOT put explanations, evidence, or multiple sentences in a single Body field.
 - COVER and CTA are separate from the content slides. They frame the carousel, not deliver the value.
 - The COVER heading must be a HOOK, not a topic label. Pull the most surprising or counterintuitive claim from the master content.
-- SLIDE 2 must function as a STANDALONE hook. Instagram shows this slide to users who missed the cover. It must grab attention without context from slide 1.
+- SLIDE 1 must function as a STANDALONE hook. Instagram shows this slide to users who missed the cover. It must grab attention without context from the cover.
 
 CTA RULES:
 - The CTA must be SPECIFIC. It names what the reader gets. "Get a free resource" fails. "Get the 12-week over-40 strength protocol" passes.
@@ -277,7 +311,11 @@ STRUCTURE RULES:
 Write the caption first, then add hashtags on a separate section:
 
 [CAPTION]
-(The full Instagram caption)
+(The full Instagram caption.
+
+CAPTION RULES:
+- The final line of the caption must be a save prompt. Not "save this for later" — too generic. Name the specific situation when they will need this information. Example: "Save this for the next time you programme a deload week and forget which variables to keep." The reader must picture a future moment where pulling up this post solves a problem.
+- If the caption includes a question for the reader, place it BEFORE the save prompt, not after. The save prompt is always the closer.)
 
 [HASHTAGS]
 (3-5 hashtags only. Niche and specific — not broad generic tags. Double-check spelling.)`;
@@ -431,7 +469,10 @@ THREAD RULES:
 - Each tweet MUST be under 280 characters. Count every character including spaces and punctuation.
 - Tweet 1 is the hook: a standalone claim, surprising stat, or question that makes someone stop. It must work without reading the rest of the thread.
 - Tweets 2 through N-1 each advance exactly one idea. No padding, no filler, no transitions like "With that said..." or "Now let's look at...".
-- Final tweet is the payoff: conclusion, CTA, or the sharpest line in the thread. Make it the most quotable.
+- Final tweet is the resolution. Two options:
+  a) A specific, actionable takeaway that makes the reader bookmark the thread. "The three-rep rule" or "the 90-second test" — name the thing.
+  b) A share prompt: "RT this if you know someone who [specific behaviour from the thread]."
+  Pick whichever fits the content better. Do not combine both in one tweet.
 - Vary sentence length within tweets. Short punches work well.
 - Do not number the tweets in your output — the format below handles numbering.
 - No hashtags in the thread body. The final tweet may include 1-2 niche hashtags if directly relevant — never a block of hashtags.
@@ -458,7 +499,10 @@ THREAD RULES:
 - Each post MUST be under 500 characters. Count carefully.
 - Post 1 is the hook: a direct claim, question, or observation. Threads rewards authenticity over cleverness.
 - Middle posts develop one idea each. Conversational, direct. First person works well.
-- Final post is the resolution: a takeaway, question for the reader, or a strong closing thought.
+- Final post is the resolution. End with one of:
+  a) A named takeaway specific enough to save: name the method, the number, the test. Generic closers ("keep this in mind") fail.
+  b) A share prompt: "Send this to someone who [specific behaviour]."
+  Do not combine both. Pick the one that fits.
 - No hashtags — they do not perform on Threads.
 - Slightly more casual than Twitter. Contractions and natural speech patterns are fine.
 
@@ -485,7 +529,7 @@ Word count guide: spoken English averages 2.5 words per second. A 20-second scri
 NARRATIVE FRAMEWORK — use the PAIPS structure:
 - Problem (hook): Target a specific pain point. Not a neutral fact. Use a "mistake", "contrarian", or "curiosity gap" formula. The viewer must feel called out or intrigued within 1.5 seconds.
 - Agitate (line 1-2): Amplify the consequence. What are they losing, stalling on, or risking by not knowing this?
-- Intrigue (line 3): Introduce the surprising mechanism or counter-intuitive fact. This is the mid-video pattern interrupt that stops them assuming they know the answer.
+- Intrigue (line 3): Introduce the surprising mechanism or counter-intuitive fact. This is the mid-video pattern interrupt that stops them assuming they know the answer. Optimise for shareability — the viewer should think of a specific person who needs to hear this.
 - Positive future (line 4): One line showing what changes when they fix this. Brief. Aspirational but grounded.
 - Solution (line 5): The actionable takeaway. What to do differently, starting now.
 
@@ -497,7 +541,7 @@ ${style.hookPatterns}
 
 Line 1: (AGITATE — amplify the problem. What is this costing them?)
 Line 2: (AGITATE/INTRIGUE bridge — start revealing why this happens)
-Line 3: (INTRIGUE — the surprising mechanism, counter-intuitive fact, or reframe)
+Line 3: (INTRIGUE — the surprising mechanism, counter-intuitive fact, or reframe. This line should make the viewer think of a specific person they know. "Most people think X but actually Y" or a named-mistake pattern works because it triggers "I need to send this to someone who does X".)
 Line 4: (POSITIVE FUTURE — what changes when they fix this. One line, grounded.)
 Line 5: (SOLUTION — the specific action. What to do differently.)
 
@@ -510,7 +554,10 @@ ${style.ctaRules}
 ${style.visualDirection}
 
 [CAPTION]
-(One line. Max 80 characters. A teaser that makes someone watch — NOT a summary. NOT the hook repeated.)
+(Two lines max. Total under 150 characters.
+Line 1: A teaser that makes someone watch — NOT a summary. NOT the hook repeated.
+Line 2: A save prompt naming the specific situation when this is useful. Example: "Save this before your next heavy squat day."
+If both lines cannot fit under 150 characters, keep only the teaser.)
 
 [HASHTAGS]
 (3-5 niche hashtags. Specific to the content. Not broad tags like #fitness or #gym. Check spelling.)

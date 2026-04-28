@@ -277,7 +277,7 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
         </div>
       </div>
 
-      {/* Comment-trigger CTA toggle */}
+      {/* CTA strategy toggle */}
       <div>
         <label className="flex items-start gap-3 cursor-pointer">
           <input
@@ -288,12 +288,13 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
           />
           <div>
             <div className="text-sm font-medium text-[var(--navy)]">
-              Use comment-trigger CTA (Instagram only)
+              Use comment-trigger CTAs (Instagram only)
             </div>
             <div className="text-xs text-[var(--navy-hint)] mt-0.5 leading-relaxed">
-              Generates &ldquo;Comment KEYWORD below&rdquo; CTAs for Instagram DM automation.
-              Only enable if you have ManyChat or similar set up. LinkedIn carousels
-              always use voice-driven CTAs regardless of this setting.
+              {branding.useCommentTrigger
+                ? <>Generates &ldquo;Comment KEYWORD below&rdquo; CTAs for Instagram DM automation (carousels and Reels). Only keep this on if you have ManyChat or similar set up. Share prompts are still included alongside the keyword trigger.</>
+                : <>CTAs will use share-first prompts (&ldquo;Send this to someone who...&rdquo;) optimised for algorithmic reach. No comment-keyword patterns. Enable this toggle if you use ManyChat or similar DM automation.</>
+              }
             </div>
           </div>
         </label>
