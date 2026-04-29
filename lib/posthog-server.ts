@@ -29,7 +29,12 @@
 
 import { PostHog } from "posthog-node";
 
+const INTERNAL_UIDS = new Set([
+  "1uFFq84ragZkeV75QbZQk4RN81t2",
+]);
+
 let instance: PostHog | null = null;
+let proxy: PostHog | null = null;
 
 function initPostHog(): PostHog | null {
   const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN;
@@ -57,5 +62,20 @@ export function getPostHogServer(): PostHog | null {
   if (instance === null) {
     instance = initPostHog();
   }
-  return instance;
+  if (!instance) return null;
+
+  if (proxy === null) {
+    proxy = new Proxy(instance, {
+      get(target, prop, receiver) {
+        if (prop === "capture") {
+          return (args: Parameters<PostHog["capture"]>[0]) => {
+            if (args.distinctId && INTERNAL_UIDS.has(args.distinctId)) return;
+            return target.capture(args);
+          };
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+  }
+  return proxy;
 }
