@@ -329,6 +329,14 @@ export default function VoiceEditorPage() {
             />
           </div>
           <div>
+            <label className="text-h6 mb-1.5 block">Spelling</label>
+            <SingleSelectRow
+              options={["American English", "British English"]}
+              selected={voice.spellingConvention === "british" ? "British English" : "American English"}
+              onChange={(v) => updateVoice({ spellingConvention: v === "British English" ? "british" : "american" })}
+            />
+          </div>
+          <div>
             <label className="text-h6 mb-1.5 block">Emoji</label>
             <SingleSelectRow
               options={["Never", "Sparingly", "Frequently"]}

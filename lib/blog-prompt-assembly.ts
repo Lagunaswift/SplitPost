@@ -101,8 +101,14 @@ export function assembleBlogDraftPrompt(
   }
 
   staticBlock += v.contractions
-    ? `\n- USE contractions (conversational tone).`
-    : `\n- No contractions (use "do not" not "don't", "is not" not "isn't", etc).`;
+    ? `\n- USE contractions everywhere, including in headings and subheadings (don't, isn't, won't, can't). Never expand to "do not", "is not", "will not" in any position.`
+    : `\n- No contractions anywhere, including headings (use "do not" not "don't", "is not" not "isn't", etc).`;
+
+  if (v.spellingConvention === "british") {
+    staticBlock += `\n- Use British English throughout: -ise not -ize (organise, optimise, recognise), -our not -or (colour, behaviour), -re not -er (centre, metre), -ce not -se for nouns (defence, licence). Use "got" not "gotten".`;
+  } else {
+    staticBlock += `\n- Use American English throughout: -ize not -ise (organize, optimize, recognize), -or not -our (color, behavior), -er not -re (center, meter), -se not -ce for nouns (defense, license). Use "gotten" not "got" where appropriate.`;
+  }
 
   if (v.emojiUse === "never") staticBlock += `\n- No emojis.`;
   if (v.exclamationMarks === "never") staticBlock += `\n- No exclamation marks.`;
@@ -154,6 +160,12 @@ export function assembleBlogDraftPrompt(
   staticBlock += `\n- Never start consecutive paragraphs with the same word or grammatical structure.`;
   staticBlock += `\n- Vary sentence length. Mix short declarative sentences with longer compound ones.`;
   staticBlock += `\n- Do not pad for word count. Write until the argument is complete, then stop.`;
+
+  staticBlock += `\n\nFABRICATION RULES:`;
+  staticBlock += `\n- NEVER invent first-person data, tracking results, personal experiments, or specific metrics that the writer did not provide in the topic brief.`;
+  staticBlock += `\n- NEVER write sentences like "I tracked X over Y months" or "I tested this with Z clients" unless the topic input contains that data.`;
+  staticBlock += `\n- If an example would strengthen the argument, use a clearly hypothetical framing: "Say you publish six formats per blog post" or "A founder publishing four times a week across three platforms."`;
+  staticBlock += `\n- Specific numbers are fine when they describe general facts or calculations. They are not fine when attributed to the writer's personal experience without source material.`;
 
   const wordTarget = { short: "~500", medium: "~1,000", long: "~1,500" }[targetLength];
 
@@ -212,7 +224,7 @@ export function assembleBlogDraftPrompt(
 
   if (blogSettings.includeMetadata) {
     draftInstructions += `\n\nSEO METADATA — include at the very end, after the article, on new lines:`;
-    draftInstructions += `\nMETA_TITLE: (under 60 characters, includes primary keyword)`;
+    draftInstructions += `\nMETA_TITLE: (under 60 characters. Must read as a natural headline someone would click, not a keyword string. Include the primary keyword but write it as a human title. BAD: "Content Repurposing Voice Consistency Breaks by Format 3". GOOD: "Why Your Voice Breaks by Format Three When Repurposing Content".)`;
     draftInstructions += `\nMETA_DESCRIPTION: (HARD LIMIT: 155 characters including spaces. Count before outputting. Must include primary keyword and promise mechanism-level value. If over 155 characters, shorten — no exceptions.)`;
   }
 
@@ -221,6 +233,11 @@ export function assembleBlogDraftPrompt(
   draftInstructions += `\nFAQ_Q: [question in natural language]`;
   draftInstructions += `\nFAQ_A: [40-60 word direct answer]`;
   draftInstructions += `\nDerive the first pairs from the answer-intent queries above; add any other natural questions the article answers. Each answer must be self-contained and make sense without reading the article.`;
+  if (outputFormat === "html") {
+    draftInstructions += `\nFAQ format: Use the same HTML tags as the article body. Use <h2> for the FAQ heading, <strong> for questions, <p> for answers. Do not switch to markdown.`;
+  } else {
+    draftInstructions += `\nFAQ format: Use the same markdown syntax as the article body. ## for the FAQ heading, **bold** for questions.`;
+  }
 
   draftInstructions += `\n\nARTICLE SCHEMA — include after FAQ section, separated by "===":`;
   draftInstructions += `\nSCHEMA_HEADLINE: [article headline]`;
@@ -249,9 +266,10 @@ export function assembleBlogValidationPrompt(project: Project): string {
 
   prompt += `\n2. FORMATTING VIOLATIONS:\n`;
   if (!v.contractions) {
-    prompt += `- CONTRACTIONS: Expand all contractions to full form (don't → do not, isn't → is not, etc).\n`;
+    prompt += `- CONTRACTIONS: Expand all contractions to full form in ALL text including headings (don't → do not, isn't → is not, etc).\n`;
   } else {
-    prompt += `- CONTRACTIONS: This voice REQUIRES contractions. Find every uncontracted form below and rewrite it as a contraction. Treat this with the same priority as banned phrase enforcement: find it, flag it, rewrite it.\n`;
+    prompt += `- CONTRACTIONS: This voice uses contractions. Contract all expanded forms in ALL text including headings (do not → don't, is not → isn't, will not → won't, does not → doesn't, cannot → can't). Check H1, H2, and H3 headings specifically.\n`;
+    prompt += `  This voice REQUIRES contractions. Find every uncontracted form below and rewrite it as a contraction. Treat this with the same priority as banned phrase enforcement: find it, flag it, rewrite it.\n`;
     prompt += `  Uncontracted forms to convert:\n`;
     prompt += `  - "do not" → "don't"\n`;
     prompt += `  - "does not" → "doesn't"\n`;
@@ -322,6 +340,21 @@ export function assembleBlogValidationPrompt(project: Project): string {
   prompt += `  and product names must be spelled identically every time\n`;
   prompt += `  they appear. "Elephant Collective" not sometimes "Elephant"\n`;
   prompt += `  and sometimes "The Elephant Collective."\n`;
+
+  if (v.spellingConvention === "british") {
+    prompt += `\n10. SPELLING CONVENTION (British English):\n`;
+    prompt += `- Check for American spellings and correct to British: -ize → -ise, -or → -our, -er → -re, -se → -ce (nouns), "gotten" → "got".\n`;
+    prompt += `- Examples: optimize → optimise, behavior → behaviour, center → centre, defense → defence.\n`;
+  } else {
+    prompt += `\n10. SPELLING CONVENTION (American English):\n`;
+    prompt += `- Check for British spellings and correct to American: -ise → -ize, -our → -or, -re → -er, -ce → -se (nouns), "got" → "gotten" where appropriate.\n`;
+    prompt += `- Examples: optimise → optimize, behaviour → behavior, centre → center, defence → defense.\n`;
+  }
+
+  prompt += `\n11. SEMANTIC REPETITION:\n`;
+  prompt += `- Read the full article and identify any argument, claim, or insight that appears in more than two sections.\n`;
+  prompt += `- If the same point is made three or more times (even with different wording), consolidate into the strongest instance and remove or rewrite the weaker ones.\n`;
+  prompt += `- "Close enough" phrasing, compound damage framing, and "drift is invisible" arguments are common repeat offenders. Catch these specifically.\n`;
 
   prompt += `\nCRITICAL OUTPUT RULES:`;
   prompt += `\n- Do NOT write "I need to check...", "Let me review...", or any analysis.`;

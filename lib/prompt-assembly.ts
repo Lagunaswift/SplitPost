@@ -60,6 +60,12 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   if (!v.sentenceStyle.usesLists) staticBlock += `\n- No bullet points or numbered lists in body text.`;
   staticBlock += `\n- No em dashes. Use commas or periods.`;
 
+  if (v.spellingConvention === "british") {
+    staticBlock += `\n- Use British English throughout: -ise not -ize (organise, optimise, recognise), -our not -or (colour, behaviour), -re not -er (centre, metre), -ce not -se for nouns (defence, licence). Use "got" not "gotten".`;
+  } else {
+    staticBlock += `\n- Use American English throughout: -ize not -ise (organize, optimize, recognize), -or not -our (color, behavior), -er not -re (center, meter), -se not -ce for nouns (defense, license). Use "gotten" not "got" where appropriate.`;
+  }
+
   // Vocabulary — merge user bans with default bans
   const allBanned = [...new Set([...v.vocabularyBanned, ...DEFAULT_BANNED_PHRASES])];
   if (allBanned.length > 0) {
@@ -366,6 +372,17 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `- SPECIFICITY COUNT: scan the entire output for specific nouns — named methods, named tools, specific numbers, named mistakes, named time periods, named body parts, named frameworks. If the total count is fewer than 3 across the whole output, the content is too abstract. Rewrite the weakest lines to include concrete specifics drawn from the master content.\n`;
   prompt += `- TAKEAWAY TEST: could the reader do something differently after reading this that they could not do before? If the content restates common knowledge without a specific mechanism, technique, or method, rewrite to add one actionable detail. "Warm up before training" fails. "Spend 90 seconds on the couch stretch before any squat session" passes.\n`;
   prompt += `- Do NOT invent specifics that are not present in or derivable from the master content. If the master content is too thin for three specifics, work with what exists — do not fabricate.\n`;
+
+  // 13. Spelling convention
+  if (v.spellingConvention === "british") {
+    prompt += `\n13. SPELLING CONVENTION (British English):\n`;
+    prompt += `- Check for American spellings and correct to British: -ize → -ise, -or → -our, -er → -re, -se → -ce (nouns), "gotten" → "got".\n`;
+    prompt += `- Examples: optimize → optimise, behavior → behaviour, center → centre, defense → defence.\n`;
+  } else {
+    prompt += `\n13. SPELLING CONVENTION (American English):\n`;
+    prompt += `- Check for British spellings and correct to American: -ise → -ize, -our → -or, -re → -er, -ce → -se (nouns), "got" → "gotten" where appropriate.\n`;
+    prompt += `- Examples: optimise → optimize, behaviour → behavior, centre → center, defence → defense.\n`;
+  }
 
   prompt += `\nCRITICAL OUTPUT RULES:`;
   prompt += `\n- Do NOT write "I need to check...", "Let me review...", "Checking for...", or any analysis.`;
