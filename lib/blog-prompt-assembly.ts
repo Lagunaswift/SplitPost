@@ -251,7 +251,25 @@ export function assembleBlogValidationPrompt(project: Project): string {
   if (!v.contractions) {
     prompt += `- CONTRACTIONS: Expand all contractions to full form (don't → do not, isn't → is not, etc).\n`;
   } else {
-    prompt += `- CONTRACTIONS: This voice uses contractions. Do NOT expand them.\n`;
+    prompt += `- CONTRACTIONS: This voice REQUIRES contractions. Find every uncontracted form below and rewrite it as a contraction. Treat this with the same priority as banned phrase enforcement: find it, flag it, rewrite it.\n`;
+    prompt += `  Uncontracted forms to convert:\n`;
+    prompt += `  - "do not" → "don't"\n`;
+    prompt += `  - "does not" → "doesn't"\n`;
+    prompt += `  - "is not" → "isn't"\n`;
+    prompt += `  - "are not" → "aren't"\n`;
+    prompt += `  - "will not" → "won't"\n`;
+    prompt += `  - "would not" → "wouldn't"\n`;
+    prompt += `  - "should not" → "shouldn't"\n`;
+    prompt += `  - "cannot" → "can't"\n`;
+    prompt += `  - "has not" → "hasn't"\n`;
+    prompt += `  - "have not" → "haven't"\n`;
+    prompt += `  - "could not" → "couldn't"\n`;
+    prompt += `  - "was not" → "wasn't"\n`;
+    prompt += `  - "were not" → "weren't"\n`;
+    prompt += `  - "it is" → "it's"\n`;
+    prompt += `  - "that is" → "that's"\n`;
+    prompt += `  - "there is" → "there's"\n`;
+    prompt += `  Scan the entire article. Every instance must be contracted. Do not skip any. Log each conversion in the [VIOLATIONS] block with RULE: contractions.\n`;
   }
   prompt += `- EM DASHES (—): Replace with commas or periods.\n`;
   prompt += `- UNICODE ARROWS (→): Replace with plain text alternatives.\n`;
