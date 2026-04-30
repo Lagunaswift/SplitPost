@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { assembleLeonardoPrompt } from "@/lib/prompt-assembly";
-import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
+import { checkUsageLimit, checkAndReserveUsage, refundUsage } from "@/lib/usage-admin";
 import { getProject, getUser } from "@/lib/db-admin";
 import { PlatformResult, PLATFORM_GROUPS, Generation } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
@@ -113,11 +113,15 @@ export async function POST(request: NextRequest) {
   // Retry context: validate that this is a legitimate retry of a recent generation with failed platforms.
   // Structural validation (shape + required fields) is already done by Zod; the checks below are
   // authorization/freshness checks against Firestore that must stay async and post-load.
+  // Retries are bounded by MAX_RETRIES_PER_GENERATION so the bypass can't be abused for unlimited LLM calls.
+  const MAX_RETRIES_PER_GENERATION = 3;
   let isValidRetry = false;
+  let retryGenerationRef: FirebaseFirestore.DocumentReference | null = null;
   if (retryContext) {
     try {
       const adminDb = getAdminDb();
-      const genDoc = await adminDb.collection("generations").doc(retryContext.generationId).get();
+      retryGenerationRef = adminDb.collection("generations").doc(retryContext.generationId);
+      const genDoc = await retryGenerationRef.get();
       if (genDoc.exists) {
         const genData = genDoc.data();
         if (
@@ -128,7 +132,9 @@ export async function POST(request: NextRequest) {
           // Verify requested platforms are a subset of actually-failed platforms
           retryContext.failedPlatformIds.every((pid) => genData.failedPlatformIds.includes(pid)) &&
           // Verify within 10-minute retry window
-          new Date().getTime() - new Date(genData.createdAt).getTime() < 10 * 60 * 1000
+          new Date().getTime() - new Date(genData.createdAt).getTime() < 10 * 60 * 1000 &&
+          // Bound retry attempts per generation to prevent abuse
+          (genData.retryCount || 0) < MAX_RETRIES_PER_GENERATION
         ) {
           isValidRetry = true;
         }
@@ -138,12 +144,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const usage = await checkUsageLimit(userId);
-  if (!isValidRetry && !usage.allowed) {
-    const resetLabel = usage.resetsAt
-      ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-      : "";
-    return apiError({ error: `Generation limit reached (${usage.used}/${usage.limit}).${resetLabel ? ` Resets ${resetLabel}.` : ""} Upgrade your plan for more.`, code: "RATE_LIMIT.QUOTA", status: 429 });
+  // Cheap up-front check so the user gets a fast quota error before we run any
+  // other validation. The authoritative reservation happens just before the LLM
+  // calls to avoid orphan reservations when subsequent checks reject the request.
+  if (!isValidRetry) {
+    const usage = await checkUsageLimit(userId);
+    if (!usage.allowed) {
+      const resetLabel = usage.resetsAt
+        ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+        : "";
+      return apiError({ error: `Generation limit reached (${usage.used}/${usage.limit}).${resetLabel ? ` Resets ${resetLabel}.` : ""} Upgrade your plan for more.`, code: "RATE_LIMIT.QUOTA", status: 429 });
+    }
   }
 
   // 8. Load and authorise project (server-side ownership check)
@@ -218,6 +229,34 @@ export async function POST(request: NextRequest) {
       // Spend overrun for one window is recoverable; a generation outage is not.
       logError("generate", "STATS.READ_FAILED", err, { userId });
     }
+  }
+
+  // 9c. Atomic quota reservation — must run last, just before the LLM call, so a
+  // request that fails earlier (project not found, plan-locked platform, free-tier
+  // ceiling, etc.) doesn't leave an orphan reservation. checkAndReserveUsage
+  // performs the read and the increment in a single Firestore transaction,
+  // closing the TOCTOU race that previously allowed concurrent requests at the
+  // same generationsUsed value to collectively push past the user's limit.
+  // Retries skip reservation (the original generation already paid) and are bounded
+  // separately by retryCount on the generation document.
+  let reservedQuota = false;
+  if (isValidRetry) {
+    if (retryGenerationRef) {
+      try {
+        await retryGenerationRef.update({ retryCount: FieldValue.increment(1) });
+      } catch (err) {
+        console.error("[generate] Failed to increment retryCount:", err);
+      }
+    }
+  } else {
+    const usage = await checkAndReserveUsage(userId, 1);
+    if (!usage.allowed) {
+      const resetLabel = usage.resetsAt
+        ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+        : "";
+      return apiError({ error: `Generation limit reached (${usage.used}/${usage.limit}).${resetLabel ? ` Resets ${resetLabel}.` : ""} Upgrade your plan for more.`, code: "RATE_LIMIT.QUOTA", status: 429 });
+    }
+    reservedQuota = true;
   }
 
   // 10. Two-pass generation — masterContent isolated in XML tags to prevent injection
@@ -344,9 +383,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 11. Atomic usage increment — only if at least one platform succeeded and not a free retry
-    if (hasAnyContent && !isValidRetry) {
-      await incrementUsage(userId);
+    // 11. Quota was reserved up-front in step 7. If every platform failed and this
+    // wasn't a retry, refund the reservation so the user isn't charged for nothing.
+    if (!hasAnyContent && reservedQuota) {
+      await refundUsage(userId, 1);
     }
 
     // 11b. Conditional drip branching + re-engagement cancellation
@@ -534,6 +574,16 @@ export async function POST(request: NextRequest) {
       ...(failedCount > 0 && { partialFailure: true, failedPlatforms: failedCount }),
     });
   } catch (error: unknown) {
+    // Refund the up-front quota reservation when the generation throws before
+    // producing any content. Refund first, then build the response.
+    if (reservedQuota) {
+      try {
+        await refundUsage(userId, 1);
+      } catch (refundErr) {
+        logError("generate", "QUOTA.REFUND_FAILED", refundErr, { userId });
+      }
+    }
+
     // PostHog: generation.failed
     getPostHogServer()?.capture({
       distinctId: userId,

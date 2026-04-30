@@ -9,6 +9,10 @@ type DocData = Record<string, unknown>;
 
 const store = new Map<string, Map<string, DocData>>();
 
+// Serializes mock transactions on a single mock db. Real Firestore would use
+// optimistic concurrency + retries; we just queue.
+let transactionLock: Promise<void> = Promise.resolve();
+
 function getCollection(name: string): Map<string, DocData> {
   if (!store.has(name)) store.set(name, new Map());
   return store.get(name)!;
@@ -121,6 +125,44 @@ export function createMockDb() {
           for (const op of ops) await op();
         },
       };
+    },
+    runTransaction: async <T>(handler: (txn: {
+      get: (ref: ReturnType<typeof createDocRef>) => Promise<{ exists: boolean; data: () => DocData | undefined; id: string }>;
+      set: (ref: ReturnType<typeof createDocRef>, data: DocData) => void;
+      update: (ref: ReturnType<typeof createDocRef>, data: DocData) => void;
+      delete: (ref: ReturnType<typeof createDocRef>) => void;
+    }) => Promise<T>): Promise<T> => {
+      // Mock transaction: serialize all transactions on this db so concurrent
+      // callers see a consistent before-snapshot/after-commit ordering. The real
+      // Firestore SDK uses optimistic concurrency with retries; serialising is a
+      // strict subset of those semantics that's sufficient for our tests.
+      const previous = transactionLock;
+      let release!: () => void;
+      transactionLock = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await previous;
+
+      try {
+        const ops: Array<() => Promise<void>> = [];
+        const txn = {
+          get: async (ref: ReturnType<typeof createDocRef>) => ref.get(),
+          set: (ref: ReturnType<typeof createDocRef>, data: DocData) => {
+            ops.push(() => ref.set(data));
+          },
+          update: (ref: ReturnType<typeof createDocRef>, data: DocData) => {
+            ops.push(() => ref.update(data));
+          },
+          delete: (ref: ReturnType<typeof createDocRef>) => {
+            ops.push(() => ref.delete());
+          },
+        };
+        const result = await handler(txn);
+        for (const op of ops) await op();
+        return result;
+      } finally {
+        release();
+      }
     },
   };
 }

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser, getProject } from "@/lib/db-admin";
-import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
+import { checkAndReserveUsage, refundUsage } from "@/lib/usage-admin";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { AD_PLATFORMS, getAdPlatformInstructions } from "@/lib/ad-platforms";
 import { assembleAdSystemPrompt, assembleAdValidationPrompt } from "@/lib/ad-prompt-assembly";
@@ -109,10 +109,12 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 7. Usage check — each ad platform counts as 1 generation
-  const usage = await checkUsageLimit(userId);
+  // 7. Atomic usage reservation — each ad platform counts as 1 generation.
+  // Read and increment happen in a single Firestore transaction to prevent
+  // concurrent requests from collectively exceeding the user's limit.
   const cost = adPlatformIds.length;
-  if (usage.used + cost > usage.limit) {
+  const usage = await checkAndReserveUsage(userId, cost);
+  if (!usage.allowed) {
     const resetLabel = usage.resetsAt
       ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
       : "";
@@ -266,10 +268,15 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 10. Increment usage — only if at least one platform produced variants
+  // 10. Quota was reserved up front. Refund the reservation if every platform
+  // failed to produce variants so the user isn't charged for nothing.
   const hasAnyContent = results.some((r) => r.variants.length > 0);
-  if (hasAnyContent) {
-    await incrementUsage(userId, cost);
+  if (!hasAnyContent) {
+    try {
+      await refundUsage(userId, cost);
+    } catch (refundErr) {
+      logError("generate-ad", "QUOTA.REFUND_FAILED", refundErr, { userId });
+    }
   }
 
   // 11. Save generation (ad type) to Firestore
