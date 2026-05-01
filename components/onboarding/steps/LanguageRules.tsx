@@ -27,6 +27,24 @@ export function LanguageRules({ voice, onVoiceChange }: LanguageRulesProps) {
 
       <div className="mb-7">
         <label className="text-h6 mb-1.5 block text-[var(--navy)]">
+          Spelling
+        </label>
+        <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">
+          Which spelling convention should generated content use?
+        </p>
+        <SingleSelectRow
+          options={["American English", "British English"]}
+          selected={voice.spellingConvention === "british" ? "British English" : "American English"}
+          onChange={(val) =>
+            onVoiceChange({
+              spellingConvention: val === "British English" ? "british" : "american",
+            })
+          }
+        />
+      </div>
+
+      <div className="mb-7">
+        <label className="text-h6 mb-1.5 block text-[var(--navy)]">
           Emoji
         </label>
         <p className="text-body-sm text-[var(--navy-faint)] mb-2.5 leading-relaxed">

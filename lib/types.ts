@@ -101,6 +101,7 @@ export interface Voice {
     usesLists: boolean;
   };
   contractions: boolean;
+  spellingConvention: "british" | "american";
   emojiUse: "never" | "sparingly" | "frequently";
   emojiInCopy: boolean;
   boldEmphasis: boolean;
@@ -175,6 +176,7 @@ export type VoiceSources = Partial<Record<
   | "formality"
   | "person"
   | "contractions"
+  | "spellingConvention"
   | "emojiUse"
   | "emojiInCopy"
   | "boldEmphasis"
@@ -717,6 +719,7 @@ export function getDefaultVoice(): Voice {
       usesLists: false,
     },
     contractions: true,
+    spellingConvention: "american",
     emojiUse: "never",
     emojiInCopy: false,
     boldEmphasis: false,
