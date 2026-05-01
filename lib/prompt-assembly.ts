@@ -109,6 +109,12 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   staticBlock += `\n- Avoid significance adverbs used to manufacture weight: quietly, deeply, fundamentally, remarkably, arguably. These are fine when literal (e.g. "deeply nested") but not as intensity markers.`;
   staticBlock += `\n- Do not fabricate statistics, percentages, dollar amounts, timeframes, or named sources that are not present in or directly derivable from the master content. If the content would benefit from a specific number and none is provided, describe the point without inventing one.`;
 
+  staticBlock += `\n\nPRODUCT ACCURACY:`;
+  staticBlock += `\n- ONLY reference product capabilities explicitly stated in the project description above.`;
+  staticBlock += `\n- NEVER invent features, workflows, UI details, or internal mechanisms.`;
+  staticBlock += `\n- If mentioning the product, describe the outcome for the user, not how it works internally.`;
+  staticBlock += `\n- Any claim about what the product does must be traceable to the project description. If it is not described there, do not state it.`;
+
   // Pillar (same for all platforms in a generation)
   staticBlock += `\n\nCONTENT PILLAR: "${pillar.label}"`;
   staticBlock += `\nTopic angle: ${pillar.hint}`;

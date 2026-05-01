@@ -129,6 +129,12 @@ export function assembleBlogDraftPrompt(
   if (v.proofFormat) staticBlock += `\n\nPROOF FORMAT: ${v.proofFormat}`;
   if (v.ctaStyle) staticBlock += `\nCTA STYLE: ${v.ctaStyle}`;
 
+  staticBlock += `\n\nPRODUCT ACCURACY:`;
+  staticBlock += `\n- ONLY reference product capabilities explicitly stated in the project description above.`;
+  staticBlock += `\n- NEVER invent features, workflows, UI details, or internal mechanisms.`;
+  staticBlock += `\n- If mentioning the product, describe the outcome for the user, not how it works internally.`;
+  staticBlock += `\n- Any claim about what the product does must be traceable to the project description. If it is not described there, do not state it.`;
+
   staticBlock += `\n\nBLOG-SPECIFIC RULES:`;
   staticBlock += `\n- Short paragraphs: 2-3 sentences maximum.`;
   staticBlock += `\n- Bold ONE key takeaway per major section, no more.`;
@@ -195,6 +201,12 @@ export function assembleBlogDraftPrompt(
     });
     draftInstructions += `\nRewrite the draft answer in the project voice. Keep it 40-60 words and self-contained.`;
   }
+
+  draftInstructions += `\n\nFAQ SECTION (visible in article):`;
+  draftInstructions += `\nInclude a "Frequently Asked Questions" H2 section near the end of the article, before the CTA.`;
+  draftInstructions += `\nList 3-5 questions as H3 headings, each followed by a 40-60 word answer paragraph.`;
+  draftInstructions += `\nDerive questions from the answer-intent queries above plus any other natural questions the article answers.`;
+  draftInstructions += `\nThese must match the FAQ pairs in the structured FAQ block after the "===" separator.`;
 
   if (blogSettings.ctaPrimary.label && blogSettings.ctaPrimary.url) {
     draftInstructions += `\n\nCTA SECTION:`;
@@ -328,7 +340,12 @@ export function assembleBlogValidationPrompt(project: Project): string {
   prompt += `- This block must directly answer the article's primary question and be self-contained.\n`;
   prompt += `- If missing, flag as a violation. Do NOT add it yourself — only flag it.\n`;
 
-  prompt += `\n9. AEO COMPLIANCE:\n`;
+  prompt += `\n9. FAQ SECTION:\n`;
+  prompt += `- Verify the article contains a visible "Frequently Asked Questions" H2 section before the CTA.\n`;
+  prompt += `- Each question should be an H3 heading with a 40-60 word answer paragraph.\n`;
+  prompt += `- If missing, flag as a violation. Do NOT add it yourself — only flag it.\n`;
+
+  prompt += `\n10. AEO COMPLIANCE:\n`;
   prompt += `- Check that each major H2 section opens with a direct answer\n`;
   prompt += `  (40-60 words) before expanding. If a section buries the\n`;
   prompt += `  answer after three paragraphs of context, move the answer\n`;
