@@ -1,39 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { GENERATION_MESSAGES } from "@/lib/loading-messages";
 import { getRecaptchaToken } from "@/lib/recaptcha-client";
+import { DEMO_VOICE_RULES } from "@/lib/demo-voice";
+
+interface DemoSlide {
+  heading: string;
+  body: string;
+}
 
 interface DemoResults {
-  instagram: { slides: string[]; caption: string };
+  instagram: { slides: DemoSlide[]; caption: string };
   linkedin: string;
   twitter: string;
 }
 
-interface Violation {
+interface EnforcementViolation {
+  original: string;
+  fixed: string;
   rule: string;
-  matches: string[];
 }
 
-const PLACEHOLDER = "I had a client last year who asked me to match the tone of a competitor's Instagram. I said no. Their audience is not your audience, their voice is not your voice, and copying someone else's content strategy is how you end up sounding like everyone else. We built her voice from scratch instead. Three months later her engagement had doubled and not one of those posts sounded like the competitor.";
+interface Enforcement {
+  violations: EnforcementViolation[];
+  totalCaught: number;
+  totalRemaining: number;
+}
+
+interface CarouselImage {
+  slideIndex: number;
+  dataUrl: string;
+}
+
+const PLACEHOLDER = "Most brands do not have a voice problem. They have an enforcement problem. You can write the best style guide in the world, but the moment you hand it to an AI tool or a freelancer, half the rules get ignored. We built SplitPost to close that gap. Every output gets checked against your rules before you see it.";
 
 export function LandingDemo() {
   const [content, setContent] = useState(PLACEHOLDER);
   const [generating, setGenerating] = useState(false);
   const [results, setResults] = useState<DemoResults | null>(null);
   const [activeTab, setActiveTab] = useState<"instagram" | "linkedin" | "twitter">("instagram");
-  const [violations, setViolations] = useState<Violation[]>([]);
+  const [enforcement, setEnforcement] = useState<Enforcement | null>(null);
   const [error, setError] = useState("");
   const [rateLimited, setRateLimited] = useState(false);
+  const [carouselImages, setCarouselImages] = useState<CarouselImage[]>([]);
+  const [carouselLoading, setCarouselLoading] = useState(false);
+  const [carouselPage, setCarouselPage] = useState(0);
+
+  const fetchCarouselImages = useCallback(async (slides: DemoSlide[]) => {
+    if (slides.length === 0) return;
+    setCarouselLoading(true);
+    try {
+      const res = await fetch("/api/demo/carousel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slides }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCarouselImages(data.images ?? []);
+      }
+    } catch {
+      // Carousel rendering is best-effort — text cards remain as fallback
+    } finally {
+      setCarouselLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (results?.instagram.slides.length) {
+      fetchCarouselImages(results.instagram.slides);
+    }
+  }, [results, fetchCarouselImages]);
 
   const handleGenerate = async () => {
     if (!content.trim() || generating || rateLimited) return;
     setGenerating(true);
     setError("");
     setResults(null);
-    setViolations([]);
+    setEnforcement(null);
+    setCarouselImages([]);
+    setCarouselPage(0);
 
     try {
       const recaptchaToken = await getRecaptchaToken("demo").catch(() => "");
@@ -57,7 +106,7 @@ export function LandingDemo() {
       }
 
       setResults(data.results);
-      setViolations(data.violations ?? []);
+      setEnforcement(data.enforcement ?? null);
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -69,7 +118,7 @@ export function LandingDemo() {
   const overLimit = charCount > 500;
 
   return (
-    <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)]/50 overflow-hidden shadow-[0_1px_4px_rgba(30,42,58,0.03),0_16px_48px_rgba(30,42,58,0.06)]">
+    <div className="rounded-2xl bg-[var(--card-bg)] border border-[var(--border)]/50 overflow-hidden shadow-[0_1px_4px_rgba(30,42,58,0.03),0_16px_48px_rgba(30,42,58,0.06)] min-w-0">
       {/* Input */}
       <div className="p-5">
         <div className="flex items-center justify-between mb-2.5">
@@ -147,6 +196,24 @@ export function LandingDemo() {
       {/* Results */}
       {results && (
         <>
+          {/* Demo voice rules chips */}
+          <div className="mx-5 mb-3 mt-1">
+            <p className="font-mono text-overline tracking-wider uppercase text-[var(--navy-hint)] mb-2">
+              Demo voice rules
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {DEMO_VOICE_RULES.map((rule) => (
+                <span
+                  key={rule.id}
+                  className="px-3 py-1 rounded-full text-overline font-medium bg-[var(--navy)]/8 text-[var(--navy-soft)] border border-[var(--navy)]/10"
+                  title={rule.description}
+                >
+                  {rule.label}
+                </span>
+              ))}
+            </div>
+          </div>
+
           <div className="border-t border-[var(--border)]/50">
             {/* Tabs */}
             <div className="flex border-b border-[var(--border)]/50">
@@ -172,16 +239,74 @@ export function LandingDemo() {
                   <p className="font-mono text-overline uppercase tracking-wider text-[var(--navy-hint)] mb-2">
                     Carousel slides
                   </p>
-                  <div className="flex gap-2.5 overflow-x-auto pb-1">
-                    {results.instagram.slides.map((slide, i) => (
-                      <div key={i} className="min-w-[132px] max-w-[155px] flex-shrink-0 rounded-xl bg-[var(--card-bg)] border border-[var(--border)]/50 p-3.5">
-                        <p className="font-mono text-overline text-[var(--navy-hint)] font-medium mb-2">
-                          {String(i + 1).padStart(2, "0")}
-                        </p>
-                        <p className="text-body-sm leading-snug font-medium text-[var(--navy)]">{slide}</p>
+
+                  {/* Rendered carousel images or text card fallback — 2 at a time with nav */}
+                  {(() => {
+                    const totalSlides = carouselImages.length || results.instagram.slides.length;
+                    const maxPage = Math.max(0, Math.ceil(totalSlides / 2) - 1);
+                    const startIdx = carouselPage * 2;
+
+                    return (
+                      <div>
+                        {carouselLoading ? (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="aspect-[4/5] rounded-xl bg-[var(--white-deep)] border border-[var(--border)]/50 animate-pulse" />
+                            <div className="aspect-[4/5] rounded-xl bg-[var(--white-deep)] border border-[var(--border)]/50 animate-pulse" />
+                          </div>
+                        ) : carouselImages.length > 0 ? (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            {carouselImages.slice(startIdx, startIdx + 2).map((img) => (
+                              <div key={img.slideIndex} className="rounded-xl overflow-hidden border border-[var(--border)]/50">
+                                {/* eslint-disable-next-line @next/next/no-img-element -- data URIs from server-rendered PNGs, not optimisable by next/image */}
+                                <img
+                                  src={img.dataUrl}
+                                  alt={`Slide ${img.slideIndex + 1}`}
+                                  className="w-full h-auto"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            {results.instagram.slides.slice(startIdx, startIdx + 2).map((slide, i) => (
+                              <div key={startIdx + i} className="rounded-xl bg-[var(--card-bg)] border border-[var(--border)]/50 p-3.5 aspect-[4/5] flex flex-col justify-center">
+                                <p className="font-mono text-overline text-[var(--navy-hint)] font-medium mb-2">
+                                  {String(startIdx + i + 1).padStart(2, "0")}
+                                </p>
+                                {slide.heading && <p className="text-body-sm leading-snug font-semibold text-[var(--navy)] mb-1">{slide.heading}</p>}
+                                <p className="text-body-sm leading-snug text-[var(--navy-soft)]">{slide.body}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Pagination controls */}
+                        {totalSlides > 2 && (
+                          <div className="flex items-center justify-center gap-3 mt-2.5">
+                            <button
+                              onClick={() => setCarouselPage((p) => Math.max(0, p - 1))}
+                              disabled={carouselPage === 0}
+                              className="w-7 h-7 rounded-full border border-[var(--border)] flex items-center justify-center text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-30 disabled:hover:text-[var(--navy-hint)] transition-colors"
+                              aria-label="Previous slides"
+                            >
+                              &#8249;
+                            </button>
+                            <span className="font-mono text-overline text-[var(--navy-hint)]">
+                              {carouselPage + 1} / {maxPage + 1}
+                            </span>
+                            <button
+                              onClick={() => setCarouselPage((p) => Math.min(maxPage, p + 1))}
+                              disabled={carouselPage >= maxPage}
+                              className="w-7 h-7 rounded-full border border-[var(--border)] flex items-center justify-center text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-30 disabled:hover:text-[var(--navy-hint)] transition-colors"
+                              aria-label="Next slides"
+                            >
+                              &#8250;
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })()}
 
                   {results.instagram.caption && (
                     <div className="mt-4">
@@ -190,18 +315,9 @@ export function LandingDemo() {
                       </p>
                       <div className="relative">
                         <p className="text-sm leading-relaxed text-[var(--navy-soft)]">
-                          {results.instagram.caption.slice(0, Math.floor(results.instagram.caption.length * 0.5))}
+                          {results.instagram.caption}
                         </p>
-                        <div className="relative mt-0">
-                          <p className="text-sm leading-relaxed text-[var(--navy-soft)] blur-sm select-none" aria-hidden>
-                            {results.instagram.caption.slice(Math.floor(results.instagram.caption.length * 0.5))}
-                          </p>
-                          <div className="absolute inset-0 flex items-center justify-center bg-[var(--white)]/80">
-                            <Link href="/signup" className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-xs font-medium text-white hover:scale-[1.03] transition-transform">
-                              Sign up free to see full output
-                            </Link>
-                          </div>
-                        </div>
+                        <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[var(--card-bg)] to-transparent pointer-events-none" />
                       </div>
                     </div>
                   )}
@@ -211,18 +327,9 @@ export function LandingDemo() {
               {activeTab === "linkedin" && (
                 <div className="relative">
                   <p className="text-sm leading-relaxed text-[var(--navy-soft)] whitespace-pre-line">
-                    {results.linkedin.slice(0, Math.floor(results.linkedin.length * 0.5))}
+                    {results.linkedin}
                   </p>
-                  <div className="relative mt-0">
-                    <p className="text-sm leading-relaxed text-[var(--navy-soft)] whitespace-pre-line blur-sm select-none" aria-hidden>
-                      {results.linkedin.slice(Math.floor(results.linkedin.length * 0.5))}
-                    </p>
-                    <div className="absolute inset-0 flex items-center justify-center bg-[var(--white)]/80">
-                      <Link href="/signup" className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-xs font-medium text-white hover:scale-[1.03] transition-transform">
-                        Sign up free to see full output
-                      </Link>
-                    </div>
-                  </div>
+                  <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[var(--card-bg)] to-transparent pointer-events-none" />
                 </div>
               )}
 
@@ -233,46 +340,70 @@ export function LandingDemo() {
               )}
             </div>
 
-            {/* Voice check badge */}
-            {violations.length === 0 ? (
+            {/* Enforcement report */}
+            {enforcement && enforcement.totalCaught > 0 ? (
+              (() => {
+                const seen = new Set<string>();
+                const deduped = enforcement.violations.filter((v) => {
+                  const key = v.original.toLowerCase().trim();
+                  if (seen.has(key)) return false;
+                  for (const existing of seen) {
+                    if (key.includes(existing) || existing.includes(key)) return false;
+                  }
+                  seen.add(key);
+                  return true;
+                });
+                return (
+                  <div className="mx-5 mb-4 p-3.5 rounded-xl bg-[var(--rose-light)] border border-[var(--rose)]/15">
+                    <div className="flex gap-3 mb-2.5">
+                      <div className="w-6 h-6 rounded-full bg-[var(--rose)] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                        {deduped.length}
+                      </div>
+                      <h4 className="text-body-sm font-medium text-[var(--rose-deep)]">
+                        Voice enforcement report
+                      </h4>
+                    </div>
+                    <ul className="space-y-1.5 ml-9">
+                      {deduped.map((v, i) => (
+                        <li key={i} className="text-xs leading-relaxed text-[var(--navy-soft)]">
+                          <span className="text-[var(--rose-deep)]">Caught</span>{" "}
+                          <span className="font-medium">&ldquo;{v.original}&rdquo;</span>
+                          <span className="text-[var(--navy-hint)]"> {v.fixed === "[removed]" ? "→ removed" : `→ "${v.fixed}"`}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-[var(--navy-hint)] mt-2.5 ml-9">
+                      <strong>{deduped.length} {deduped.length === 1 ? "violation" : "violations"} caught and rewritten.</strong> {enforcement.totalRemaining} remaining.
+                    </p>
+                  </div>
+                );
+              })()
+            ) : enforcement ? (
               <div className="mx-5 mb-4 p-3.5 rounded-xl bg-[var(--sage-light)] border border-[var(--sage)]/15 flex gap-3">
                 <div className="w-6 h-6 rounded-full bg-[var(--sage)] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
                   &#10003;
                 </div>
                 <div>
-                  <h4 className="text-body-sm font-medium text-[var(--sage-dark)] mb-1">Voice check passed</h4>
+                  <h4 className="text-body-sm font-medium text-[var(--sage-dark)] mb-1">Voice enforcement report</h4>
                   <p className="text-xs text-[var(--sage-deep)] leading-relaxed">
-                    All output validated against demo voice rules. <strong>0 violations found.</strong>
+                    <strong>0 violations found.</strong> Your content already follows these rules.
                   </p>
                 </div>
               </div>
-            ) : (
-              <div className="mx-5 mb-4 p-3.5 rounded-xl bg-[var(--rose-light)] border border-[var(--rose)]/15 flex gap-3">
-                <div className="w-6 h-6 rounded-full bg-[var(--rose)] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
-                  {violations.length}
-                </div>
-                <div>
-                  <h4 className="text-body-sm font-medium text-[var(--rose-deep)] mb-1">
-                    Voice check flagged {violations.length} {violations.length === 1 ? "rule" : "rules"}
-                  </h4>
-                  <ul className="text-xs text-[var(--rose-deep)] leading-relaxed space-y-0.5">
-                    {violations.map((v, i) => (
-                      <li key={i}>
-                        <strong>{v.rule}</strong>
-                        <span className="text-[var(--navy-hint)]"> — {v.matches.join(", ")}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
+            ) : null}
           </div>
 
           {/* Upsell */}
-          <div className="p-5 border-t border-[var(--border)]/50 text-center bg-[var(--card-bg)]">
-            <p className="text-xs text-[var(--navy-hint)]">
-              This demo uses basic rules. <Link href="/signup" className="text-[var(--rose)] font-medium">Sign up free</Link> to define your full voice profile.
+          <div className="px-5 py-6 border-t border-[var(--border)]/50 text-center bg-[var(--card-bg)]">
+            <p className="text-sm font-medium text-[var(--navy-soft)] leading-relaxed">
+              This demo checked <strong>3 rules</strong>. A full voice profile supports <strong>50+ constraints</strong> including banned phrases, sentence patterns, vocabulary preferences, and per-platform formatting.
             </p>
+            <Link
+              href="/signup"
+              className="mt-3.5 inline-block rounded-3xl bg-[var(--rose)] px-6 py-2.5 text-sm font-semibold text-white hover:shadow-lg hover:scale-[1.03] transition-all"
+            >
+              Sign up free to build yours
+            </Link>
           </div>
         </>
       )}

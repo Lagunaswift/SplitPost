@@ -245,7 +245,7 @@ export default function HomePage() {
       <main>
         {/* ── 2. HERO ── */}
         <section className="pt-[120px] pb-28 max-w-[1400px] mx-auto px-12 max-md:px-6">
-          <div className="grid md:grid-cols-[1fr_1.3fr] gap-12 items-center">
+          <div className="grid md:grid-cols-[1fr_1.3fr] gap-12 items-start">
             <div>
               <div className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium space-y-1">
                 <p>Not a scheduler.</p>

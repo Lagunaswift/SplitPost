@@ -10,6 +10,7 @@ import {
   signOut as fbSignOut,
   User as FirebaseUser,
 } from "firebase/auth";
+import posthog from "posthog-js";
 import { getAuthInstance } from "./firebase";
 import { getUser, updateUser } from "./db";
 import { User } from "./types";
@@ -72,7 +73,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         setUser(dbUser);
+
+        if (posthog.__loaded) {
+          posthog.identify(fbUser.uid, {
+            email: fbUser.email ?? undefined,
+            name: fbUser.displayName ?? undefined,
+          });
+        }
       } else {
+        if (posthog.__loaded) posthog.reset();
         setUser(null);
       }
       setLoading(false);

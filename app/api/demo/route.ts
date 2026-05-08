@@ -6,10 +6,13 @@ import { isValidString, detectInjection, containsOutputLeakage } from "@/lib/val
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { verifyRecaptcha } from "@/lib/recaptcha";
+import { assembleDemoValidationPrompt } from "@/lib/demo-voice";
+import { stripValidationPreamble } from "@/lib/parse";
+import { splitViolations } from "@/lib/section-tokenizer";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" } });
 
-const SYSTEM_PROMPT = `You produce social media content. Professional tone. No contractions. No em dashes. No filler phrases like "here is why", "let us dive in", "the truth is", "at the end of the day", "simply put". No correction patterns (never write "It is not X. It is Y." or "Not X, but Y."). No emoji. No exclamation marks.
+const SYSTEM_PROMPT = `You produce social media content. Professional, formal tone. ALWAYS use expanded forms — write "do not" instead of "don't", "it is" instead of "it's", "you are" instead of "you're", "can not" instead of "can't". Never contract. Open the LinkedIn post and Instagram caption with a rhetorical question directed at the reader. No emoji. No exclamation marks.
 
 Generate content for ALL THREE platforms below from the master content provided.
 
@@ -17,15 +20,20 @@ FORMAT YOUR RESPONSE EXACTLY LIKE THIS:
 
 [INSTAGRAM]
 [SLIDE 1]
-(One sentence, max 25 words)
+Heading: (2-5 word punchy label)
+Body: (One sentence, max 25 words)
 [SLIDE 2]
-(One sentence, max 25 words)
+Heading: (2-5 word punchy label)
+Body: (One sentence, max 25 words)
 [SLIDE 3]
-(One sentence, max 25 words)
+Heading: (2-5 word punchy label)
+Body: (One sentence, max 25 words)
 [SLIDE 4]
-(One sentence, max 25 words)
+Heading: (2-5 word punchy label)
+Body: (One sentence, max 25 words)
 [SLIDE 5]
-(One sentence, max 25 words)
+Heading: (2-5 word punchy label)
+Body: (One sentence, max 25 words)
 [CAPTION]
 (Instagram caption, conversational, under 500 characters)
 
@@ -62,42 +70,9 @@ function hashIp(ip: string): string {
   return crypto.createHash("sha256").update(ip + DEMO_HASH_SALT).digest("hex");
 }
 
-interface Violation {
-  rule: string;
-  matches: string[];
-}
-
-function validateVoice(text: string): Violation[] {
-  const violations: Violation[] = [];
-
-  // Contractions
-  const contractionPattern = /\b(?:don't|doesn't|didn't|can't|couldn't|won't|wouldn't|shouldn't|isn't|aren't|wasn't|weren't|it's|that's|there's|here's|what's|who's|he's|she's|let's|we're|they're|you're|I'm|I've|I'll|I'd|we've|we'll|we'd|you've|you'll|you'd|they've|they'll|they'd|haven't|hasn't|hadn't|mustn't|ain't)\b/gi;
-  const contractions = text.match(contractionPattern);
-  if (contractions) violations.push({ rule: "No contractions", matches: [...new Set(contractions.map(c => c.toLowerCase()))] });
-
-  // Em dashes
-  if (text.includes("\u2014")) violations.push({ rule: "No em dashes", matches: ["\u2014"] });
-
-  // Filler phrases
-  const fillerPhrases = ["here is why", "let us dive in", "the truth is", "at the end of the day", "simply put", "the bottom line is", "the reality is", "it goes without saying", "let me be clear"];
-  const foundFillers = fillerPhrases.filter(p => text.toLowerCase().includes(p));
-  if (foundFillers.length) violations.push({ rule: "No filler phrases", matches: foundFillers });
-
-  // Correction patterns ("It is not X. It is Y." / "Not X, but Y.")
-  const correctionPattern = /(?:It is not .{1,60}\. It is .{1,60}\.)|(?:Not .{1,40}, but .{1,40}\.)/gi;
-  const corrections = text.match(correctionPattern);
-  if (corrections) violations.push({ rule: "No correction patterns", matches: corrections.slice(0, 3) });
-
-  // Emoji
-  const emojiPattern = /[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu;
-  const emojis = text.match(emojiPattern);
-  if (emojis) violations.push({ rule: "No emoji", matches: [...new Set(emojis)].slice(0, 5) });
-
-  // Exclamation marks
-  const exclamations = text.match(/!/g);
-  if (exclamations) violations.push({ rule: "No exclamation marks", matches: [`${exclamations.length} found`] });
-
-  return violations;
+interface ParsedSlide {
+  heading: string;
+  body: string;
 }
 
 function parseResponse(text: string) {
@@ -105,7 +80,7 @@ function parseResponse(text: string) {
   const linkedinMatch = text.match(/\[LINKEDIN\]([\s\S]*?)(?=\[TWITTER\])/i);
   const twitterMatch = text.match(/\[TWITTER\]([\s\S]*?)$/i);
 
-  const slides: string[] = [];
+  const slides: ParsedSlide[] = [];
   let caption = "";
 
   if (instagramMatch) {
@@ -113,8 +88,19 @@ function parseResponse(text: string) {
     const slideRegex = /\[SLIDE\s*\d+\]\s*\n([\s\S]*?)(?=\[SLIDE|\[CAPTION|$)/gi;
     let match;
     while ((match = slideRegex.exec(igContent)) !== null) {
-      const cleaned = match[1].replace(/^\([^)]*\)\s*/, "").trim();
-      if (cleaned) slides.push(cleaned);
+      const block = match[1].trim();
+      const headingMatch = block.match(/^(?:\*\*)?Heading(?:\*\*)?:\s*(.+)$/im);
+      const bodyMatch = block.match(/^(?:\*\*)?Body(?:\*\*)?:\s*(.+)$/im);
+
+      if (headingMatch || bodyMatch) {
+        slides.push({
+          heading: headingMatch?.[1]?.trim() || "",
+          body: bodyMatch?.[1]?.trim() || block,
+        });
+      } else {
+        const cleaned = block.replace(/^\([^)]*\)\s*/, "").trim();
+        if (cleaned) slides.push({ heading: "", body: cleaned });
+      }
     }
     const captionMatch = igContent.match(/\[CAPTION\]\s*\n([\s\S]*?)$/i);
     if (captionMatch) caption = captionMatch[1].trim();
@@ -134,14 +120,16 @@ export async function POST(request: NextRequest) {
   if (!globalLimit.success) return rateLimitExceededResponse(globalLimit.reset);
 
   // 2. Demo-specific rate limit (2 per 24h per IP hash) — fail CLOSED
-  const ipHash = hashIp(ip);
-  const demoLimit = await rateLimiters.demo.limit(ipHash);
-  if (!demoLimit.success) {
-    return apiError({
-      error: "You have used your free preview. Create a free account to generate 3 more with your own voice rules.",
-      code: "RATE_LIMIT.DEMO",
-      status: 429,
-    });
+  if (process.env.NODE_ENV !== "development") {
+    const ipHash = hashIp(ip);
+    const demoLimit = await rateLimiters.demo.limit(ipHash);
+    if (!demoLimit.success) {
+      return apiError({
+        error: "You have used your free preview. Create a free account to generate 3 more with your own voice rules.",
+        code: "RATE_LIMIT.DEMO",
+        status: 429,
+      });
+    }
   }
 
   // 3. Parse and validate
@@ -184,7 +172,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const response = await anthropic.messages.create({
+    // ── Pass 1: Generation (Haiku) ──────────────────────────────────────
+    const genResponse = await anthropic.messages.create({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 1500,
       system: SYSTEM_PROMPT,
@@ -196,24 +185,66 @@ export async function POST(request: NextRequest) {
       ],
     });
 
-    const text = response.content[0].type === "text" ? response.content[0].text : "";
+    const generatedText = genResponse.content[0].type === "text" ? genResponse.content[0].text : "";
 
-    // Output leakage check
-    const leakage = containsOutputLeakage(text);
-    if (leakage.leaked) {
+    // Output leakage check on generation output
+    const genLeakage = containsOutputLeakage(generatedText);
+    if (genLeakage.leaked) {
       logSecurityEvent("security.output_leakage_blocked", {
         route: "demo",
+        pass: "generation",
         userId: null,
         ip,
-        rulesMatched: leakage.matches.join(","),
+        rulesMatched: genLeakage.matches.join(","),
       });
       return apiError({ error: "Generation produced unexpected output. Please try again.", code: "GENERATE.LEAKAGE", status: 500 });
     }
 
-    const results = parseResponse(text);
-    const violations = validateVoice(text);
+    // ── Pass 2: Validation (Sonnet) ─────────────────────────────────────
+    const validationPrompt = assembleDemoValidationPrompt();
+    const valResponse = await anthropic.messages.create({
+      model: "claude-sonnet-4-6",
+      max_tokens: 2048,
+      system: validationPrompt,
+      messages: [{ role: "user", content: generatedText }],
+    });
 
-    return NextResponse.json({ results, violations });
+    const validatedRaw = valResponse.content[0].type === "text" ? valResponse.content[0].text : "";
+
+    // Output leakage check on validation output
+    const valLeakage = containsOutputLeakage(validatedRaw);
+    if (valLeakage.leaked) {
+      logSecurityEvent("security.output_leakage_blocked", {
+        route: "demo",
+        pass: "validation",
+        userId: null,
+        ip,
+        rulesMatched: valLeakage.matches.join(","),
+      });
+      return apiError({ error: "Generation produced unexpected output. Please try again.", code: "GENERATE.LEAKAGE", status: 500 });
+    }
+
+    // Split validated output into content + violations
+    const { content: validatedContent, violations } = splitViolations(validatedRaw);
+
+    // Strip any leaked validator reasoning (use plain-text mode because the
+    // demo format starts with [INSTAGRAM] which isn't in the structured marker list)
+    const cleanContent = stripValidationPreamble(validatedContent, false);
+
+    const results = parseResponse(cleanContent);
+
+    return NextResponse.json({
+      results,
+      enforcement: {
+        violations: violations.map((v) => ({
+          original: v.original,
+          fixed: v.fixed,
+          rule: v.rule,
+        })),
+        totalCaught: violations.length,
+        totalRemaining: 0,
+      },
+    });
   } catch (error: unknown) {
     logError("demo", "GENERATE.FAILED", error);
     return apiError({ error: "Generation failed. Please try again.", code: "GENERATE.FAILED", status: 500 });

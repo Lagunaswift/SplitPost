@@ -15,11 +15,11 @@ import { hexToRgba, renderAccentedText } from "./slide-utils";
 
 function getBoldCoverFontSize(heading: string): number {
   const charCount = heading.length;
-  if (charCount <= 15) return 200;
-  if (charCount <= 25) return 190;
-  if (charCount <= 40) return 160;
-  if (charCount <= 55) return 130;
-  return 110;
+  if (charCount <= 15) return 180;
+  if (charCount <= 25) return 160;
+  if (charCount <= 40) return 135;
+  if (charCount <= 55) return 115;
+  return 95;
 }
 
 function getBoldContentHeadingSize(heading: string): number {
@@ -94,9 +94,10 @@ export function CoverSlide({
         backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "270px 80px 80px 80px",
+        justifyContent: "center",
+        padding: "80px",
         fontFamily: branding.headingFont || "Inter",
+        position: "relative",
       }}
     >
       {/* Heading block */}
@@ -146,7 +147,7 @@ export function CoverSlide({
       </div>
 
       {/* Footer: accent bar + author */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 40, position: "absolute", bottom: 80, left: 80 }}>
         <div style={{ width: 48, height: 4, background: accentColor }} />
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {branding.logoUrl && (
