@@ -19,8 +19,8 @@ const DRIP_SEQUENCE: DripConfig[] = [
   {
     key: "drip1",
     component: Drip1Welcome,
-    subject: "you're in",
-    preheader: "Here's what the output looks like.",
+    subject: "first output in 60 seconds",
+    preheader: "Paste, pick platforms, generate.",
     baseDelayHours: 0,
     randomOffsetHours: 0,
   },
