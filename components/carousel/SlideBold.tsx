@@ -1,35 +1,32 @@
 /* eslint-disable @next/next/no-img-element */
-// Carousel slides are exported as raster images (canvas/SVG); next/image is not applicable.
 import type { VisualSlide, CarouselBranding } from "@/lib/types";
 import { hexToRgba, renderAccentedText } from "./slide-utils";
 
-// ── Bold Template ────────────────────────────────────────────────────────
-// Design principles:
-// - Brand primaryColor backgrounds on every slide — no light/brand alternation
-// - Billboard-scale heading on cover (180px+, weight 900)
-// - Top-anchored layout: heading starts 270px from top on all slide types
-// - No avatar — brand identity via oversized typography
-// - Accent word on its own line where possible (cover)
+// ── Bold / High-Impact Template ─────────────────────────────────────────
+// Spec reference (1440×1800 → ×0.75 for 1080×1350):
+//   Padding 100→75  H1 120-140→90-105  H2 86→65  Body 42→32  Micro 28→21
+//   Line-heights: H1 0.95, Body 1.3  |  Letter-spacing: H1 -0.03em, Micro +0.1em
+//   Font weights: Black / Ultra-Bold (900)
 
 // ── Heading utilities ───────────────────────────────────────────────────
 
 function getBoldCoverFontSize(heading: string): number {
   const charCount = heading.length;
-  if (charCount <= 15) return 180;
-  if (charCount <= 25) return 160;
-  if (charCount <= 40) return 135;
-  if (charCount <= 55) return 115;
-  return 95;
+  if (charCount <= 15) return 140;
+  if (charCount <= 25) return 130;
+  if (charCount <= 40) return 120;
+  if (charCount <= 55) return 110;
+  return 100;
 }
 
 function getBoldContentHeadingSize(heading: string): number {
   const words = heading.trim().split(/\s+/);
   const charCount = heading.length;
-  if (words.length <= 2) return 130;
-  if (charCount <= 20) return 130;
-  if (charCount <= 30) return 110;
-  if (charCount <= 45) return 90;
-  return 72;
+  if (words.length <= 2) return 90;
+  if (charCount <= 20) return 90;
+  if (charCount <= 30) return 82;
+  if (charCount <= 45) return 75;
+  return 68;
 }
 
 function splitHeadingForBold(heading: string, accentWord: string): string[] {
@@ -40,9 +37,7 @@ function splitHeadingForBold(heading: string, accentWord: string): string[] {
   );
   const accentOnLastLine = accentIdx === words.length - 1;
 
-  if (words.length <= 2) {
-    return [heading];
-  }
+  if (words.length <= 2) return [heading];
 
   if (words.length === 3) {
     return accentOnLastLine
@@ -62,11 +57,10 @@ function splitHeadingForBold(heading: string, accentWord: string): string[] {
       : [words.slice(0, 2).join(" "), words.slice(2, 4).join(" "), words.slice(4).join(" ")];
   }
 
-  // 6+ words: render as single block, let Satori handle wrapping
   return [heading];
 }
 
-// ── Cover Slide ──────────────────────────────────────────────────────────
+// ── Cover Slide ─────────────────────────────────────────────────────────
 
 export function CoverSlide({
   slide,
@@ -83,7 +77,6 @@ export function CoverSlide({
     slide.accentWord &&
     line.replace(/[.,!?]$/, "").toLowerCase() === slide.accentWord.toLowerCase();
 
-  // 6+ word fallback: single flex-wrap container
   const isFallback = lines.length === 1 && slide.heading.trim().split(/\s+/).length >= 6;
 
   return (
@@ -95,23 +88,21 @@ export function CoverSlide({
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
-        padding: "80px",
+        padding: "75px",
         fontFamily: branding.headingFont || "Inter",
         position: "relative",
       }}
     >
-      {/* Heading block */}
       <div style={{ display: "flex", flexDirection: "column" }}>
         {isFallback ? (
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
-              maxWidth: 920,
               fontSize,
               fontWeight: 900,
-              letterSpacing: "-0.04em",
-              lineHeight: 1.0,
+              letterSpacing: "-0.03em",
+              lineHeight: 0.95,
               color: "#FFFFFF",
             }}
           >
@@ -122,7 +113,7 @@ export function CoverSlide({
               accentColor,
               fontSize,
               900,
-              1.0,
+              0.95,
               "left",
             )}
           </div>
@@ -135,8 +126,8 @@ export function CoverSlide({
                 flexDirection: "column",
                 fontSize,
                 fontWeight: 900,
-                letterSpacing: "-0.04em",
-                lineHeight: 1.0,
+                letterSpacing: "-0.03em",
+                lineHeight: 0.95,
                 color: isAccentLine(line) ? accentColor : "#FFFFFF",
               }}
             >
@@ -146,23 +137,22 @@ export function CoverSlide({
         )}
       </div>
 
-      {/* Footer: accent bar + author */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 40, position: "absolute", bottom: 80, left: 80 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 24, position: "absolute", bottom: 75, left: 75 }}>
         <div style={{ width: 48, height: 4, background: accentColor }} />
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {branding.logoUrl && (
             <img
               src={branding.logoUrl}
               alt=""
-              width={80}
-              height={80}
-              style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+              width={60}
+              height={60}
+              style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover" }}
             />
           )}
-          <span style={{ fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>
+          <span style={{ fontSize: 21, fontWeight: 900, color: "#FFFFFF" }}>
             {branding.authorName}
           </span>
-          <span style={{ fontSize: 22, fontWeight: 400, color: "#888888" }}>
+          <span style={{ fontSize: 21, fontWeight: 400, color: "#888888" }}>
             {branding.authorHandle}
           </span>
         </div>
@@ -171,7 +161,7 @@ export function CoverSlide({
   );
 }
 
-// ── Content Slide ────────────────────────────────────────────────────────
+// ── Content Slide ───────────────────────────────────────────────────────
 
 export function ContentSlide({
   slide,
@@ -190,29 +180,32 @@ export function ContentSlide({
         backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "270px 80px 80px 80px",
+        padding: "75px",
         fontFamily: branding.headingFont || "Inter",
       }}
     >
-      {/* Top block: slide number + heading + body */}
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        {/* Slide number — monospace style top-left in accent */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            fontSize: 28,
-            fontWeight: 700,
-            color: accent,
-            letterSpacing: "0.05em",
-            marginBottom: 40,
-          }}
-        >
-          {String(slide.slideNumber || 1).padStart(2, "0")}
-        </div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          fontSize: 21,
+          fontWeight: 900,
+          color: accent,
+          letterSpacing: "0.1em",
+          textTransform: "uppercase",
+        }}
+      >
+        {String(slide.slideNumber || 1).padStart(2, "0")}
+      </div>
 
-        {/* Heading */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
         {slide.heading && (() => {
           const headingSize = getBoldContentHeadingSize(slide.heading);
           const lines = splitHeadingForBold(slide.heading, slide.accentWord || "");
@@ -226,8 +219,7 @@ export function ContentSlide({
               style={{
                 display: "flex",
                 flexDirection: "column",
-                marginBottom: 28,
-                maxWidth: 920,
+                marginBottom: 24,
               }}
             >
               {isFallback ? (
@@ -238,7 +230,7 @@ export function ContentSlide({
                   accent,
                   headingSize,
                   900,
-                  1.05,
+                  0.95,
                   "left",
                 )
               ) : (
@@ -250,8 +242,8 @@ export function ContentSlide({
                       flexDirection: "column",
                       fontSize: headingSize,
                       fontWeight: 900,
-                      letterSpacing: "-0.04em",
-                      lineHeight: 1.05,
+                      letterSpacing: "-0.03em",
+                      lineHeight: 0.95,
                       color: isAccentLine(line) ? accent : "#FFFFFF",
                     }}
                   >
@@ -263,16 +255,14 @@ export function ContentSlide({
           );
         })()}
 
-        {/* Body */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            fontSize: 44,
+            fontSize: 36,
             fontWeight: 400,
             color: "#E5E5E5",
             lineHeight: 1.3,
-            maxWidth: 920,
             fontFamily: branding.bodyFont || branding.headingFont || "Inter",
           }}
         >
@@ -280,21 +270,20 @@ export function ContentSlide({
         </div>
       </div>
 
-      {/* Footer — author name/handle */}
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {branding.logoUrl && (
           <img
             src={branding.logoUrl}
             alt=""
-            width={44}
-            height={44}
-            style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover" }}
+            width={60}
+            height={60}
+            style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover" }}
           />
         )}
-        <span style={{ fontSize: 20, fontWeight: 600, color: "#FFFFFF" }}>
+        <span style={{ fontSize: 21, fontWeight: 900, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
-        <span style={{ fontSize: 20, fontWeight: 400, color: "#888888" }}>
+        <span style={{ fontSize: 21, fontWeight: 400, color: "#888888" }}>
           {branding.authorHandle}
         </span>
       </div>
@@ -302,7 +291,7 @@ export function ContentSlide({
   );
 }
 
-// ── CTA Slide ────────────────────────────────────────────────────────────
+// ── CTA Slide ───────────────────────────────────────────────────────────
 
 export function CtaSlide({
   slide,
@@ -321,46 +310,48 @@ export function CtaSlide({
         backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "270px 80px 80px 80px",
+        padding: "75px",
         fontFamily: branding.headingFont || "Inter",
       }}
     >
-      {/* Top block: eyebrow + heading + button */}
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        {/* Subtitle label / eyebrow */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
         {slide.subtitle && (
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              fontSize: 24,
-              fontWeight: 700,
+              fontSize: 21,
+              fontWeight: 900,
               color: hexToRgba("#ffffff", 0.75),
               textTransform: "uppercase",
-              letterSpacing: "6px",
-              marginBottom: 28,
+              letterSpacing: "0.1em",
+              marginBottom: 24,
             }}
           >
             {slide.subtitle}
           </div>
         )}
 
-        {/* Heading */}
-        <div style={{ display: "flex", flexDirection: "column", maxWidth: 920, marginBottom: 44 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginBottom: 32 }}>
           {renderAccentedText(
             slide.heading,
             slide.accentWord,
             "#FFFFFF",
             accent,
-            80,
+            65,
             900,
-            1.1,
+            0.95,
             "left",
           )}
         </div>
 
-        {/* Button pill — flush-left */}
         {slide.buttonText && (
           <div style={{ display: "flex" }}>
             <div
@@ -370,9 +361,9 @@ export function CtaSlide({
                 justifyContent: "center",
                 backgroundColor: "#FFFFFF",
                 color: branding.primaryColor,
-                fontSize: 30,
-                fontWeight: 700,
-                padding: "24px 48px",
+                fontSize: 21,
+                fontWeight: 900,
+                padding: "18px 40px",
                 borderRadius: 50,
               }}
             >
@@ -382,23 +373,22 @@ export function CtaSlide({
         )}
       </div>
 
-      {/* Footer — accent bar + author */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         <div style={{ width: 48, height: 4, background: accent }} />
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {branding.logoUrl && (
             <img
               src={branding.logoUrl}
               alt=""
-              width={80}
-              height={80}
-              style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+              width={60}
+              height={60}
+              style={{ width: 60, height: 60, borderRadius: "50%", objectFit: "cover" }}
             />
           )}
-          <span style={{ fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>
+          <span style={{ fontSize: 21, fontWeight: 900, color: "#FFFFFF" }}>
             {branding.authorName}
           </span>
-          <span style={{ fontSize: 22, fontWeight: 400, color: "#888888" }}>
+          <span style={{ fontSize: 21, fontWeight: 400, color: "#888888" }}>
             {branding.authorHandle}
           </span>
         </div>

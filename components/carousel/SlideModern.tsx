@@ -1,18 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
-// Carousel slides are exported as raster images (canvas/SVG); next/image is not applicable.
 import type { VisualSlide, CarouselBranding } from "@/lib/types";
 import { hexToRgba, renderAccentedText } from "./slide-utils";
 
-// ── Modern Template ─────────────────────────────────────────────────────
-// Design principles:
-// - Brand-colour backgrounds (primaryColor) on all slides — no alternation
-// - Left-aligned editorial layout with 80px margin
-// - Cover + CTA are top-anchored statements (270px top padding)
-// - Content slides vertically centre heading + body between eyebrow and footer
-// - No avatar or logo — footer (authorName + @handle) is the only branding mark
-// - Cover renders heading + subtitle + description; content renders heading + body
+// ── Modern / Minimalist Template ────────────────────────────────────────
+// Padding 100  H1 60  H2 44  Body 30  Micro 18
+// Line-heights: H1 1.1, Body 1.4  |  Letter-spacing: Micro +0.2em
+// Font weights: Light / Regular (400)
 
-// ── Cover Slide ──────────────────────────────────────────────────────────
+// ── Cover Slide ─────────────────────────────────────────────────────────
 
 export function CoverSlide({
   slide,
@@ -34,56 +29,57 @@ export function CoverSlide({
         backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "270px 80px 80px 80px",
+        padding: "100px",
         fontFamily: branding.headingFont || "Inter",
       }}
     >
-      {/* Top block: subtitle + heading + description */}
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        {/* Subtitle / eyebrow */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
         {slide.subtitle && (
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              fontSize: 24,
-              fontWeight: 700,
+              fontSize: 18,
+              fontWeight: 400,
               color: hexToRgba("#ffffff", 0.75),
               textTransform: "uppercase",
-              letterSpacing: "4px",
-              marginBottom: 24,
+              letterSpacing: "0.2em",
+              marginBottom: 40,
             }}
           >
             {slide.subtitle}
           </div>
         )}
 
-        {/* Heading */}
-        <div style={{ display: "flex", flexDirection: "column", maxWidth: 920, marginBottom: 24 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginBottom: 36 }}>
           {renderAccentedText(
             slide.heading,
             slide.accentWord,
             "#FFFFFF",
             accent,
-            100,
-            700,
+            60,
+            400,
             1.1,
             "left",
           )}
         </div>
 
-        {/* Description */}
         {slide.description && (
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              fontSize: 30,
+              fontSize: 28,
               fontWeight: 400,
               color: hexToRgba("#ffffff", 0.75),
-              lineHeight: 1.45,
-              maxWidth: 860,
+              lineHeight: 1.4,
               fontFamily: branding.bodyFont || branding.headingFont || "Inter",
             }}
           >
@@ -92,21 +88,20 @@ export function CoverSlide({
         )}
       </div>
 
-      {/* Footer */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {branding.logoUrl && (
           <img
             src={branding.logoUrl}
             alt=""
-            width={80}
-            height={80}
-            style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+            width={56}
+            height={56}
+            style={{ width: 56, height: 56, borderRadius: "50%", objectFit: "cover" }}
           />
         )}
-        <span style={{ fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
-        <span style={{ fontSize: 20, fontWeight: 400, color: hexToRgba("#ffffff", 0.6) }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: hexToRgba("#ffffff", 0.5) }}>
           {branding.authorHandle}
         </span>
       </div>
@@ -114,7 +109,7 @@ export function CoverSlide({
   );
 }
 
-// ── Content Slide ────────────────────────────────────────────────────────
+// ── Content Slide ───────────────────────────────────────────────────────
 
 export function ContentSlide({
   slide,
@@ -135,25 +130,24 @@ export function ContentSlide({
         backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
-        padding: "80px",
+        padding: "100px",
         fontFamily: branding.headingFont || "Inter",
       }}
     >
-      {/* Eyebrow — top-anchored */}
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          fontSize: 26,
-          fontWeight: 700,
+          fontSize: 18,
+          fontWeight: 400,
           color: accentColor,
-          letterSpacing: "0.05em",
+          letterSpacing: "0.2em",
+          textTransform: "uppercase",
         }}
       >
         {String(slide.slideNumber || 1).padStart(2, "0")}
       </div>
 
-      {/* Heading + body — vertically centred in remaining space */}
       <div
         style={{
           flex: 1,
@@ -167,8 +161,7 @@ export function ContentSlide({
             style={{
               display: "flex",
               flexDirection: "column",
-              marginBottom: 28,
-              maxWidth: 900,
+              marginBottom: 30,
             }}
           >
             {renderAccentedText(
@@ -176,24 +169,22 @@ export function ContentSlide({
               slide.accentWord,
               "#FFFFFF",
               accentColor,
-              52,
-              700,
-              1.15,
+              44,
+              400,
+              1.1,
               "left",
             )}
           </div>
         )}
 
-        {/* Body */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
-            fontSize: 34,
+            fontSize: 30,
             fontWeight: 400,
             color: hexToRgba("#ffffff", 0.85),
-            lineHeight: 1.5,
-            maxWidth: 900,
+            lineHeight: 1.4,
             fontFamily: branding.bodyFont || branding.headingFont || "Inter",
           }}
         >
@@ -201,18 +192,17 @@ export function ContentSlide({
         </div>
       </div>
 
-      {/* Footer */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {branding.logoUrl && (
           <img
             src={branding.logoUrl}
             alt=""
-            width={72}
-            height={72}
-            style={{ width: 72, height: 72, borderRadius: "50%", objectFit: "cover" }}
+            width={48}
+            height={48}
+            style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }}
           />
         )}
-        <span style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
         <span style={{ fontSize: 18, fontWeight: 400, color: hexToRgba("#ffffff", 0.5) }}>
@@ -223,7 +213,7 @@ export function ContentSlide({
   );
 }
 
-// ── CTA Slide ────────────────────────────────────────────────────────────
+// ── CTA Slide ───────────────────────────────────────────────────────────
 
 export function CtaSlide({
   slide,
@@ -240,48 +230,49 @@ export function CtaSlide({
         backgroundColor: branding.primaryColor,
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
-        padding: "270px 80px 80px 80px",
+        padding: "100px",
         fontFamily: branding.headingFont || "Inter",
       }}
     >
-      {/* Top block: subtitle + heading + button */}
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        {/* Subtitle / eyebrow */}
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
         {slide.subtitle && (
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              fontSize: 24,
-              fontWeight: 700,
+              fontSize: 18,
+              fontWeight: 400,
               color: hexToRgba("#ffffff", 0.75),
               textTransform: "uppercase",
-              letterSpacing: "4px",
-              marginBottom: 24,
+              letterSpacing: "0.2em",
+              marginBottom: 36,
             }}
           >
             {slide.subtitle}
           </div>
         )}
 
-        {/* Heading */}
         <div
           style={{
             display: "flex",
             flexDirection: "column",
             fontSize: 56,
-            fontWeight: 700,
+            fontWeight: 400,
             color: "#FFFFFF",
-            lineHeight: 1.2,
+            lineHeight: 1.1,
             marginBottom: 40,
-            maxWidth: 860,
           }}
         >
           {slide.heading}
         </div>
 
-        {/* Button pill — flush-left */}
         {slide.buttonText && (
           <div style={{ display: "flex" }}>
             <div
@@ -291,9 +282,9 @@ export function CtaSlide({
                 justifyContent: "center",
                 backgroundColor: "#FFFFFF",
                 color: branding.primaryColor,
-                fontSize: 28,
-                fontWeight: 700,
-                padding: "22px 56px",
+                fontSize: 21,
+                fontWeight: 400,
+                padding: "18px 44px",
                 borderRadius: 50,
               }}
             >
@@ -303,21 +294,20 @@ export function CtaSlide({
         )}
       </div>
 
-      {/* Footer */}
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {branding.logoUrl && (
           <img
             src={branding.logoUrl}
             alt=""
-            width={80}
-            height={80}
-            style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }}
+            width={56}
+            height={56}
+            style={{ width: 56, height: 56, borderRadius: "50%", objectFit: "cover" }}
           />
         )}
-        <span style={{ fontSize: 20, fontWeight: 700, color: "#FFFFFF" }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: "#FFFFFF" }}>
           {branding.authorName}
         </span>
-        <span style={{ fontSize: 20, fontWeight: 400, color: hexToRgba("#ffffff", 0.6) }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: hexToRgba("#ffffff", 0.5) }}>
           {branding.authorHandle}
         </span>
       </div>
