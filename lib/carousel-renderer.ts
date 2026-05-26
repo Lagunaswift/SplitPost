@@ -61,7 +61,7 @@ async function loadFonts(fontName: string): Promise<LoadedFonts> {
 
 const logoCache = new Map<string, string>();
 
-async function resolveLogoUrl(url: string): Promise<string> {
+export async function resolveLogoUrl(url: string): Promise<string> {
   if (!url || url.startsWith("data:")) return url;
   const cached = logoCache.get(url);
   if (cached) return cached;

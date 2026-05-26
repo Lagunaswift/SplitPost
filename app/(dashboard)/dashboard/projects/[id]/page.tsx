@@ -80,6 +80,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
   // Blog mode state
   const [blogTopic, setBlogTopic] = useState("");
+  const [blogMasterContent, setBlogMasterContent] = useState("");
   const [blogKeyword, setBlogKeyword] = useState("");
   const [blogLength, setBlogLength] = useState<"short" | "medium" | "long">("medium");
   const [blogFormat, setBlogFormat] = useState<"html" | "markdown">("html");
@@ -176,6 +177,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           landingUrl: string;
           targetKeyword: string;
           blogTopic: string;
+          blogMasterContent: string;
           blogKeyword: string;
           blogLength: "short" | "medium" | "long";
           blogFormat: "html" | "markdown";
@@ -192,6 +194,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         if (saved.landingUrl !== undefined) setLandingUrl(saved.landingUrl);
         if (saved.targetKeyword !== undefined) setTargetKeyword(saved.targetKeyword);
         if (saved.blogTopic !== undefined) setBlogTopic(saved.blogTopic);
+        if (saved.blogMasterContent !== undefined) setBlogMasterContent(saved.blogMasterContent);
         if (saved.blogKeyword !== undefined) setBlogKeyword(saved.blogKeyword);
         if (saved.blogLength) setBlogLength(saved.blogLength);
         if (saved.blogFormat) setBlogFormat(saved.blogFormat);
@@ -234,6 +237,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           landingUrl,
           targetKeyword,
           blogTopic,
+          blogMasterContent,
           blogKeyword,
           blogLength,
           blogFormat,
@@ -257,6 +261,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     landingUrl,
     targetKeyword,
     blogTopic,
+    blogMasterContent,
     blogKeyword,
     blogLength,
     blogFormat,
@@ -459,6 +464,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           targetKeyword: blogKeyword || undefined,
           targetLength: blogLength,
           outputFormat: blogFormat,
+          ...(blogMasterContent.trim() && { masterContent: blogMasterContent.trim() }),
         }),
       });
 
@@ -512,6 +518,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           targetLength: blogLength,
           outputFormat: blogFormat,
           outline: blogOutline,
+          ...(blogMasterContent.trim() && { masterContent: blogMasterContent.trim() }),
         }),
       });
 
@@ -1166,6 +1173,21 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   className={inputClass}
                 />
                 <p className="mt-1 text-caption text-[var(--navy-hint)]">{blogTopic.length}/1,000</p>
+              </div>
+
+              <div>
+                <label className="block text-h6 text-[var(--navy)]">
+                  Your Expertise <span className="font-normal text-[var(--navy-hint)]">(optional)</span>
+                </label>
+                <textarea
+                  value={blogMasterContent}
+                  onChange={(e) => setBlogMasterContent(e.target.value)}
+                  rows={4}
+                  maxLength={50000}
+                  placeholder="Add your own experiences, client stories, or specific data. Search engines rank original expertise higher than generic advice."
+                  className={inputClass}
+                />
+                <p className="mt-1 text-caption text-[var(--navy-hint)]">{blogMasterContent.length.toLocaleString()}/50,000</p>
               </div>
 
               <div>
@@ -2271,7 +2293,7 @@ function ResultCard({ result, project, pillarLabel, getIdToken, onRetry, retryin
                 disabled={renderingCarousel}
                 className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-caption font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-50 transition-colors"
               >
-                Download PDF (LinkedIn)
+                Download PDF (Edit in Canva)
               </button>
               {renderError && (
                 <p className="mt-2 text-caption text-[var(--rose-deep)]">{renderError}</p>

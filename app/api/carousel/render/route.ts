@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getProject, getUser } from "@/lib/db-admin";
 import { isValidId } from "@/lib/validate";
-import { renderCarousel, renderCarouselToPdf } from "@/lib/carousel-renderer";
+import { renderCarousel } from "@/lib/carousel-renderer";
+import { renderCarouselToEditablePdf } from "@/lib/carousel-pdf-renderer";
 import { CarouselParsed, Slide, CarouselCover, CarouselCta } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
   try {
     // PDF export for LinkedIn document posts
     if (format === "pdf") {
-      const pdfBuffer = await renderCarouselToPdf(parsed, project.carouselBranding);
+      const pdfBuffer = await renderCarouselToEditablePdf(parsed, project.carouselBranding);
       return new Response(new Uint8Array(pdfBuffer), {
         headers: {
           "Content-Type": "application/pdf",

@@ -247,6 +247,12 @@ export const DEFAULT_BLOG_SETTINGS: BlogSettings = {
   includeInternalLinks: true,
 };
 
+export interface SiblingBlogPost {
+  topic: string;
+  metaTitle: string;
+  targetKeyword: string;
+}
+
 export interface BlogOutlineSection {
   heading: string;
   description: string;
@@ -307,6 +313,7 @@ export interface BlogGeneration {
   opus_cache_creation_tokens: number;
   sonnet_input_tokens: number;
   sonnet_output_tokens: number;
+  masterContent?: string;
   createdAt: string;
   starred: boolean;
   ttl?: unknown;

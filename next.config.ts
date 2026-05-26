@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
-  serverExternalPackages: ["firebase-admin", "@resvg/resvg-js"],
+  serverExternalPackages: ["firebase-admin", "@resvg/resvg-js", "@react-pdf/renderer"],
 
   async redirects() {
     return [
