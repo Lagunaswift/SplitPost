@@ -929,7 +929,7 @@ function HistoryResultCard({ result, project, pillarLabel, selectedTemplate, onT
                 disabled={renderingCarousel}
                 className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-caption font-medium text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-50 transition-colors"
               >
-                Download PDF (LinkedIn)
+                Download PDF (Edit in Canva)
               </button>
               {renderError && (
                 <p className="mt-2 text-caption text-[var(--rose-deep)]">{renderError}</p>

@@ -146,6 +146,7 @@ export const GenerateBlogRequestSchema = z.object({
   targetLength: z.enum(["short", "medium", "long"]).optional(),
   outputFormat: z.enum(["html", "markdown"]).optional(),
   outline: blogOutlineSchema.optional(),
+  masterContent: z.string().trim().max(50000, "masterContent must not exceed 50,000 characters").optional(),
 });
 export type GenerateBlogRequest = z.infer<typeof GenerateBlogRequestSchema>;
 

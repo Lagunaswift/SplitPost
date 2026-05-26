@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { getUser, getProject } from "@/lib/db-admin";
+import { getUser, getProject, getSiblingBlogPosts } from "@/lib/db-admin";
 import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { assembleBlogOutlinePrompt, assembleBlogDraftPrompt, assembleBlogValidationPrompt } from "@/lib/blog-prompt-assembly";
@@ -14,7 +14,7 @@ import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate
 import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp } from "firebase-admin/firestore";
 import { calculateCost } from "@/lib/pricing";
-import { DEFAULT_BLOG_SETTINGS } from "@/lib/types";
+import { DEFAULT_BLOG_SETTINGS, SiblingBlogPost } from "@/lib/types";
 import { getPostHogServer } from "@/lib/posthog-server";
 
 const anthropic = new Anthropic({
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 
   const parsed = parseRequestBody(GenerateBlogRequestSchema, rawBody);
   if (!parsed.ok) return parsed.response;
-  const { projectId, step, pillarId, topic, targetKeyword, targetLength: reqLength, outputFormat: reqFormat, outline: reqOutline } = parsed.data;
+  const { projectId, step, pillarId, topic, targetKeyword, targetLength: reqLength, outputFormat: reqFormat, outline: reqOutline, masterContent } = parsed.data;
 
   // 5. Injection detection on topic
   const injection = detectInjection(topic);
@@ -61,6 +61,22 @@ export async function POST(request: NextRequest) {
       ip,
     });
     return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
+  }
+
+  // 5b. Injection detection on master content
+  if (masterContent) {
+    const mcInjection = detectInjection(masterContent);
+    if (mcInjection.matched) {
+      logSecurityEvent("security.injection_blocked", {
+        route: "generate-blog",
+        ruleId: mcInjection.patternId,
+        inputHash: hashInput(masterContent),
+        inputLength: masterContent.length,
+        userId,
+        ip,
+      });
+      return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
+    }
   }
 
   // 6. Load user and check plan
@@ -88,10 +104,19 @@ export async function POST(request: NextRequest) {
   const targetLength = reqLength ?? blogSettings.targetLength;
   const outputFormat = reqFormat ?? blogSettings.outputFormat;
 
+  let siblingPosts: SiblingBlogPost[] = [];
+  if (blogSettings.includeInternalLinks) {
+    try {
+      siblingPosts = await getSiblingBlogPosts(userId, projectId, pillarId, topic);
+    } catch (err) {
+      console.error("[generate-blog] Sibling posts query failed:", err);
+    }
+  }
+
   // ── OUTLINE STEP ──
   if (step === "outline") {
     try {
-      const outlinePrompt = assembleBlogOutlinePrompt(project, pillar, topic, targetKeyword, targetLength);
+      const outlinePrompt = assembleBlogOutlinePrompt(project, pillar, topic, targetKeyword, targetLength, siblingPosts, masterContent);
 
       const response = await anthropic.messages.create({
         model: "claude-sonnet-4-6",
@@ -162,7 +187,7 @@ export async function POST(request: NextRequest) {
       dateModified: generationDate,
     };
     const { staticBlock, draftInstructions } = assembleBlogDraftPrompt(
-      project, pillar, topic, reqOutline, targetKeyword, targetLength, outputFormat, blogSettings, schemaInputs
+      project, pillar, topic, reqOutline, targetKeyword, targetLength, outputFormat, blogSettings, schemaInputs, siblingPosts, masterContent
     );
 
     const genResponse = await anthropic.messages.create({
@@ -260,6 +285,7 @@ export async function POST(request: NextRequest) {
         opus_cache_creation_tokens: costAccumulator.opusCacheCreationTokens,
         sonnet_input_tokens: costAccumulator.sonnetInputTokens,
         sonnet_output_tokens: costAccumulator.sonnetOutputTokens,
+        ...(masterContent && { masterContent: masterContent.slice(0, 50_000) }),
         createdAt: new Date().toISOString(),
         starred: false,
       };
