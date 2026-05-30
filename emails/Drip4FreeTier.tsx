@@ -19,9 +19,9 @@ export function Drip4FreeTier({ name: _name }: Drip4FreeTierProps) {
         write yourself. Check whether the voice rules held.
       </Paragraph>
       <Paragraph>
-        If the output needs corrections, that tells you something about the
-        rules you&apos;ve set, not the tool. Tighten the rules, run another
-        generation, and see if the corrections disappear.
+        If the output needs corrections, look at the rules you&apos;ve set.
+        Tighten them, run another generation, and see if the corrections
+        disappear.
       </Paragraph>
       <Paragraph>
         Three generations is enough to know whether the output matches your

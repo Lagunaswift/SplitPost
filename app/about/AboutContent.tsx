@@ -44,7 +44,7 @@ export function AboutContent() {
 
       <main className="max-w-[900px] mx-auto px-10 py-20 pb-[120px] max-md:px-5 max-md:py-[60px] max-md:pb-20">
         <Section title="The volume problem">
-          <p>I was running a business and several side projects at once. Growing a business today means being a full-time content operation on top of whatever you actually do. You need to post consistently across multiple platforms. You need to tailor every piece to the format, audience, and algorithm of each one. What works on LinkedIn doesn&apos;t work on Instagram. What works on Instagram doesn&apos;t work on Reddit. A tweet isn&apos;t a carousel isn&apos;t a long-form post.</p>
+          <p>I was running a business and several side projects at once. Growing a business today means being a full-time content operation on top of whatever you actually do. You need to post consistently across multiple platforms. You need to tailor every piece to the format, audience, and algorithm of each one. What works on LinkedIn falls flat on Instagram, and a tweet, a carousel, and a long-form article each follow different rules.</p>
           <p>The advice is always the same. Post three to five times a week minimum. Engage in the comments. Repurpose everything. Build in public. Share your journey. Start a newsletter. Film short-form video. Stay consistent or the algorithm forgets you exist.</p>
           <p>And if you&apos;re a solo founder actually building something, that time comes directly out of the hours you have to work on the product, talk to customers, or have any kind of life outside your screen.</p>
           <p>My competitors were already doing all of it. Not because they wanted to be everywhere, but because the platforms reward volume and consistency above almost everything else. So I had to match it. Every week, across every platform, on top of everything else I was trying to build.</p>
@@ -59,7 +59,7 @@ export function AboutContent() {
         </Section>
 
         <Section title="AI slop">
-          <p>The output was the same thing the entire internet is now drowning in. Generic, smoothed-out, says-nothing content built on models trained on average data. Every post sounded like it could have come from any brand, any person, any industry. It was fast to generate and completely useless.</p>
+          <p>The output was the same thing the entire internet is now drowning in. Generic, smoothed-out content built on models trained on average data. Every post sounded like it could have come from any brand in any industry. It was fast to generate and completely useless.</p>
         </Section>
 
         <Section title="The drift">
@@ -71,11 +71,11 @@ export function AboutContent() {
         </Section>
 
         <Section title="The personal cost">
-          <p>I stopped going out. Stopped seeing friends. Lost sleep trying to catch up. And all of it just to stay afloat. I wasn&apos;t getting ahead or growing. I was keeping the lights on across a handful of social accounts. The thing that was supposed to free up my time had consumed it entirely.</p>
+          <p>I stopped going out and seeing friends, and I was losing sleep trying to catch up. And all of it just to stay afloat. I wasn&apos;t getting ahead or growing. I was keeping the lights on across a handful of social accounts. The thing that was supposed to free up my time had consumed it entirely.</p>
         </Section>
 
         <blockquote className="font-display text-[1.35rem] leading-[1.5] text-[var(--navy)] my-10 pl-5 border-l-[3px] border-[var(--rose)] max-w-[640px] max-md:text-[1.15rem] max-md:my-8">
-          I didn&apos;t throw my laptop across the room. It was slower than that. A quiet recognition that nothing on the market was built to solve the actual problem.
+          I didn&apos;t throw my laptop across the room. It was slower than that. I wasn&apos;t getting ahead. I was just keeping the lights on across a handful of accounts.
         </blockquote>
 
         <Section title="The slow build">

@@ -48,7 +48,7 @@ I built SplitPost around a different approach. Where ossama detects patterns pos
 
 SplitPost generates platform-native output from your master content, then enforces an explicit set of rules on every line of that output: banned phrases you never use, vocabulary you prefer over common alternatives, sentence patterns you avoid (each defined with a concrete BAD example showing the AI default and a GOOD example showing your version), contraction rules, formatting constraints. Anything that violates a rule gets rewritten before you see it.
 
-Enforcement works because checking against rules is a different job from creating text. A generation step asked to also verify its own output against constraints is being asked to refuse its own training. Checking rules against output, rather than trusting generation to follow them, is what makes enforcement reliable. It's not creating, it's checking.
+Enforcement works because checking against rules is a different job from creating text. A generation step asked to also verify its own output against constraints is being asked to refuse its own training. Checking rules against output, rather than trusting generation to follow them, is what makes enforcement reliable.
 
 I learned enforcement mattered the hard way. Early in the build I tried to do everything in a single generation step with a long system prompt full of rules. The output looked clean to me. Then I started shipping it and realised every fifth paragraph contained a phrase I'd explicitly banned. The model wasn't ignoring the rules. It was weighing them against its training and the training won often enough to break the product. Separating rule checking from content generation was the only thing that worked. Each stage gets to optimise for one job instead of trying to balance creation against constraint.
 
@@ -68,7 +68,7 @@ The other thing the discussion thread surfaced is uncomfortable for any AI conte
 
 That observation has real implications for where voice enforcement matters. If you're generating internal status reports, marketing copy that already sounds like every other marketing copy, or B2B emails to people who don't read them anyway, the flattening costs you nothing because nothing was ever there to lose. The output matches the existing register of the channel.
 
-The cost shows up where the writer's voice is the product. Founders building in public. Creators with distinct voices their audiences chose them for. Freelancers whose specific perspective is what they sell. Anyone whose readers can tell their work from someone else's. For those people, every AI generation that drifts to the statistical mean is a piece of their distinctiveness handed back to the average.
+The cost shows up where the writer's voice is the product. It shows up for founders building in public, creators whose audiences chose them for a distinct voice, and freelancers selling a specific perspective. Anyone whose readers can tell their work from someone else's. For those people, every AI generation that drifts to the statistical mean is a piece of their distinctiveness handed back to the average.
 
 SplitPost is built for that second category. The first category doesn't need it because there was no voice to protect.
 
@@ -100,9 +100,9 @@ The writer's own audience is the only test that matters. Not a detection tool, n
 
 ## Why the three responses belong together
 
-Naming a problem without cataloguing it leaves people able to gesture at what's wrong without being able to point at anything specific. Cataloguing a problem without a way to enforce against it leaves people able to identify AI prose but still dependent on manual rewrites. Enforcing against patterns without a vocabulary or a catalogue means the rules get invented from scratch by everyone who builds a tool, which is how you end up with inconsistent definitions of what's even being prevented.
+A name without a catalogue lets people gesture at the problem but not point at it. A catalogue without enforcement lets them spot AI prose but still forces manual rewrites, and enforcement without shared vocabulary means every tool reinvents the rules. That last gap is how you end up with inconsistent definitions of what's even being prevented.
 
-The three responses are complementary because they operate at different points in the pipeline. Vocabulary lets you discuss the problem. Catalogues let you recognise it. Enforcement stops it from reaching the reader. No single response covers all three stages, which is why any serious answer to the flattening problem tends to borrow from all of them.
+The three responses are complementary because they operate at different points in the pipeline. A shared vocabulary lets people discuss the problem, catalogues help them recognise it, and enforcement keeps it from reaching the reader. No single response covers all three stages, which is why any serious answer to the flattening problem tends to borrow from all of them.
 
 Reader Eclectic Man, commenting on the Register piece, imagined the next step explicitly: "Maybe in the future there will be an AI that checks to see if there is enough of the 'high entropy' stuff in its writing in future, and we'll complain that it is meaningless drivel." That future already exists in pieces. The checking function is what rule enforcement does. The patterns it checks against are what a trope catalogue defines. The vocabulary for complaining is what the semantic ablation discourse started to build. None of it is fully assembled into a single, consensus answer. All of it is further along than it was a year ago.
 

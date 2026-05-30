@@ -10,7 +10,7 @@ faqSchema:
   - question: "Why does my AI-generated content drift away from my brand voice even with detailed tone instructions?"
     answer: "The prompt shifts the model's output at the start of generation, but the model's training, optimized for average fluent text, reasserts itself as more tokens accumulate. By a few hundred tokens in, the statistical pull of the training data outweighs your instructions regardless of how detailed they are."
   - question: "What is the difference between prompt engineering and AI voice enforcement?"
-    answer: "Prompt engineering asks the model to follow rules during generation, a soft bias it can drift away from. Voice enforcement is a separate validation pass that checks finished output against explicit rules and rewrites violations. One is an instruction. The other is a deterministic check with a pass or fail result."
+    answer: "Prompt engineering asks the model to follow rules during generation, a soft bias it can drift away from. Voice enforcement is a separate validation pass that checks finished output against explicit rules and rewrites violations. Prompting is an instruction the model can ignore, while enforcement is a deterministic check that passes or fails each line."
   - question: "Will adding more detail to my AI prompt help it stay consistent with my brand voice?"
     answer: "No. Longer prompts increase the number of competing constraints the model resolves during generation, which introduces more inconsistency. The problem is not instruction length. It is that instruction and enforcement are being treated as one step when they need to be separate passes."
   - question: "What is a two-pass voice enforcement system?"
@@ -29,7 +29,7 @@ Every founder I know has tried the same fix. You paste your brand guidelines int
 
 Then you read it again the next morning and it sounds like everything else on the internet.
 
-The core problem is architectural, not instructional. A prompt is not enforcement. It is a suggestion to a model that is not optimizing for your voice. It is optimizing for fluency. Those are different objectives, and the model will always revert to the one it was trained on.
+The core problem is architectural, not instructional. A prompt is not enforcement. It is a suggestion to a model that optimizes for fluency, not for your voice, so it reverts to its training.
 
 **AI voice enforcement vs prompt engineering is not a matter of prompt quality. Prompts shift the model's output probabilities at the start of generation, but that shift decays as tokens accumulate. Enforcement requires a separate validation pass that audits finished output against explicit rules, catches violations, and rewrites them before the content ships. No prompt, regardless of length or specificity, can replace a deterministic check on the output.**
 
@@ -39,7 +39,7 @@ Your AI-generated content drifts from your brand voice because the prompt only s
 
 Consider what the model is doing on each token prediction. It is selecting the next most probable word given everything before it: the prompt, plus every token it has already generated. Early in the output, your prompt is a large fraction of that context. By the third paragraph, the model's own generated text dominates the context window. Its own fluency patterns start reinforcing themselves.
 
-This is not a bug you can patch with better instructions. It is how autoregressive generation works. The prompt is loudest at token one and nearly silent by token three hundred.
+This is not a bug you can patch with better instructions. It is how autoregressive generation works. The prompt strongly shapes the first tokens and has little influence by a few hundred tokens in.
 
 ## Where Drift Creeps Back In
 
@@ -61,7 +61,7 @@ I watched this happen with my own content. Starting with a 200-word system promp
 
 Each additional instruction creates a new axis the model has to balance in real time during generation. "Be conversational but not casual. Use short sentences but vary length. Avoid passive voice but do not start every sentence with I." These are not complementary constraints to a language model. They are competing probability adjustments that the model resolves differently on every generation.
 
-The instinct to fix a voice problem by writing more prompt is exactly backwards.
+So the instinct to fix a voice problem by adding more prompt makes the inconsistency worse.
 
 ## The Difference Between Asking a Model to Follow Rules and Checking That It Did
 
@@ -85,6 +85,6 @@ SplitPost runs generation and validation as separate operations. The generation 
 
 The rule set is not a paragraph of tone instructions. It is a structured voice profile with enumerated banned phrases, defined sentence patterns, and explicit register constraints. When the validation pass finds "it is worth noting" in the output, it does not flag it for review. It rewrites the sentence. When it detects three consecutive paragraphs opening with the same grammatical structure, it restructures them.
 
-Output that sounds close to your voice is not the same as output that matches your voice by rule. AI voice enforcement vs prompt engineering is the difference between hoping the model listened and verifying that it did.
+Output that sounds close to your voice is not the same as output that matches your voice by rule. AI voice enforcement verifies that the model followed your rules instead of hoping it listened.
 
-SplitPost enforces your voice rules on every piece of content with a two-pass system that catches what prompts miss. One generation, one validation pass, zero drift. Try it at [splitpost.io](https://splitpost.io).
+SplitPost enforces your voice rules on every piece of content with a two-pass system: a generation pass and a separate validation pass that catches the drift prompts miss. Try it at [splitpost.io](https://splitpost.io).

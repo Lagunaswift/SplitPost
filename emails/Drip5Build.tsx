@@ -28,7 +28,7 @@ export function Drip5Build({ name: _name }: Drip5BuildProps) {
         never see it.
       </Paragraph>
       <Paragraph>
-        On the free plan you get 2 platforms per generation. Pro unlocks all
+        On the free plan you get 2 platforms per generation. Pro adds all
         7 platforms, carousel rendering for Instagram (the tool builds the
         slide images for you), and 15 generations per month. If you&apos;ve been
         hitting the free cap or want more platforms, that&apos;s what Pro is for.

@@ -17,7 +17,7 @@ const PRICES: Record<Currency, { symbol: string; free: number; pro: number; agen
 };
 
 const FAQ_DATA = [
-  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost\u2122 enforces specific constraints you define: banned phrases, sentence structures, formality rules, and platform register. Every line of output is checked against your rules, and anything that breaks one gets rewritten before you see it. The output follows your rules. It doesn\u2019t approximate them." },
+  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost\u2122 enforces specific constraints you define: banned phrases, sentence structures, formality rules, and platform register. Every line of output is checked against your rules, and anything that breaks one gets rewritten before you see it." },
   { q: "What are emotional triggers and ad copy mode?", a: "Emotional triggers let you control the emotional register of your output. On Pro you pick from five intent modes (educate, persuade, build trust, create urgency, inspire). On Agency you get the full taxonomy: 42 specific triggers across 7 categories, mapped to audience awareness phases so the emotional lever matches where your reader is in the buying cycle. Ad copy mode is a separate generation path for paid ads. You describe your offer, pick your ad platforms (Meta, Google Search, Google Display, YouTube, TikTok), set an awareness phase (cold, warm, hot), and SplitPost generates platform-native ad copy with the correct character limits per slot. Same voice enforcement as organic." },
 
   { q: "How does SplitPost enforce my voice rules?", a: "Every line of your generated output is checked against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
@@ -28,7 +28,7 @@ const FAQ_DATA = [
   { q: "What are \u201Ccontent pillars\u201D?", a: "Posting angles you define per project. A fitness brand might set up \u201CTraining Science\u201D, \u201CNutrition Myths\u201D, and \u201CClient Transformations\u201D. Pick a pillar when you generate and SplitPost&#8482; frames the output around that angle." },
   { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it\u2019s copy and paste." },
   { q: "What if I\u2019m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is \u00A315/mo for 15 generations with up to 4 platforms per generation. Upgrade or cancel any time." },
-  { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t check output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost catches drift line by line and rewrites it. The constraint enforcement is the product, not the storage. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
+  { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn\u2019t check output against them. Regenerate three times and you\u2019ll get three different levels of compliance. SplitPost catches drift line by line and rewrites it. SplitPost’s value is the enforcement step, which a stored prompt doesn’t do. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
   { q: "What happens to my content? Do you train on it?", a: "Your content is processed through our AI provider\u2019s API with zero data retention enabled. They don\u2019t store your inputs or outputs and don\u2019t use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
   { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. SplitPost catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read your content before publishing, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
   { q: "Can I import content from a URL?", a: "Not yet. Add your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
@@ -248,9 +248,7 @@ export default function HomePage() {
           <div className="grid md:grid-cols-[1fr_1.3fr] gap-12 items-start">
             <div>
               <div className="font-mono text-overline tracking-[2.5px] uppercase text-[var(--rose)] font-medium space-y-1">
-                <p>Not a scheduler.</p>
-                <p>Not a prompt template.</p>
-                <p>Not a tone slider.</p>
+                <p>Voice enforcement for repurposed content</p>
               </div>
               <h1 className="font-display text-5xl max-md:text-4xl font-normal leading-tight tracking-tight mt-5">
                 Your words, not <em className="text-[var(--rose)]">the AI&rsquo;s</em>
@@ -295,7 +293,7 @@ export default function HomePage() {
               That assumption is wrong. The hard part is getting content out that still sounds like you wrote it.
             </p>
             <p>
-              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. It does make you faster, just not in the way a scheduling tool does. You add your source content and get back up to 5 platform variants already in your voice, which means no editing pass before you publish. What comes out follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
+              That&rsquo;s the Voice Market, and it&rsquo;s where SplitPost&trade; operates. It still makes you faster, by removing the editing pass rather than the scheduling step. You add your source content and get back up to 5 platform variants already in your voice, which means no editing pass before you publish. What comes out follows the specific rules you&rsquo;ve set for how you write, what you never say, and how your voice changes between LinkedIn and Reddit.
             </p>
           </div>
         </section>
@@ -357,7 +355,7 @@ export default function HomePage() {
                   Every platform gets the same text at different lengths
                 </h3>
                 <p className="mt-3 text-sm text-[var(--navy-soft)] font-body leading-relaxed">
-                  A LinkedIn post shortened to 280 characters isn&rsquo;t a tweet, and a blog summary with hashtags isn&rsquo;t an Instagram caption. The tools that claim to &ldquo;repurpose&rdquo; your content are running the same prompt with a different character limit. That&rsquo;s truncation, not adaptation.
+                  A LinkedIn post shortened to 280 characters isn&rsquo;t a tweet, and a blog summary with hashtags isn&rsquo;t an Instagram caption. The tools that claim to &ldquo;repurpose&rdquo; your content are running the same prompt with a different character limit, which truncates instead of adapting.
                 </p>
               </div>
             </div>
@@ -560,7 +558,7 @@ export default function HomePage() {
               </p>
               <div className="mt-5 rounded-xl border border-[var(--border)]/50 bg-[var(--card-bg)] p-4">
                 <p className="text-sm text-[var(--navy)] font-body leading-relaxed">
-                  &ldquo;Transparency converts better than polish because it answers the question people are already asking: what&rsquo;s the catch.&rdquo;
+                  &ldquo;I posted my full API cost breakdown last month, and the comments asked the question I&rsquo;d skipped: what does this actually cost at scale.&rdquo;
                 </p>
                 <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--sage-light)] text-[var(--sage-dark)] px-3 py-1 text-xs font-mono">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
@@ -645,7 +643,7 @@ export default function HomePage() {
               {
                 label: "Emotional triggers",
                 tier: "pro",
-                desc: "Shape the emotional register of every generation. Pro gets five intent modes. Agency unlocks 42 triggers across 7 categories with awareness phase targeting.",
+                desc: "Shape the emotional register of every generation. Pro gets five intent modes. Agency adds the full set: 42 triggers across 7 categories with awareness-phase targeting.",
                 visual: (
                   <div className="flex flex-wrap gap-1.5">
                     {["Educate", "Persuade", "Build trust", "Urgency", "Inspire"].map((t) => (
@@ -657,7 +655,7 @@ export default function HomePage() {
               {
                 label: "Ad copy generation",
                 tier: "pro",
-                desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Same voice rules. Same enforcement on every line.",
+                desc: "Switch to ad mode and generate platform-native paid copy for Meta, Google Search, Google Display, YouTube, and TikTok. Your voice rules apply to ad copy the same way they apply to organic, enforced on every line.",
                 visual: (
                   <div className="flex items-center gap-2 text-overline font-mono">
                     <span className="bg-[var(--navy)]/5 text-[var(--navy-soft)] rounded px-2 py-0.5">Organic</span>
@@ -749,7 +747,7 @@ export default function HomePage() {
                   Interactive walkthrough
                 </p>
                 <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
-                  Try the demo &mdash; click through the full flow
+                  Try the demo: click through the full flow
                 </h2>
                 <p className="mt-4 text-base text-[var(--navy-soft)] font-body max-w-[640px]">
                   Hands-on, not a video. Click through every step from voice rules to published content. Takes about two minutes.

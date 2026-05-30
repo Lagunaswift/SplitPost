@@ -20,10 +20,10 @@ export function Drip2Problem({ name: _name }: Drip2ProblemProps) {
         reading like my LinkedIn, and both started reading like ChatGPT.
       </Paragraph>
       <Paragraph>
-        The tools I tried treated this as a tone problem. Add a slider, pick
-        &quot;professional&quot; or &quot;casual&quot;, hope for the best. That never worked,
-        because tone is subjective and models interpret it differently every
-        time.
+        The tools I tried treated this as a tone problem. They add a tone
+        slider with presets like &quot;professional&quot; or &quot;casual&quot;. That never
+        worked, because tone is subjective and models interpret it differently
+        every time.
       </Paragraph>
       <Paragraph>
         So I built something that treats it as a constraint problem instead.

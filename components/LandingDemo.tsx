@@ -35,7 +35,7 @@ interface CarouselImage {
   dataUrl: string;
 }
 
-const PLACEHOLDER = "Most brands do not have a voice problem. They have an enforcement problem. You can write the best style guide in the world, but the moment you hand it to an AI tool or a freelancer, half the rules get ignored. We built SplitPost to close that gap. Every output gets checked against your rules before you see it.";
+const PLACEHOLDER = "Most brands already have a voice. The hard part is enforcing it consistently. You can write a careful style guide, but the moment you hand it to an AI tool or a freelancer, half the rules get ignored. I built SplitPost to close that gap: every output gets checked against your rules before you see it.";
 
 export function LandingDemo() {
   const [content, setContent] = useState(PLACEHOLDER);

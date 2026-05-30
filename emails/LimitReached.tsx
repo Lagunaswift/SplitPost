@@ -24,7 +24,7 @@ export function LimitReachedEmail({ name, plan = "free", used: _used = 3, limit 
       </Paragraph>
       {plan !== "agency" && (
         <Button href="https://splitpost.io/dashboard/settings">
-          Upgrade to {upgradeTarget} — £{upgradePrice}/mo
+          Upgrade to {upgradeTarget}: £{upgradePrice}/mo
         </Button>
       )}
     </Layout>

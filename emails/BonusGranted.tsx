@@ -22,7 +22,7 @@ export function BonusGrantedEmail({ name, userId = "preview", count = 5, reason 
       <Badge>+{count} generations</Badge>
       <Heading>{count} bonus generations added</Heading>
       <Paragraph>
-        {reasonText[reason] || "We added bonus generations to your account."}
+        {reasonText[reason] || "I added bonus generations to your account."}
       </Paragraph>
       <Paragraph>
         {name ? `${name}, you` : "You"} now have {count} extra generations on top of

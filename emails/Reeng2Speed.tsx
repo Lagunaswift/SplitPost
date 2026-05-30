@@ -10,8 +10,9 @@ export function Reeng2Speed() {
         process:
       </Paragraph>
       <Paragraph>
-        Pasted an 800-word blog post. Picked LinkedIn and Instagram. Hit
-        generate. Read the output. The whole thing took under 90 seconds.
+        I pasted an 800-word blog post, picked LinkedIn and Instagram, and hit
+        generate. Reading the output back, the whole thing took under 90
+        seconds.
       </Paragraph>
       <Paragraph>
         The LinkedIn output read like a LinkedIn post. First-person hook,
@@ -24,8 +25,8 @@ export function Reeng2Speed() {
         instead of scattered through the text.
       </Paragraph>
       <Paragraph>
-        I didn&apos;t write a prompt. I didn&apos;t configure anything. I didn&apos;t copy
-        the output into a doc and edit it. It came back ready to post.
+        I didn&apos;t write a prompt or configure anything, and I didn&apos;t paste
+        the output into a doc to edit it. It came back ready to post.
       </Paragraph>
       <Paragraph>
         You&apos;ve still got 3 free generations. One is enough to see whether

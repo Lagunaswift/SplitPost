@@ -83,7 +83,7 @@ export function RoadmapContent() {
             Roadmap
           </h1>
           <p className="font-mono text-overline text-[var(--navy-soft)] tracking-wide">
-            What&apos;s shipped, what we&apos;re building, what&apos;s next.
+            What&apos;s shipped, what I&apos;m building, what&apos;s next.
           </p>
         </header>
 
