@@ -1,4 +1,9 @@
 import { Project, Pillar, DEFAULT_BANNED_PHRASES, BlogSettings, BlogOutline, AnswerIntentQuery, SiblingBlogPost } from "./types";
+import {
+  COMPOSITIONAL_QUALITY_RULES,
+  ANTI_SLOP_SENTENCE_RULES,
+  ANTI_SLOP_VALIDATION_CHECKS,
+} from "./anti-slop-rules";
 
 export function assembleBlogOutlinePrompt(
   project: Project,
@@ -159,7 +164,7 @@ export function assembleBlogDraftPrompt(
   staticBlock += `\n\nBLOG-SPECIFIC RULES:`;
   staticBlock += `\n- Short paragraphs: 2-3 sentences maximum.`;
   staticBlock += `\n- Bold ONE key takeaway per major section, no more.`;
-  staticBlock += `\n- No bullet points in article prose. Write lists as natural language: "three factors matter: X, Y, and Z."`;
+  staticBlock += `\n- No bullet points in article prose. Write lists as natural language: "two things matter here: X and Y."`;
   staticBlock += `\n- Every sentence must advance the argument. Remove filler, hedging, and throat-clearing.`;
   staticBlock += `\n- Lead with the point in every paragraph. The first sentence contains the core claim. Supporting detail follows.`;
   staticBlock += `\n- No preamble. No "in this article we will explore." Start with the argument.`;
@@ -185,8 +190,14 @@ export function assembleBlogDraftPrompt(
 
   staticBlock += `\n\nSTRUCTURAL RULES:`;
   staticBlock += `\n- Never start consecutive paragraphs with the same word or grammatical structure.`;
+  staticBlock += `\n- No anaphora. Do not run three or more consecutive sentences that share the same opening phrase or the same closing phrase.`;
   staticBlock += `\n- Vary sentence length. Mix short declarative sentences with longer compound ones.`;
   staticBlock += `\n- Do not pad for word count. Write until the argument is complete, then stop.`;
+  staticBlock += `\n- Vary the article's shape. Avoid the default AI arc of clean thesis, orderly escalation, payoff line, then a recap that miniaturises the whole piece. Do not end on a summary that restates what was already said.`;
+
+  // Compositional quality rules + sentence-level AI tells (shared with organic generation)
+  staticBlock += COMPOSITIONAL_QUALITY_RULES;
+  staticBlock += ANTI_SLOP_SENTENCE_RULES;
 
   staticBlock += `\n\nFABRICATION RULES:`;
   staticBlock += `\n- NEVER invent first-person data, tracking results, personal experiments, or specific metrics that the writer did not provide in the topic brief.`;
@@ -357,6 +368,7 @@ export function assembleBlogValidationPrompt(project: Project): string {
 
   prompt += `\n4. STRUCTURAL REPETITION:\n`;
   prompt += `- If 3+ consecutive paragraphs start with the same word or structure, rewrite the openings.\n`;
+  prompt += ANTI_SLOP_VALIDATION_CHECKS;
 
   if (v.uniqueConstraints.length > 0) {
     prompt += `\n5. PROJECT-SPECIFIC CONSTRAINTS:\n`;

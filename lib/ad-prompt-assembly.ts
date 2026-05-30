@@ -1,6 +1,11 @@
 import { Project, DEFAULT_BANNED_PHRASES } from "./types";
 import { AD_PLATFORMS, type AdPlatform, AD_AWARENESS_PHASES, type AdAwarenessPhase } from "./ad-platforms";
 import { assembleIntentPrompt } from "./prompt-assembly";
+import {
+  COMPOSITIONAL_QUALITY_RULES,
+  ANTI_SLOP_SENTENCE_RULES,
+  ANTI_SLOP_VALIDATION_CHECKS,
+} from "./anti-slop-rules";
 import type { Generation } from "./types";
 
 export interface AssembledAdPrompt {
@@ -60,18 +65,9 @@ export function assembleAdSystemPrompt(
     staticBlock += `\n- ${c}`;
   });
 
-  // Compositional quality rules (anti-trope, always included)
-  staticBlock += `\n\nCOMPOSITIONAL QUALITY RULES:`;
-  staticBlock += `\n- No fractal summaries. Do not introduce what you are about to say, then say it, then summarise what you said. State it once.`;
-  staticBlock += `\n- No dead metaphors. If you use a metaphor, use it once and move on. Do not repeat the same metaphor across multiple paragraphs.`;
-  staticBlock += `\n- No stakes inflation. Do not describe ordinary things as world-changing, era-defining, or fundamental.`;
-  staticBlock += `\n- No false vulnerability. Do not simulate self-awareness or candour as a rhetorical device.`;
-  staticBlock += `\n- No vague attributions. Do not write "experts say", "studies show", or "industry reports suggest" without naming a specific source.`;
-  staticBlock += `\n- No invented concept labels. Do not coin compound terms and use them as if they are established.`;
-  staticBlock += `\n- No fragment padding. Do not use very short sentence fragments as standalone lines for manufactured emphasis.`;
-  staticBlock += `\n- No superficial -ing analysis. Do not tack participial phrases onto sentences to inject shallow significance.`;
-  staticBlock += `\n- Avoid significance adverbs used to manufacture weight: quietly, deeply, fundamentally, remarkably, arguably.`;
-  staticBlock += `\n- Do not fabricate statistics, percentages, monetary amounts, timeframes, or named sources that are not present in or directly derivable from the master content. If the content would benefit from a specific number and none is provided, describe the point without inventing one.`;
+  // Compositional quality rules + sentence-level AI tells (shared with organic generation)
+  staticBlock += COMPOSITIONAL_QUALITY_RULES;
+  staticBlock += ANTI_SLOP_SENTENCE_RULES;
 
   staticBlock += `\n\nPRODUCT ACCURACY:`;
   staticBlock += `\n- ONLY reference product capabilities explicitly stated in the project description above.`;
@@ -162,6 +158,8 @@ export function assembleAdValidationPrompt(project: Project, adPlatformId: strin
   prompt += `\n5. AI SIGNPOSTING AND FILLER:\n`;
   prompt += `Remove any of: "here is", "this is", "introducing", "meet the", "discover how" — unless the brand voice specifically uses these patterns.\n`;
   prompt += `Ad copy must be direct. No meta-language about the ad itself. Write the message, not a description of the message.\n`;
+  prompt += `- EM DASHES (—): Replace with commas or periods. UNICODE ARROWS (→): Replace with plain text.\n`;
+  prompt += ANTI_SLOP_VALIDATION_CHECKS;
 
   // 6. Platform-specific rules
   if (adPlatformId === "google-search" || adPlatformId === "google-display") {

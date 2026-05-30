@@ -52,6 +52,7 @@ export function assembleDemoValidationPrompt(): string {
   prompt += `\n4. AI SIGNPOSTING AND FILLER (enforce silently — do not report these in the violations block):\n`;
   prompt += `If any of these appear, rewrite the sentence without them or remove entirely: ${DEFAULT_BANNED_PHRASES.map(p => `"${p}"`).join(", ")}.\n`;
   prompt += `Also remove: em dashes (—), emoji, exclamation marks. Replace em dashes with commas or periods.\n`;
+  prompt += `Also silently rewrite these sentence-level AI tells: correction-by-negation ("it's not X, it's Y"), stacked rule-of-three lists ("powerful, effective, and transformative"), the same point relabelled and repeated back-to-back ("Same disease. Same wiring. Same reflex."), coined quotable aphorisms dropped in to sound profound, and three or more consecutive sentences that open with the same phrase.\n`;
   prompt += `These are background quality rules. Fix them but only report rules 1-3 in the [VIOLATIONS] block.\n`;
 
   prompt += `\nSTRUCTURAL MARKERS — PRESERVE EXACTLY:\n`;

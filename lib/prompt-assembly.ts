@@ -15,6 +15,11 @@ import {
   type SimpleIntent,
   type AwarenessPhase,
 } from "./emotional-triggers";
+import {
+  COMPOSITIONAL_QUALITY_RULES,
+  ANTI_SLOP_SENTENCE_RULES,
+  ANTI_SLOP_VALIDATION_CHECKS,
+} from "./anti-slop-rules";
 
 /** Strip trailing articles and prepositions that leave dangling phrases.
  *  Also catches "article + noun" breaks like "building a content" where
@@ -87,27 +92,16 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   // Structural variety rules
   staticBlock += `\n\nSTRUCTURAL VARIETY RULES:`;
   staticBlock += `\n- Never start consecutive paragraphs or slides with the same word or grammatical structure.`;
-  staticBlock += `\n- Vary post structure. Not every post needs the same arc.`;
+  staticBlock += `\n- No anaphora. Do not run three or more consecutive sentences that share the same opening phrase ("You can't take it. You can't sit with it. You can't argue it.") or the same closing phrase.`;
+  staticBlock += `\n- Vary post structure. Not every post needs the same arc. Avoid the default AI shape of clean thesis up top, orderly escalation, a payoff line, then a summary that miniaturises the whole thing. Move the main point around, let the rhythm break, and stop when the point is made.`;
   staticBlock += `\n- Omit sections that add nothing. Produce shorter output rather than padding.`;
   staticBlock += `\n- Vary CTA phrasing across generations.`;
   staticBlock += `\n- No AI signposting or filler.`;
   staticBlock += `\n- The caption/body and any hashtags are separate registers. Do not let hashtag energy bleed into the main copy.`;
 
-  // Compositional quality rules (anti-trope, always included)
-  staticBlock += `\n\nCOMPOSITIONAL QUALITY RULES:`;
-  staticBlock += `\n- No fractal summaries. Do not introduce what you are about to say, then say it, then summarise what you said. State it once.`;
-  staticBlock += `\n- No dead metaphors. If you use a metaphor, use it once and move on. Do not repeat the same metaphor across multiple paragraphs or slides.`;
-  staticBlock += `\n- No historical analogy stacking. Do not list multiple companies or tech revolutions back-to-back to build false authority (e.g. "Apple did X. Uber did Y. Airbnb did Z."). One concrete example is enough.`;
-  staticBlock += `\n- No stakes inflation. Do not describe ordinary things as world-changing, era-defining, or fundamental. Match the significance of the claim to the actual scope of the topic.`;
-  staticBlock += `\n- No false vulnerability. Do not simulate self-awareness or candour as a rhetorical device. If the content does not call for personal disclosure, do not manufacture it.`;
-  staticBlock += `\n- No vague attributions. Do not write "experts say", "studies show", "industry reports suggest", or "observers note" without naming a specific source. If no source exists, state the claim directly without attribution.`;
-  staticBlock += `\n- No invented concept labels. Do not coin compound terms like "the supervision paradox" or "the acceleration trap" and use them as if they are established. If a concept needs a name, it should already have one.`;
-  staticBlock += `\n- No listicle-in-prose disguise. Do not write "The first thing... The second thing... The third thing..." as continuous paragraphs. If the content is a list, format it as one. If it is prose, vary the structure.`;
-  staticBlock += `\n- No fragment padding. Do not use very short sentence fragments as standalone paragraphs for manufactured emphasis (e.g. "He published this. Openly. In a book."). Use complete sentences.`;
-  staticBlock += `\n- No superficial -ing analysis. Do not tack participial phrases onto sentences to inject shallow significance (e.g. "highlighting its importance", "reflecting broader trends", "underscoring its role"). Either make the analytical claim a full sentence or cut it.`;
-  staticBlock += `\n- No false ranges. Do not use "from X to Y" constructions where X and Y are not on any real spectrum (e.g. "from innovation to cultural transformation"). Only use range language when a genuine continuum exists.`;
-  staticBlock += `\n- Avoid significance adverbs used to manufacture weight: quietly, deeply, fundamentally, remarkably, arguably. These are fine when literal (e.g. "deeply nested") but not as intensity markers.`;
-  staticBlock += `\n- Do not fabricate statistics, percentages, dollar amounts, timeframes, or named sources that are not present in or directly derivable from the master content. If the content would benefit from a specific number and none is provided, describe the point without inventing one.`;
+  // Compositional quality rules + sentence-level AI tells (shared, always included)
+  staticBlock += COMPOSITIONAL_QUALITY_RULES;
+  staticBlock += ANTI_SLOP_SENTENCE_RULES;
 
   staticBlock += `\n\nPRODUCT ACCURACY:`;
   staticBlock += `\n- ONLY reference product capabilities explicitly stated in the project description above.`;
@@ -299,10 +293,11 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `- If the output uses the pattern "The first... The second... The third..." as continuous paragraphs disguising a list, restructure with varied openings.\n`;
   prompt += `- If any sentence ends with a participial phrase adding hollow analysis ("highlighting its importance", "reflecting broader trends", "underscoring its role"), rewrite or remove the phrase.\n`;
   prompt += `- If 2+ consecutive very short fragments are used as standalone paragraphs for manufactured emphasis, combine them into a single sentence. Do NOT fix fragments by expanding contractions — that changes register without fixing the structural problem. Restructure the sentence instead.\n`;
-  prompt += `  BAD (fragment): "That's not a conditioning problem. It's a compounding problem."\n`;
-  prompt += `  BAD FIX (contraction expansion, not restructuring): "That is not a conditioning problem. It is a compounding problem."\n`;
-  prompt += `  GOOD FIX (restructured): "That's not a conditioning problem, it's a compounding one."\n`;
+  prompt += `  BAD (fragment): "It's the volume. Every time. No exceptions."\n`;
+  prompt += `  BAD FIX (contraction expansion, not restructuring): "It is the volume. Every time. No exceptions."\n`;
+  prompt += `  GOOD FIX (restructured): "It's the volume every time, without exception."\n`;
   prompt += `- If the same metaphor appears 3+ times, replace repeated instances with direct language.\n`;
+  prompt += ANTI_SLOP_VALIDATION_CHECKS;
 
   // 6. Register bleed
   prompt += `\n6. REGISTER BLEED:\n`;
@@ -343,7 +338,7 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
   prompt += `\n10. REEL SCRIPT (if applicable):\n`;
   prompt += `- Hook must be under 12 words and target a pain point or curiosity gap. If it states a neutral fact without provocation, rewrite using a mistake/contrarian/curiosity formula.\n`;
   prompt += `- Each body line must be under 15 words. If longer, split or compress.\n`;
-  prompt += `- Body must follow the PAIPS emotional arc: agitate → intrigue → positive future → solution. If the body reads as five neutral facts with no escalation, restructure.\n`;
+  prompt += `- Body must escalate: it cannot read as five flat, interchangeable facts. PAIPS (agitate, intrigue, positive future, solution) is one valid arc, but the reel may open on the surprise, withhold the payoff, or break the order. Restructure only if the body has no escalation at all, not to force one fixed shape.\n`;
   prompt += `- Total spoken content (hook + body + CTA) must be 50-75 words. If over, cut the weakest line.\n`;
 
   const reelStyle = project.reelStyle ?? "talking-head";
@@ -455,13 +450,13 @@ Frame this content to connect emotionally. Lead with identity — who the reader
 // Category-level structural templates — each specifies what the first sentence must
 // do and what register to avoid, matching the specificity of the simple intent prompts.
 const CATEGORY_PROMPTS: Record<string, string> = {
-  negative_push: `Frame this to push away from pain. The first sentence must name a specific frustration, fear, or cost the reader is already experiencing or about to experience. Do not be vague about the problem. Name it, quantify it if possible, and make the reader feel the weight of inaction. The product is the exit from that pain, not the hero of the story. The pain is the hook. The product is the relief.`,
+  negative_push: `Frame this to push away from pain. The first sentence must name a specific frustration, fear, or cost the reader is already experiencing or about to experience. Do not be vague about the problem. Name it, quantify it if possible, and make the reader feel the weight of inaction. Lead with the pain and let the product land as the way out of it, never as the hero of the story.`,
 
   positive_pull: `Frame this to pull toward a desired outcome. The first sentence must describe a positive state the reader wants, not a problem they have. Lead with what life looks like after the problem is solved. The reader should picture themselves in that state before they understand how to get there. Do not open with pain, frustration, or what is broken. Open with what is possible. The product is the bridge, not the starting point.`,
 
   identity_status: `Frame this around who the reader wants to be, not what they need to do. The first sentence should make the reader feel seen, elevated, or part of something. Appeal to their self-image, professional identity, or aspiration. The product is a signal of the identity they are building, not a tool that fixes a problem. Status and belonging drive this register, not features or pain.`,
 
-  cognitive: `Frame this around a mental gap the reader needs to close. The first sentence must create a question, a contradiction, or a reframe that stops the scroll. The reader should think "wait, what?" or "I assumed the opposite." Use contrast between expectation and reality, between what they believe and what the data shows. The product resolves the gap. The gap is the hook.`,
+  cognitive: `Frame this around a mental gap the reader needs to close. The first sentence must create a question, a contradiction, or a reframe that stops the scroll. The reader should think "wait, what?" or "I assumed the opposite." Surface the contradiction through a concrete fact or a surprising specific, not a formulaic "you think X, but actually Y" template. The product resolves the gap; the gap is the hook.`,
 
   trust_safety: `Frame this to reduce doubt and build confidence. The first sentence must lead with proof: a specific result, a number, a process detail, or a credential. Do not lead with claims about what the product does. Lead with evidence that it works. The reader should finish thinking "this is real" not "this sounds good." Understated confidence outperforms enthusiasm. Address the most likely objection before the reader raises it.`,
 

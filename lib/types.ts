@@ -620,6 +620,12 @@ export const DEFAULT_BANNED_PHRASES = [
   // ── New: worth-noting family ──
   "it bears mentioning", "notably", "interestingly",
   "it is worth noting", "importantly",
+
+  // ── New: marquee AI vocabulary tells (near-unambiguous, low false-positive) ──
+  "delve", "seamless", "seamlessly", "supercharge",
+  "utilise", "utilize", "game changer", "game-changer",
+  "paradigm shift", "tapestry", "in today's world",
+  "a testament to", "navigate the complexities",
 ];
 
 export const PLATFORMS = [
