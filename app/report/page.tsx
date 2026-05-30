@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Report Content — SplitPost",
+  title: "Report Content : SplitPost",
 };
 
 export default function ReportPage() {

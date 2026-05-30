@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Terms of Service — SplitPost",
+  title: "Terms of Service : SplitPost",
 };
 
 export default function TermsPage() {

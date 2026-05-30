@@ -3,7 +3,7 @@ import { AboutContent } from "./AboutContent";
 
 export const metadata: Metadata = {
   title: "About SplitPost",
-  description: "Why I built SplitPost — the story behind voice-enforced content repurposing.",
+  description: "Why I built SplitPost: the story behind voice-enforced content repurposing.",
 };
 
 export default function AboutPage() {

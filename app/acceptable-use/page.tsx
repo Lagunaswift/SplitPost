@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Acceptable Use Policy — SplitPost",
+  title: "Acceptable Use Policy : SplitPost",
 };
 
 export default function AcceptableUsePage() {

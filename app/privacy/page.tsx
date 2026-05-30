@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Privacy Policy — SplitPost",
+  title: "Privacy Policy : SplitPost",
 };
 
 export default function PrivacyPage() {

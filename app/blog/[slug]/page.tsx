@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!post) return {};
 
   return {
-    title: `${post.title} — SplitPost`,
+    title: `${post.title}: SplitPost`,
     description: post.description,
     alternates: { canonical: `https://splitpost.io/blog/${post.slug}` },
     openGraph: {

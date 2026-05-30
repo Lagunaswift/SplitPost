@@ -55,7 +55,7 @@ const websiteSchema = {
 };
 
 export const metadata: Metadata = {
-  title: "SplitPost — Your words, not the AI's",
+  title: "SplitPost: Your words, not the AI's",
   description:
     "Turn your blog posts into platform-native content that sounds like you. SplitPost enforces your voice rules on every line.",
   metadataBase: new URL(BASE_URL),
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     locale: "en_GB",
     url: BASE_URL,
     siteName: "SplitPost",
-    title: "SplitPost — Your words, not the AI's",
+    title: "SplitPost: Your words, not the AI's",
     description:
       "Voice-enforced content repurposing. One post becomes platform-native content that actually sounds like you.",
     images: [
@@ -77,13 +77,13 @@ export const metadata: Metadata = {
         url: "/og/default.png",
         width: 1200,
         height: 630,
-        alt: "SplitPost — voice-enforced content repurposing",
+        alt: "SplitPost: voice-enforced content repurposing",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "SplitPost — Your words, not the AI's",
+    title: "SplitPost: Your words, not the AI's",
     description:
       "Voice-enforced content repurposing. One post becomes platform-native content that actually sounds like you.",
     images: ["/og/default.png"],
