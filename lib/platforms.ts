@@ -17,7 +17,7 @@ function getReelStyleInstructions(style: ReelStyle): ReelStyleInstructions {
         hookPatterns:
 `(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
 - Mistake/Negative: "This one [X] mistake is costing you [Y]"
-- Contrarian: "Everything you have been told about [X] is wrong"
+- Contrarian: "The [common advice] everyone repeats is why your [X] stalled"
 - Curiosity gap: "This one number explains why your [X] stalled"
 - Direct callout: "If you are [specific person] doing [specific thing], stop"
 Do NOT open with a neutral fact. The first word must provoke or challenge.)`,
@@ -53,7 +53,7 @@ Audio: ("Add trending audio track at 1% volume via Instagram audio library for a
         hookPatterns:
 `(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
 - Mistake/Negative: "This one setting is why your [workflow] takes twice as long"
-- Contrarian: "Everyone uses [feature] wrong — here is what the docs do not tell you"
+- Contrarian: "Everyone uses [feature] wrong, and the docs do not tell you why"
 - Curiosity gap: "This hidden feature cuts your [task] time in half"
 - Direct callout: "If your [dashboard/workflow] looks like this, you are leaving [outcome] on the table"
 Do NOT open with a neutral fact. The first word must provoke or challenge.)`,
@@ -94,10 +94,10 @@ Audio: ("Use upbeat background music at 10-15% volume. Voiceover at 100%.")`,
 `This is a VOICEOVER SCRIPT for faceless video. No person appears on camera. The viewer watches stock footage, custom clips, motion graphics, or product footage while hearing narration. Every line must sound natural as voiceover. Write for someone listening while watching visuals they cannot control the pacing of.`,
         hookPatterns:
 `(1-3 seconds. Max 12 words. Must target a pain point or exploit a curiosity gap. Use one of these patterns:
-- Mistake/Negative: "Most [audience] make this one mistake with [topic] — and it is costing them [consequence]"
-- Contrarian: "Everything you have been told about [topic] is backwards"
-- Curiosity gap: "There is one reason your [desired outcome] stalled — and it is not what you think"
-- Direct callout: "If you are still [common wrong approach], this changes everything"
+- Mistake/Negative: "Most [audience] make this one mistake with [topic], and it is costing them [consequence]"
+- Contrarian: "The [common practice] most [audience] swear by is wrecking your [topic]"
+- Curiosity gap: "One overlooked [variable] is why your [desired outcome] stalled"
+- Direct callout: "If you are still [common wrong approach], you are working against your own [outcome]"
 Do NOT open with a neutral fact. The first word must provoke or challenge.)`,
         bodyRules:
 `BODY RULES:
@@ -522,14 +522,14 @@ Return exactly this structure:
 
 ${style.scriptFraming}
 
-DURATION TARGET: 15-30 seconds total spoken time. This is the engagement sweet spot — long enough for substance, short enough for high completion rates. Do NOT write 45-60 seconds of content.
+DURATION TARGET: 15-30 seconds total spoken time. This is the engagement sweet spot: long enough for substance, short enough for high completion rates. Do NOT write 45-60 seconds of content.
 
 Word count guide: spoken English averages 2.5 words per second. A 20-second script is roughly 50 words of spoken content (excluding the hook). Stay within 40-65 words for the body section.
 
 NARRATIVE FRAMEWORK — use the PAIPS structure:
 - Problem (hook): Target a specific pain point. Not a neutral fact. Use a "mistake", "contrarian", or "curiosity gap" formula. The viewer must feel called out or intrigued within 1.5 seconds.
 - Agitate (line 1-2): Amplify the consequence. What are they losing, stalling on, or risking by not knowing this?
-- Intrigue (line 3): Introduce the surprising mechanism or counter-intuitive fact. This is the mid-video pattern interrupt that stops them assuming they know the answer. Optimise for shareability — the viewer should think of a specific person who needs to hear this.
+- Intrigue (line 3): Reveal the specific mechanism the viewer has not connected to their problem. This is the mid-video pattern interrupt that stops them assuming they know the answer. Optimise for shareability: the viewer should think of a specific person who needs to hear this.
 - Positive future (line 4): One line showing what changes when they fix this. Brief. Aspirational but grounded.
 - Solution (line 5): The actionable takeaway. What to do differently, starting now.
 
@@ -541,7 +541,7 @@ ${style.hookPatterns}
 
 Line 1: (AGITATE — amplify the problem. What is this costing them?)
 Line 2: (AGITATE/INTRIGUE bridge — start revealing why this happens)
-Line 3: (INTRIGUE — the surprising mechanism, counter-intuitive fact, or reframe. This line should make the viewer think of a specific person they know. "Most people think X but actually Y" or a named-mistake pattern works because it triggers "I need to send this to someone who does X".)
+Line 3: (INTRIGUE: the specific mechanism the viewer has not connected to their problem. This line should make the viewer think of a specific person they know. A named-mistake or named-wrong-belief pattern works because it triggers "I need to send this to someone who does that". Do not use a fill-in-the-blank "they think X but actually Y" template. Name the real mechanism or mistake directly.)
 Line 4: (POSITIVE FUTURE — what changes when they fix this. One line, grounded.)
 Line 5: (SOLUTION — the specific action. What to do differently.)
 
@@ -567,7 +567,7 @@ SCRIPT RULES:
 - The hook must work standalone — if someone only hears the first sentence and scrolls, it should still land.
 - Every body line maps to one visual cut. The creator films or edits one shot per line.
 - VISUAL DIRECTION is mandatory. The creator needs to know what to film.
-- The PAIPS structure is not optional. Label compliance is not required but the emotional arc must be present: pain → amplify → surprise → aspiration → action.
+- The body must escalate: it cannot read as five flat, interchangeable facts. PAIPS (pain, amplify, surprise, aspiration, action) is one strong arc, but a reel may open on the surprise, withhold the payoff, or break the order, as long as tension builds and the lines are not reorderable without losing the effect.
 - Do NOT include a word count in the output. The count is for your internal verification only.`;
     }
 

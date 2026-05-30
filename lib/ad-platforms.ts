@@ -203,8 +203,8 @@ HEADLINE RULES:
 OVERLAY TEXT RULES (OPTIONAL):
 - Text that appears directly ON the image or video creative. The advertiser places this on the visual asset.
 - 50 characters max. Hard limit.
-- This is what the user reads WHILE watching. It must be instantly scannable — 5-8 words maximum in practice.
-- Write it as a text-on-screen instruction. Think of what you would see overlaid in bold on a video ad: "Your morning routine is wrong." / "3 ingredients. 10 minutes." / "This changed everything."
+- This is what the user reads WHILE watching. It must be instantly scannable: 5-8 words maximum in practice.
+- Write it as a text-on-screen instruction. Think of what you would see overlaid in bold on a video ad: "Your morning routine is wrong." / "3 ingredients. 10 minutes." / "Wrote it once, posted everywhere."
 - No complete sentences. Fragments and punches work best. No periods.
 - Each variant should offer a different angle or emphasis.
 
@@ -295,7 +295,7 @@ SHORT HEADLINE RULES:
 - Generate 5 variants. Different angles:
   - 1-2 benefit-focused ("Save 10 Hours a Week")
   - 1-2 curiosity or intrigue ("The Tool Brands Switch To")
-  - 1 direct brand + value ("SplitPost — Voice-First AI")
+  - 1 direct brand + value ("SplitPost: Voice-First AI")
 - Title Case. No end punctuation. No exclamation marks.
 
 LONG HEADLINE RULES:
@@ -407,7 +407,7 @@ CRITICAL: The 5-second skip window is the entire game. If you write a hook that 
     case "tiktok-ads":
       return `OUTPUT FORMAT — TIKTOK AD:
 
-TikTok ads live or die on one principle: they must feel native. If it looks like an ad, users scroll past it faster than any other platform. The most effective TikTok ads are indistinguishable from organic creator content in the first 3 seconds. Write like a creator, not a brand.
+TikTok ads only work if they feel native. If it looks like an ad, users scroll past it faster than on any other platform. The most effective TikTok ads are indistinguishable from organic creator content in the first 3 seconds. Write like a creator, not a brand.
 
 AD TEXT RULES:
 - 100 characters max. Hard limit.
@@ -546,15 +546,15 @@ export const AD_AWARENESS_PHASES: AdAwarenessConfig[] = [
     id: "cold",
     label: "Cold",
     description: "They don't know the problem or your brand. Interrupt their scroll.",
-    funnelStage: "Top of funnel \u2014 awareness",
+    funnelStage: "Top of funnel, awareness",
     mapsToPhases: ["problem_unaware", "problem_aware"],
     recommendedCategories: ["cognitive", "negative_push", "positive_pull"],
   },
   {
     id: "warm",
     label: "Warm",
-    description: "They know the problem. They're comparing solutions. Show why you win.",
-    funnelStage: "Mid funnel \u2014 consideration",
+    description: "They know the problem and are comparing options. Show what makes you the better choice.",
+    funnelStage: "Mid funnel, consideration",
     mapsToPhases: ["solution_aware", "product_aware"],
     recommendedCategories: ["identity_status", "value_practicality", "trust_safety"],
   },
@@ -562,7 +562,7 @@ export const AD_AWARENESS_PHASES: AdAwarenessConfig[] = [
     id: "hot",
     label: "Hot",
     description: "They know you. They need a reason to act now.",
-    funnelStage: "Bottom funnel \u2014 conversion",
+    funnelStage: "Bottom funnel, conversion",
     mapsToPhases: ["product_aware", "most_aware"],
     recommendedCategories: ["urgency_loss", "trust_safety", "value_practicality"],
   },

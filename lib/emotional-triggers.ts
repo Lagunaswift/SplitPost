@@ -42,7 +42,7 @@ export const AWARENESS_PHASES: AwarenessPhaseConfig[] = [
     label: "Product Aware",
     description: "They know you. Handle objections. Deepen desire.",
     budgetGuide: "15%",
-    hookExample: "This sold out 5 times. Here's why.",
+    hookExample: "The gut supplement that sold out 5 times in a row.",
   },
   {
     id: "most_aware",
@@ -185,7 +185,7 @@ export const TRIGGER_CATEGORIES: TriggerCategory[] = [
       { id: "savings", label: "Savings", description: "Show money saved or value gained" },
     ],
     bestPhases: ["solution_aware", "product_aware"],
-    insight: "The rational buyer needs this. Don't just sell emotion — sell logic too.",
+    insight: "The rational buyer needs this. Sell logic alongside emotion.",
   },
 ];
 
