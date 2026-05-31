@@ -595,6 +595,26 @@ export const DEFAULT_SENTENCE_PATTERN_BANS: SentencePattern[] = [
     badExample: "It's a comfort loop. It's an echo chamber. It's the agreement trap.",
     goodExample: "It's a comfort loop.",
   },
+  {
+    description: "Manufactured aphorism. A coined quotable one-liner dropped in to sound profound or earn a screenshot.",
+    badExample: "You can't sharpen a blade on a sponge.",
+    goodExample: "Cut the line entirely, or state the mechanism it was trying to compress.",
+  },
+  {
+    description: "Anaphora. Three or more consecutive sentences sharing the same opening or closing phrase.",
+    badExample: "You can't take it. You can't sit with it. You can't argue it.",
+    goodExample: "You can't sit with being wrong, so you make the disagreement go away.",
+  },
+  {
+    description: "Dramatic stacking or countdown. Chaining short sentences for false momentum, or negating items before the reveal.",
+    badExample: "Not a trend. Not a phase. A shift.",
+    goodExample: "It's a shift.",
+  },
+  {
+    description: "Self-answered question. Posing a rhetorical question and immediately answering it.",
+    badExample: "The result? Devastating.",
+    goodExample: "The result was devastating.",
+  },
 ];
 
 export const DEFAULT_BANNED_PHRASES = [
