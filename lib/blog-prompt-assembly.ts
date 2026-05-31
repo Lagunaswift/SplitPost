@@ -1,4 +1,4 @@
-import { Project, Pillar, DEFAULT_BANNED_PHRASES, BlogSettings, BlogOutline, AnswerIntentQuery, SiblingBlogPost } from "./types";
+import { Project, Pillar, DEFAULT_BANNED_PHRASES, DEFAULT_SENTENCE_PATTERN_BANS, BlogSettings, BlogOutline, AnswerIntentQuery, SiblingBlogPost } from "./types";
 import {
   COMPOSITIONAL_QUALITY_RULES,
   ANTI_SLOP_SENTENCE_RULES,
@@ -117,14 +117,13 @@ export function assembleBlogDraftPrompt(
 
   staticBlock += `\n\nABSOLUTE WRITING RULES:`;
 
-  if (v.sentencePatternsBanned.length > 0) {
-    staticBlock += `\n- NEVER use the following sentence structures:`;
-    v.sentencePatternsBanned.forEach((p) => {
-      staticBlock += `\n  BAD: "${p.badExample}"`;
-      staticBlock += `\n  GOOD: "${p.goodExample}"`;
-      if (p.description) staticBlock += `\n  (${p.description})`;
-    });
-  }
+  const allBlogPatternBans = [...v.sentencePatternsBanned, ...DEFAULT_SENTENCE_PATTERN_BANS];
+  staticBlock += `\n- NEVER use the following sentence structures. This is the most important rule:`;
+  allBlogPatternBans.forEach((p) => {
+    staticBlock += `\n  BAD: "${p.badExample}"`;
+    staticBlock += `\n  GOOD: "${p.goodExample}"`;
+    if (p.description) staticBlock += `\n  (${p.description})`;
+  });
 
   staticBlock += v.contractions
     ? `\n- USE contractions everywhere, including in headings and subheadings (don't, isn't, won't, can't). Never expand to "do not", "is not", "will not" in any position.`
@@ -322,13 +321,12 @@ export function assembleBlogValidationPrompt(project: Project): string {
 
   let prompt = `You are a copy editor. Your job is to find and fix writing rule violations in a blog post. Check for ALL of the following:\n\n`;
 
-  if (v.sentencePatternsBanned.length > 0) {
-    prompt += `1. BANNED SENTENCE PATTERNS (catch and rewrite all of these):\n`;
-    v.sentencePatternsBanned.forEach((p) => {
-      prompt += `BAD: "${p.badExample}" → Rewrite as direct assertion\n`;
-      prompt += `GOOD: "${p.goodExample}"\n`;
-    });
-  }
+  const allBlogValPatternBans = [...v.sentencePatternsBanned, ...DEFAULT_SENTENCE_PATTERN_BANS];
+  prompt += `1. BANNED SENTENCE PATTERNS (catch and rewrite all of these):\n`;
+  allBlogValPatternBans.forEach((p) => {
+    prompt += `BAD: "${p.badExample}" → Rewrite as direct assertion\n`;
+    prompt += `GOOD: "${p.goodExample}"\n`;
+  });
 
   prompt += `\n2. FORMATTING VIOLATIONS:\n`;
   if (!v.contractions) {

@@ -1,4 +1,4 @@
-import { Project, DEFAULT_BANNED_PHRASES } from "./types";
+import { Project, DEFAULT_BANNED_PHRASES, DEFAULT_SENTENCE_PATTERN_BANS } from "./types";
 import { AD_PLATFORMS, type AdPlatform, AD_AWARENESS_PHASES, type AdAwarenessPhase } from "./ad-platforms";
 import { assembleIntentPrompt } from "./prompt-assembly";
 import {
@@ -36,14 +36,13 @@ export function assembleAdSystemPrompt(
 
   staticBlock += `\n\nABSOLUTE WRITING RULES:`;
 
-  if (v.sentencePatternsBanned.length > 0) {
-    staticBlock += `\n- NEVER use the following sentence structures:`;
-    v.sentencePatternsBanned.forEach((p) => {
-      staticBlock += `\n  BAD: "${p.badExample}"`;
-      staticBlock += `\n  GOOD: "${p.goodExample}"`;
-      staticBlock += `\n  (${p.description})`;
-    });
-  }
+  const allAdPatternBans = [...v.sentencePatternsBanned, ...DEFAULT_SENTENCE_PATTERN_BANS];
+  staticBlock += `\n- NEVER use the following sentence structures:`;
+  allAdPatternBans.forEach((p) => {
+    staticBlock += `\n  BAD: "${p.badExample}"`;
+    staticBlock += `\n  GOOD: "${p.goodExample}"`;
+    staticBlock += `\n  (${p.description})`;
+  });
 
   // Contractions — ads almost always benefit from contractions
   staticBlock += `\n- USE contractions. Ad copy is conversational regardless of brand formality.`;
@@ -145,14 +144,13 @@ export function assembleAdValidationPrompt(project: Project, adPlatformId: strin
     prompt += `If found, rewrite the variant without the banned word while staying under the character limit.\n`;
   }
 
-  // 4. Sentence pattern bans
-  if (v.sentencePatternsBanned.length > 0) {
-    prompt += `\n4. BANNED SENTENCE PATTERNS:\n`;
-    v.sentencePatternsBanned.forEach((p) => {
-      prompt += `BAD: "${p.badExample}" → GOOD: "${p.goodExample}" (${p.description})\n`;
-    });
-    prompt += `Ad copy is short, but these patterns still apply. A 30-character headline using a banned pattern is still a violation.\n`;
-  }
+  // 4. Sentence pattern bans — merge user bans with default bans
+  const allAdValPatternBans = [...v.sentencePatternsBanned, ...DEFAULT_SENTENCE_PATTERN_BANS];
+  prompt += `\n4. BANNED SENTENCE PATTERNS:\n`;
+  allAdValPatternBans.forEach((p) => {
+    prompt += `BAD: "${p.badExample}" → GOOD: "${p.goodExample}" (${p.description})\n`;
+  });
+  prompt += `Ad copy is short, but these patterns still apply. A 30-character headline using a banned pattern is still a violation.\n`;
 
   // 5. AI signposting
   prompt += `\n5. AI SIGNPOSTING AND FILLER:\n`;

@@ -579,6 +579,24 @@ export interface AdGeneration {
   ttl?: unknown;
 }
 
+export const DEFAULT_SENTENCE_PATTERN_BANS: SentencePattern[] = [
+  {
+    description: "Correction-by-negation (the 'not X, it's Y' tell). The single most common AI giveaway. Includes the split form across two sentences.",
+    badExample: "The problem isn't the tool. The problem is the process.",
+    goodExample: "The process is the problem.",
+  },
+  {
+    description: "Rule-of-three padding. Stacking three adjectives, examples, or short clauses for rhythm when one or two would do.",
+    badExample: "It's faster, cleaner, and smarter.",
+    goodExample: "It's faster.",
+  },
+  {
+    description: "Relabelled repetition. Restating one point two or three times back-to-back with a fresh label each pass.",
+    badExample: "It's a comfort loop. It's an echo chamber. It's the agreement trap.",
+    goodExample: "It's a comfort loop.",
+  },
+];
+
 export const DEFAULT_BANNED_PHRASES = [
   // ── Existing signposting/filler ──
   "here is why", "the key takeaway", "let me explain", "in other words",

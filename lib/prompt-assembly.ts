@@ -1,4 +1,4 @@
-import { Project, Pillar, DEFAULT_BANNED_PHRASES, PLATFORM_GROUPS, LengthRegister } from "./types";
+import { Project, Pillar, DEFAULT_BANNED_PHRASES, DEFAULT_SENTENCE_PATTERN_BANS, PLATFORM_GROUPS, LengthRegister } from "./types";
 import type { Generation } from "./types";
 
 /** Maps length register to word count range for platforms that support variable length. */
@@ -47,15 +47,14 @@ export function assembleSystemPrompt(project: Project, pillar: Pillar, platformI
   // Absolute rules
   staticBlock += `\n\nABSOLUTE WRITING RULES:`;
 
-  // Sentence pattern bans
-  if (v.sentencePatternsBanned.length > 0) {
-    staticBlock += `\n- NEVER use the following sentence structures. This is the most important rule:`;
-    v.sentencePatternsBanned.forEach((p) => {
-      staticBlock += `\n  BAD: "${p.badExample}"`;
-      staticBlock += `\n  GOOD: "${p.goodExample}"`;
-      staticBlock += `\n  (${p.description})`;
-    });
-  }
+  // Sentence pattern bans — merge user bans with default bans
+  const allPatternBans = [...v.sentencePatternsBanned, ...DEFAULT_SENTENCE_PATTERN_BANS];
+  staticBlock += `\n- NEVER use the following sentence structures. This is the most important rule:`;
+  allPatternBans.forEach((p) => {
+    staticBlock += `\n  BAD: "${p.badExample}"`;
+    staticBlock += `\n  GOOD: "${p.goodExample}"`;
+    staticBlock += `\n  (${p.description})`;
+  });
 
   // Formatting rules
   if (v.emojiUse === "never") staticBlock += `\n- No emojis.`;
@@ -250,14 +249,13 @@ export function assembleValidationPrompt(project: Project, platformId?: string):
 
   let prompt = `You are a copy editor. Your job is to find and fix writing rule violations. Check for ALL of the following:\n\n`;
 
-  // 1. Sentence pattern checks
-  if (v.sentencePatternsBanned.length > 0) {
-    prompt += `1. BANNED SENTENCE PATTERNS (catch and rewrite all of these):\n`;
-    v.sentencePatternsBanned.forEach((p) => {
-      prompt += `BAD: "${p.badExample}" → Rewrite as direct assertion\n`;
-      prompt += `GOOD: "${p.goodExample}"\n`;
-    });
-  }
+  // 1. Sentence pattern checks — merge user bans with default bans
+  const allValPatternBans = [...v.sentencePatternsBanned, ...DEFAULT_SENTENCE_PATTERN_BANS];
+  prompt += `1. BANNED SENTENCE PATTERNS (catch and rewrite all of these):\n`;
+  allValPatternBans.forEach((p) => {
+    prompt += `BAD: "${p.badExample}" → Rewrite as direct assertion\n`;
+    prompt += `GOOD: "${p.goodExample}"\n`;
+  });
 
   // 2. Formatting violations
   prompt += `\n2. FORMATTING VIOLATIONS:\n`;
