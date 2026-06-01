@@ -2493,20 +2493,45 @@ function BlogSchemaPanel({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleDownloadSchema = () => {
+    const json = JSON.stringify(graphLd, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const slug =
+      (articleSchema?.headline || "blog")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || "blog";
+    a.download = `${slug}-schema.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4 space-y-3">
       <div className="flex items-center justify-between">
         <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">Structured Data (JSON-LD)</p>
-        <button
-          onClick={handleCopy}
-          className={`rounded-3xl border px-3 py-1 text-caption transition-colors ${
-            copied
-              ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
-              : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-white hover:text-[var(--navy)]"
-          }`}
-        >
-          {copied ? "Copied" : "Copy JSON-LD"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleDownloadSchema}
+            className="rounded-3xl border border-[var(--border)] px-3 py-1 text-caption text-[var(--navy-faint)] transition-colors hover:bg-white hover:text-[var(--navy)]"
+          >
+            Download JSON
+          </button>
+          <button
+            onClick={handleCopy}
+            className={`rounded-3xl border px-3 py-1 text-caption transition-colors ${
+              copied
+                ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-white hover:text-[var(--navy)]"
+            }`}
+          >
+            {copied ? "Copied" : "Copy JSON-LD"}
+          </button>
+        </div>
       </div>
       {faqPairs.length > 0 && (
         <div className="space-y-2">
