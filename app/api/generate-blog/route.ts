@@ -192,7 +192,7 @@ export async function POST(request: NextRequest) {
 
     const genResponse = await anthropic.messages.create({
       model: "claude-opus-4-6",
-      max_tokens: 4096,
+      max_tokens: 8192,
       system: [
         {
           type: "text",
@@ -205,6 +205,17 @@ export async function POST(request: NextRequest) {
 
     const rawDraft = genResponse.content[0].type === "text" ? genResponse.content[0].text : "";
 
+    if (genResponse.stop_reason === "max_tokens") {
+      console.log(JSON.stringify({
+        level: "warn",
+        route: "generate-blog",
+        event: "DRAFT_TRUNCATED",
+        userId,
+        outputTokens: genResponse.usage?.output_tokens ?? 0,
+        note: "Draft hit max_tokens; trailing FAQ/schema blocks may be missing.",
+      }));
+    }
+
     costAccumulator.opusCostUsd += calculateCost("claude-opus-4-6", genResponse.usage);
     costAccumulator.opusInputTokens += genResponse.usage?.input_tokens ?? 0;
     costAccumulator.opusOutputTokens += genResponse.usage?.output_tokens ?? 0;
@@ -215,7 +226,7 @@ export async function POST(request: NextRequest) {
     const validationPrompt = assembleBlogValidationPrompt(project);
     const valResponse = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
-      max_tokens: 4096,
+      max_tokens: 8192,
       system: [
         {
           type: "text",
@@ -227,6 +238,17 @@ export async function POST(request: NextRequest) {
     });
 
     const rawValidated = valResponse.content[0].type === "text" ? valResponse.content[0].text : rawDraft;
+
+    if (valResponse.stop_reason === "max_tokens") {
+      console.log(JSON.stringify({
+        level: "warn",
+        route: "generate-blog",
+        event: "VALIDATION_TRUNCATED",
+        userId,
+        outputTokens: valResponse.usage?.output_tokens ?? 0,
+        note: "Validation hit max_tokens; voice violations and/or schema blocks may be truncated.",
+      }));
+    }
 
     costAccumulator.sonnetCostUsd += calculateCost("claude-sonnet-4-6", valResponse.usage);
     costAccumulator.sonnetInputTokens += valResponse.usage?.input_tokens ?? 0;
