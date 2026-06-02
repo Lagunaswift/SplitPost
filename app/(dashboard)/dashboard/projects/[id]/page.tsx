@@ -66,6 +66,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [, setUsage] = useState({ used: 0, limit: 0 });
   const [simpleIntent, setSimpleIntent] = useState<SimpleIntent | null>(null);
   const [triggerSelection, setTriggerSelection] = useState<TriggerSelection | null>(null);
+  // Agency can switch between the simple 5-intent picker and the granular trigger taxonomy.
+  const [agencyIntentMode, setAgencyIntentMode] = useState<"simple" | "advanced">("advanced");
   const [lastGenerationId, setLastGenerationId] = useState<string | null>(null);
   const [retryingPlatform, setRetryingPlatform] = useState<string | null>(null);
 
@@ -170,6 +172,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           pillarId: string;
           simpleIntent: SimpleIntent | null;
           triggerSelection: TriggerSelection | null;
+          agencyIntentMode: "simple" | "advanced";
           generationMode: "organic" | "ads" | "blog";
           selectedAdPlatforms: string[];
           adAwareness: AdAwarenessPhase | null;
@@ -187,6 +190,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         if (saved.pillarId) setPillarId(saved.pillarId);
         if (saved.simpleIntent !== undefined) setSimpleIntent(saved.simpleIntent);
         if (saved.triggerSelection !== undefined) setTriggerSelection(saved.triggerSelection);
+        if (saved.agencyIntentMode) setAgencyIntentMode(saved.agencyIntentMode);
         if (saved.generationMode) setGenerationMode(saved.generationMode);
         if (saved.selectedAdPlatforms) setSelectedAdPlatforms(saved.selectedAdPlatforms);
         if (saved.adAwareness !== undefined) setAdAwareness(saved.adAwareness);
@@ -230,6 +234,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           pillarId,
           simpleIntent,
           triggerSelection,
+          agencyIntentMode,
           generationMode,
           selectedAdPlatforms,
           adAwareness,
@@ -254,6 +259,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     pillarId,
     simpleIntent,
     triggerSelection,
+    agencyIntentMode,
     generationMode,
     selectedAdPlatforms,
     adAwareness,
@@ -374,13 +380,19 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     if (dp === "pro" && simpleIntent) {
       return { mode: "simple", simpleIntent };
     }
-    if (dp === "agency" && triggerSelection) {
-      return {
-        mode: "full",
-        categoryId: triggerSelection.categoryId,
-        triggerId: triggerSelection.triggerId,
-        awarenessPhase: triggerSelection.awarenessPhase,
-      };
+    if (dp === "agency") {
+      // Agency picks either the simple intents or the granular triggers via the toggle.
+      if (agencyIntentMode === "simple") {
+        return simpleIntent ? { mode: "simple", simpleIntent } : undefined;
+      }
+      return triggerSelection
+        ? {
+            mode: "full",
+            categoryId: triggerSelection.categoryId,
+            triggerId: triggerSelection.triggerId,
+            awarenessPhase: triggerSelection.awarenessPhase,
+          }
+        : undefined;
     }
     return undefined;
   }
@@ -1065,10 +1077,43 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             />
           )}
           {effectiveLimits.emotionalIntent === "full" && (
-            <TriggerSelector
-              value={triggerSelection}
-              onChange={setTriggerSelection}
-            />
+            <div className="mt-3">
+              <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
+                <button
+                  type="button"
+                  onClick={() => setAgencyIntentMode("simple")}
+                  className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
+                    agencyIntentMode === "simple"
+                      ? "bg-white text-[var(--navy)] shadow-sm"
+                      : "text-[var(--navy-hint)]"
+                  }`}
+                >
+                  Simple
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAgencyIntentMode("advanced")}
+                  className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
+                    agencyIntentMode === "advanced"
+                      ? "bg-white text-[var(--navy)] shadow-sm"
+                      : "text-[var(--navy-hint)]"
+                  }`}
+                >
+                  Advanced
+                </button>
+              </div>
+              {agencyIntentMode === "simple" ? (
+                <IntentSelector
+                  value={simpleIntent}
+                  onChange={setSimpleIntent}
+                />
+              ) : (
+                <TriggerSelector
+                  value={triggerSelection}
+                  onChange={setTriggerSelection}
+                />
+              )}
+            </div>
           )}
 
           {/* ── AD MODE INPUTS ── */}
