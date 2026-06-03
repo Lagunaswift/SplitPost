@@ -50,6 +50,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [loading, setLoading] = useState(true);
   const [showTrashConfirm, setShowTrashConfirm] = useState(false);
   const [trashing, setTrashing] = useState(false);
+  const [editingDescription, setEditingDescription] = useState(false);
+  const [descriptionDraft, setDescriptionDraft] = useState("");
+  const [savingDescription, setSavingDescription] = useState(false);
+  const [descriptionError, setDescriptionError] = useState("");
 
   // Generation form state
   const [pillarId, setPillarId] = useState("");
@@ -125,6 +129,38 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     } finally {
       setTrashing(false);
       setShowTrashConfirm(false);
+    }
+  };
+
+  const startEditingDescription = () => {
+    if (!project) return;
+    setDescriptionDraft(project.description ?? "");
+    setDescriptionError("");
+    setEditingDescription(true);
+  };
+
+  const cancelEditingDescription = () => {
+    setEditingDescription(false);
+    setDescriptionError("");
+  };
+
+  const handleSaveDescription = async () => {
+    if (!project) return;
+    const nextDescription = descriptionDraft.trim();
+    if (nextDescription === (project.description ?? "")) {
+      setEditingDescription(false);
+      return;
+    }
+    setSavingDescription(true);
+    setDescriptionError("");
+    try {
+      await updateProject(project.id, { description: nextDescription });
+      setProject({ ...project, description: nextDescription });
+      setEditingDescription(false);
+    } catch {
+      setDescriptionError("Couldn't save the description. Please try again.");
+    } finally {
+      setSavingDescription(false);
     }
   };
 
@@ -807,7 +843,59 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         </div>
       </div>
 
-      <p className="mt-1 text-body-sm text-[var(--navy-faint)]">{project.description}</p>
+      {editingDescription ? (
+        <div className="mt-1">
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={descriptionDraft}
+              onChange={(e) => setDescriptionDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") { e.preventDefault(); handleSaveDescription(); }
+                if (e.key === "Escape") { e.preventDefault(); cancelEditingDescription(); }
+              }}
+              maxLength={200}
+              autoFocus
+              placeholder="e.g. B2B content marketing for startups"
+              className="block w-full max-w-xl rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] px-3 py-2 text-body-sm text-[var(--navy)] placeholder:text-[var(--navy-hint)] focus:border-[var(--rose)] focus:outline-none"
+            />
+            <button
+              onClick={handleSaveDescription}
+              disabled={savingDescription}
+              className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-body-sm text-white hover:bg-[var(--rose-deep)] disabled:opacity-60 transition-colors"
+            >
+              {savingDescription ? "Saving…" : "Save"}
+            </button>
+            <button
+              onClick={cancelEditingDescription}
+              disabled={savingDescription}
+              className="rounded-3xl border border-[var(--border)] px-4 py-2 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] disabled:opacity-60 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+          {descriptionError && (
+            <p className="mt-1.5 text-caption text-[var(--rose-deep)]">{descriptionError}</p>
+          )}
+        </div>
+      ) : (
+        <div className="mt-1 flex items-center gap-2">
+          <p className="text-body-sm text-[var(--navy-faint)]">
+            {project.description || <span className="italic text-[var(--navy-hint)]">No description yet</span>}
+          </p>
+          <button
+            onClick={startEditingDescription}
+            className="rounded-full p-1 text-[var(--navy-hint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            title="Edit description"
+            aria-label="Edit description"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       {/* Generation Form */}
       <div className="mt-section grid gap-default lg:grid-cols-3 lg:items-start">
