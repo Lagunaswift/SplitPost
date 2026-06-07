@@ -35,7 +35,9 @@ vi.mock("@/lib/rate-limit", () => ({
 
 vi.mock("@/lib/usage-admin", () => ({
   checkUsageLimit: async () => ({ allowed: true, used: 0, limit: 50 }),
+  checkAndReserveUsage: async () => ({ allowed: true, used: 1, limit: 50 }),
   incrementUsage: async () => {},
+  refundUsage: async () => {},
 }));
 
 vi.mock("@/lib/pricing", () => ({

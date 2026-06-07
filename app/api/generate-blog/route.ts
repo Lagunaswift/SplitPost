@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser, getProject, getSiblingBlogPosts } from "@/lib/db-admin";
-import { checkUsageLimit, incrementUsage } from "@/lib/usage-admin";
+import { checkAndReserveUsage, refundUsage } from "@/lib/usage-admin";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { assembleBlogOutlinePrompt, assembleBlogDraftPrompt, assembleBlogValidationPrompt } from "@/lib/blog-prompt-assembly";
 import { parseBlogOutline, parseBlogOutput } from "@/lib/blog-parse";
@@ -144,10 +144,14 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Outline is required for draft generation.", code: "INPUT.VALIDATION", status: 400 });
   }
 
-  // Check generation quota — blog costs 2 generations
+  // Atomically reserve the blog generation cost up front. The previous read-then-
+  // increment pattern was racy: concurrent requests could all read the same
+  // generationsUsed and all pass the check, then each increment, pushing the
+  // counter past the user's limit. checkAndReserveUsage closes that window by
+  // performing the read and the increment in a single Firestore transaction.
   const blogCost = planLimits.blogGenCost;
-  const usage = await checkUsageLimit(userId);
-  if (usage.used + blogCost > usage.limit) {
+  const usage = await checkAndReserveUsage(userId, blogCost);
+  if (!usage.allowed) {
     const resetLabel = usage.resetsAt
       ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
       : "";
@@ -263,14 +267,16 @@ export async function POST(request: NextRequest) {
         ip,
         rulesMatched: leakage.matches.join(","),
       });
+      try {
+        await refundUsage(userId, blogCost);
+      } catch (refundErr) {
+        logError("generate-blog", "QUOTA.REFUND_FAILED", refundErr, { userId });
+      }
       return apiError({ error: "Generation failed a safety check. Please try again.", code: "GENERATE_BLOG.LEAKAGE", status: 500 });
     }
 
     // Parse output
     const { article, metaTitle, metaDescription, faqPairs, articleSchema, violations } = parseBlogOutput(rawValidated);
-
-    // Increment usage
-    await incrementUsage(userId, blogCost);
 
     // Save to Firestore
     const totalCostUsd = costAccumulator.opusCostUsd + costAccumulator.sonnetCostUsd;
@@ -342,6 +348,13 @@ export async function POST(request: NextRequest) {
       ...(generationId && { generationId }),
     });
   } catch (error: unknown) {
+    // Refund the up-front reservation since generation failed before producing output.
+    try {
+      await refundUsage(userId, blogCost);
+    } catch (refundErr) {
+      logError("generate-blog", "QUOTA.REFUND_FAILED", refundErr, { userId });
+    }
+
     getPostHogServer()?.capture({
       distinctId: userId,
       event: "blog_generation.failed",
