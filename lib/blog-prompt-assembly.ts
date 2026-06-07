@@ -266,11 +266,11 @@ export function assembleBlogDraftPrompt(
   }
 
   if (siblingPosts.length > 0 && blogSettings.includeInternalLinks) {
-    draftInstructions += `\n\nINTERNAL LINKS:`;
-    draftInstructions += `\nReference 1-3 of the following sibling posts naturally within the article.`;
-    draftInstructions += `\nUse the title as anchor text or a natural variation.`;
-    draftInstructions += `\nLink format: [anchor text](#) (the CMS will resolve slugs at publish time).`;
-    draftInstructions += `\nDo not force links. Only include where a genuine topical connection exists.`;
+    draftInstructions += `\n\nINTERNAL REFERENCES (no hyperlinks):`;
+    draftInstructions += `\nReference 1-3 of the following sibling posts naturally within the article, by title.`;
+    draftInstructions += `\nDo NOT create hyperlinks or markdown/HTML links for these references. Write the title as plain text only — the author adds the real published links in their CMS.`;
+    draftInstructions += `\nDo not invent or guess URLs, slugs, or "#" placeholders. Mention the article by name in the prose and move on.`;
+    draftInstructions += `\nDo not force references. Only include where a genuine topical connection exists.`;
     siblingPosts.forEach((s) => {
       const title = s.metaTitle || s.topic;
       draftInstructions += `\n- "${title}" (topic: "${s.topic}")`;

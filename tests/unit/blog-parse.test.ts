@@ -2,7 +2,12 @@
 // (answer-intent queries, FAQ schema, Article schema).
 
 import { describe, it, expect } from "vitest";
-import { parseBlogOutline, parseBlogOutput } from "@/lib/blog-parse";
+import {
+  parseBlogOutline,
+  parseBlogOutput,
+  articleHasVisibleFaq,
+  stripNonExternalLinks,
+} from "@/lib/blog-parse";
 
 describe("parseBlogOutline", () => {
   it("parses the new outline object shape with answer-intent queries", () => {
@@ -152,5 +157,57 @@ SCHEMA_DATE: 2026-04-19
     const result = parseBlogOutput(raw);
     expect(result.violations).toContain("awesome!");
     expect(result.articleSchema?.author).toBe("A");
+  });
+});
+
+describe("articleHasVisibleFaq", () => {
+  it("detects the model-written 'Frequently Asked Questions' section", () => {
+    expect(articleHasVisibleFaq("<h2>Frequently Asked Questions</h2><h3>Q?</h3>")).toBe(true);
+    expect(articleHasVisibleFaq("## Frequently Asked Questions\n### Q?")).toBe(true);
+  });
+
+  it("detects a plain FAQ heading in markdown or HTML", () => {
+    expect(articleHasVisibleFaq("## FAQ\n### Q?")).toBe(true);
+    expect(articleHasVisibleFaq("<h2>FAQ</h2>")).toBe(true);
+  });
+
+  it("does not false-positive on 'faq' appearing in prose", () => {
+    expect(articleHasVisibleFaq("<p>Our faqir wrote this paragraph.</p>")).toBe(false);
+    expect(articleHasVisibleFaq("<p>This is a normal article body.</p>")).toBe(false);
+  });
+
+  it("handles empty input", () => {
+    expect(articleHasVisibleFaq("")).toBe(false);
+  });
+});
+
+describe("stripNonExternalLinks", () => {
+  it("unwraps placeholder '#' anchors to plain text (HTML)", () => {
+    const html = '<p>See <a href="#">When to Deload</a> for more.</p>';
+    expect(stripNonExternalLinks(html, true)).toBe("<p>See When to Deload for more.</p>");
+  });
+
+  it("unwraps relative/internal links but keeps external CTA links (HTML)", () => {
+    const html =
+      '<p><a href="/blog/deload">Deload</a> and <a href="https://site.com/buy">Buy now</a>.</p>';
+    expect(stripNonExternalLinks(html, true)).toBe(
+      '<p>Deload and <a href="https://site.com/buy">Buy now</a>.</p>',
+    );
+  });
+
+  it("unwraps placeholder markdown links but keeps external ones", () => {
+    const md = "See [When to Deload](#) and [Buy](https://site.com/buy).";
+    expect(stripNonExternalLinks(md, false)).toBe(
+      "See When to Deload and [Buy](https://site.com/buy).",
+    );
+  });
+
+  it("leaves markdown images intact", () => {
+    const md = "![alt text](/img/x.png)";
+    expect(stripNonExternalLinks(md, false)).toBe("![alt text](/img/x.png)");
+  });
+
+  it("handles empty input", () => {
+    expect(stripNonExternalLinks("", true)).toBe("");
   });
 });

@@ -24,6 +24,7 @@ import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 import { GENERATION_MESSAGES, buildGenerationMessages, BLOG_OUTLINE_MESSAGES, BLOG_DRAFT_MESSAGES, BLOG_VALIDATION_MESSAGES } from "@/lib/loading-messages";
 import type { BlogOutline, BlogArticleSchema, FaqPair } from "@/lib/types";
+import { articleHasVisibleFaq, stripNonExternalLinks } from "@/lib/blog-parse";
 import { buildGraphLd } from "@/lib/json-ld";
 import { GenerationCardSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -610,13 +611,21 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
   const [blogCopiedAll, setBlogCopiedAll] = useState(false);
 
+  // Unwrap placeholder/internal links to plain text so pasted output never
+  // points back to SplitPost; real external (CTA) links are preserved.
+  const blogArticleClean = blogArticle
+    ? stripNonExternalLinks(blogArticle, blogFormat === "html")
+    : blogArticle;
+
   const handleBlogCopyAll = () => {
-    if (!blogArticle) return;
+    if (!blogArticleClean) return;
     const parts: string[] = [];
     if (blogMetaTitle) parts.push(`Meta Title: ${blogMetaTitle}`);
     if (blogMetaDescription) parts.push(`Meta Description: ${blogMetaDescription}`);
-    parts.push("", blogArticle);
-    if (blogFaqPairs.length > 0) {
+    parts.push("", blogArticleClean);
+    // The body already includes a visible FAQ; only append from faqPairs (the
+    // schema source) for older drafts that lack one, to avoid a duplicate.
+    if (blogFaqPairs.length > 0 && !articleHasVisibleFaq(blogArticle)) {
       parts.push("", "## FAQ");
       blogFaqPairs.forEach((pair) => {
         parts.push("", `**${pair.question}**`, pair.answer);
@@ -628,17 +637,17 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   };
 
   const handleBlogExportMd = () => {
-    if (!blogArticle || !project) return;
+    if (!blogArticleClean || !project) return;
     const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
     const date = new Date().toISOString().slice(0, 10);
     const parts: string[] = [];
     parts.push(`# ${blogMetaTitle || blogTopic || "Blog Post"}`);
     if (blogMetaDescription) parts.push("", `> ${blogMetaDescription}`);
     const articleContent = blogFormat === "html"
-      ? blogArticle.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
-      : blogArticle;
+      ? blogArticleClean.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      : blogArticleClean;
     parts.push("", articleContent);
-    if (blogFaqPairs.length > 0) {
+    if (blogFaqPairs.length > 0 && !articleHasVisibleFaq(blogArticle)) {
       parts.push("", "## FAQ");
       blogFaqPairs.forEach((pair) => {
         parts.push("", `### ${pair.question}`, "", pair.answer);
@@ -1563,7 +1572,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
               )}
 
               {/* Article preview */}
-              <BlogArticlePreview article={blogArticle} format={blogFormat} />
+              <BlogArticlePreview article={blogArticleClean ?? ""} format={blogFormat} />
 
               {/* FAQ + JSON-LD schema */}
               {(blogFaqPairs.length > 0 || blogArticleSchema) && (

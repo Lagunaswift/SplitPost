@@ -62,6 +62,49 @@ export function parseBlogOutline(raw: string): BlogOutline | null {
   }
 }
 
+/**
+ * True if the article body already contains a visible FAQ section. The draft
+ * prompt instructs the model to write a "Frequently Asked Questions" H2 in the
+ * body, while `faqPairs` (the structured FAQ_Q/FAQ_A block after "===") exist
+ * only to build JSON-LD FAQPage schema. Copy/export paths must NOT append a
+ * second visible FAQ from `faqPairs` when the body already has one — that was
+ * producing duplicate FAQ sections. Older drafts predate the in-body FAQ, so we
+ * still append for them.
+ */
+export function articleHasVisibleFaq(draft: string | null | undefined): boolean {
+  if (!draft) return false;
+  if (/frequently asked questions/i.test(draft)) return true;
+  // Explicit FAQ heading: markdown (## FAQ / ### FAQ) or HTML (<h2>FAQ</h2>).
+  if (/(^|\n)\s*#{2,3}\s*FAQ\b/i.test(draft)) return true;
+  if (/<h[23][^>]*>\s*FAQ\b/i.test(draft)) return true;
+  return false;
+}
+
+/**
+ * Unwrap hyperlinks whose target is not an absolute external URL, leaving the
+ * anchor text in place. SplitPost can't know the user's published article URLs,
+ * so internal/sibling references are emitted as plain text; any link the model
+ * still produces points to a "#" placeholder or relative slug, and rich-copying
+ * such a link from the preview resolves it to a SplitPost URL. Real external
+ * links (http/https — e.g. CTA buttons) are preserved.
+ */
+export function stripNonExternalLinks(content: string, isHtml: boolean): string {
+  if (!content) return content;
+  const isExternal = (href: string) => /^https?:\/\//i.test(href.trim());
+  if (isHtml) {
+    return content.replace(
+      /<a\b[^>]*?href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      (full, href: string, text: string) => (isExternal(href) ? full : text),
+    );
+  }
+  // Markdown [text](url) — skip images ![alt](url) by requiring no leading "!".
+  return content.replace(
+    /(!?)\[([^\]]+)\]\(([^)]*)\)/g,
+    (full, bang: string, text: string, url: string) =>
+      bang === "!" || isExternal(url) ? full : text,
+  );
+}
+
 export interface BlogParseResult {
   article: string;
   metaTitle?: string;

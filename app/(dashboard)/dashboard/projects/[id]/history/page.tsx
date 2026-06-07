@@ -16,6 +16,7 @@ import { SingleSelectRow } from "@/components/ui/SingleSelectRow";
 import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 import { updateProject } from "@/lib/db";
+import { articleHasVisibleFaq, stripNonExternalLinks } from "@/lib/blog-parse";
 
 function isBlog(entry: HistoryEntry): entry is BlogGeneration {
   return (entry as BlogGeneration).generationType === "blog";
@@ -515,21 +516,30 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
 
   const isHtml = blog.outputFormat === "html";
 
+  // The article body already contains a visible FAQ section. Only append one
+  // built from the structured faqPairs (schema source) for older drafts that
+  // predate the in-body FAQ — otherwise we render a duplicate FAQ.
+  const appendFaq = (blog.faqPairs?.length ?? 0) > 0 && !articleHasVisibleFaq(blog.draft);
+
+  // Unwrap placeholder/internal links to plain text so pasted output never
+  // points back to SplitPost; real external (CTA) links are kept.
+  const cleanDraft = stripNonExternalLinks(blog.draft, isHtml);
+
   const handleCopySource = () => {
-    const faqSrc = blog.faqPairs && blog.faqPairs.length > 0
+    const faqSrc = appendFaq
       ? (isHtml
           ? `\n<h2>FAQ</h2>\n${blog.faqPairs.map((p) => `<h3>${p.question}</h3>\n<p>${p.answer}</p>`).join("\n")}`
           : `\n\n## FAQ\n${blog.faqPairs.map((p) => `\n### ${p.question}\n\n${p.answer}`).join("\n")}`)
       : "";
-    navigator.clipboard.writeText(blog.draft + faqSrc);
+    navigator.clipboard.writeText(cleanDraft + faqSrc);
     setCopiedSource(true);
     setTimeout(() => setCopiedSource(false), 2000);
   };
 
-  const faqHtml = blog.faqPairs && blog.faqPairs.length > 0
+  const faqHtml = appendFaq
     ? `<h2>FAQ</h2>\n${blog.faqPairs.map((p) => `<h3>${p.question}</h3>\n<p>${p.answer}</p>`).join("\n")}`
     : "";
-  const fullHtml = faqHtml ? `${blog.draft}\n${faqHtml}` : blog.draft;
+  const fullHtml = faqHtml ? `${cleanDraft}\n${faqHtml}` : cleanDraft;
 
   const handleCopyRichText = async () => {
     if (!isHtml) {
@@ -561,10 +571,10 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
     parts.push(`# ${blog.metaTitle || blog.topic || "Blog Post"}`);
     if (blog.metaDescription) parts.push("", `> ${blog.metaDescription}`);
     const articleContent = isHtml
-      ? blog.draft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
-      : blog.draft;
+      ? cleanDraft.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      : cleanDraft;
     parts.push("", articleContent);
-    if (blog.faqPairs && blog.faqPairs.length > 0) {
+    if (appendFaq) {
       parts.push("", "## FAQ");
       blog.faqPairs.forEach((pair) => {
         parts.push("", `### ${pair.question}`, "", pair.answer);
