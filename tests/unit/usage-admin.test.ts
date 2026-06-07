@@ -6,7 +6,7 @@
 // single Firestore transaction. refundUsage releases a reservation when the work
 // it was for fails to produce output.
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createMockDb, resetStore, seedDoc, getDoc } from "../helpers/mock-firestore";
 
 // FieldValue.increment is normally a Firestore sentinel — the server resolves it
@@ -112,6 +112,19 @@ function seedProUser(overrides: Partial<{ generationsUsed: number; bonusGenerati
     ...overrides,
   });
 }
+
+// The usage logic calls `new Date()` directly to detect billing-period
+// rollover. Pin the system clock to NOW so the seeded billing periods stay
+// "recent" and the tests don't rot as real time advances past the 30-day
+// window (which would otherwise trip the reset branch and skew every count).
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("checkAndReserveUsage", () => {
   beforeEach(() => {
