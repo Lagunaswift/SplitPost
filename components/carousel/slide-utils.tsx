@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { CarouselBranding } from "@/lib/types";
 
 // Shared helpers used by all carousel slide templates (Modern, Bold, ...).
 // Keep these Satori-compatible — no CSS features Satori doesn't support.
@@ -17,6 +18,49 @@ export function isLightHex(hex: string): boolean {
   const b = parseInt(hex.slice(5, 7), 16) / 255;
   const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
   return luminance > 0.6;
+}
+
+/**
+ * Resolves the palette used by all slide templates from the user's
+ * `textColor` choice. White text suits dark/saturated slide backgrounds;
+ * black text suits light backgrounds. Templates should use these values
+ * instead of hard-coding `#FFFFFF`.
+ */
+export interface SlideTextPalette {
+  primary: string;        // primary text (heading / strong body)
+  body: string;           // body copy (slightly softened)
+  subtitle: string;       // eyebrow / subtitle
+  handle: string;         // author handle (most muted)
+  fallbackAccent: string; // accent fallback when accent === primary background
+  buttonBg: string;       // CTA button background — same as primary text
+  boldBody: string;       // softened body for Bold template's solid-grey block
+  boldHandle: string;     // muted handle for Bold template (no alpha)
+}
+
+const WHITE_PALETTE: SlideTextPalette = {
+  primary: "#FFFFFF",
+  body: "rgba(255,255,255,0.85)",
+  subtitle: "rgba(255,255,255,0.75)",
+  handle: "rgba(255,255,255,0.5)",
+  fallbackAccent: "rgba(255,255,255,0.7)",
+  buttonBg: "#FFFFFF",
+  boldBody: "#E5E5E5",
+  boldHandle: "#888888",
+};
+
+const BLACK_PALETTE: SlideTextPalette = {
+  primary: "#111111",
+  body: "rgba(0,0,0,0.85)",
+  subtitle: "rgba(0,0,0,0.75)",
+  handle: "rgba(0,0,0,0.6)",
+  fallbackAccent: "rgba(0,0,0,0.7)",
+  buttonBg: "#111111",
+  boldBody: "#2A2A2A",
+  boldHandle: "#666666",
+};
+
+export function getSlidePalette(branding: CarouselBranding): SlideTextPalette {
+  return branding.textColor === "black" ? BLACK_PALETTE : WHITE_PALETTE;
 }
 
 /**

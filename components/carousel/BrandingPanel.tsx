@@ -122,11 +122,19 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
     onChange({ ...branding, ...partial });
 
   const accentHex = branding.accentColor || branding.primaryColor;
+  const textColor = branding.textColor ?? "white";
+  const textHex = textColor === "black" ? "#111111" : "#FFFFFF";
 
   return (
     <div className="space-y-5">
-      {/* Contrast ratio — accent readability on primary bg */}
+      {/* Contrast ratios — text + accent readability on primary bg */}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <ContrastBadge
+          fg={textHex}
+          bg={branding.primaryColor}
+          label="Text on brand bg"
+          tooltip="Checks if your slide text colour is readable on your primary slide background."
+        />
         <ContrastBadge
           fg={accentHex}
           bg={branding.primaryColor}
@@ -175,6 +183,19 @@ export function BrandingPanel({ branding, onChange }: BrandingPanelProps) {
             />
           </div>
         </div>
+      </div>
+
+      {/* Slide text colour — pick black for light backgrounds */}
+      <div>
+        <label className="text-sm font-medium mb-1 block">Slide text colour</label>
+        <p className="text-overline text-[var(--navy-hint)] mb-1.5">
+          Use black if your primary colour is light
+        </p>
+        <SingleSelectRow
+          options={["White", "Black"]}
+          selected={textColor === "black" ? "Black" : "White"}
+          onChange={(v) => update({ textColor: v === "Black" ? "black" : "white" })}
+        />
       </div>
 
       {/* Google Fonts stylesheet for preview */}

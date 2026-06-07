@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import type { VisualSlide, CarouselBranding } from "@/lib/types";
-import { hexToRgba, renderAccentedText } from "./slide-utils";
+import { getSlidePalette, renderAccentedText } from "./slide-utils";
 
 // ── Modern / Minimalist Template ────────────────────────────────────────
 // Padding 100  H1 60  H2 44  Body 30  Micro 18
@@ -16,10 +16,11 @@ export function CoverSlide({
   slide: VisualSlide;
   branding: CarouselBranding;
 }) {
+  const palette = getSlidePalette(branding);
   const accent =
     branding.accentColor && branding.accentColor !== branding.primaryColor
       ? branding.accentColor
-      : hexToRgba("#ffffff", 0.7);
+      : palette.fallbackAccent;
 
   return (
     <div
@@ -48,7 +49,7 @@ export function CoverSlide({
               flexDirection: "column",
               fontSize: 18,
               fontWeight: 400,
-              color: hexToRgba("#ffffff", 0.75),
+              color: palette.subtitle,
               textTransform: "uppercase",
               letterSpacing: "0.2em",
               marginBottom: 40,
@@ -62,7 +63,7 @@ export function CoverSlide({
           {renderAccentedText(
             slide.heading,
             slide.accentWord,
-            "#FFFFFF",
+            palette.primary,
             accent,
             60,
             400,
@@ -78,7 +79,7 @@ export function CoverSlide({
               flexDirection: "column",
               fontSize: 28,
               fontWeight: 400,
-              color: hexToRgba("#ffffff", 0.75),
+              color: palette.subtitle,
               lineHeight: 1.4,
               fontFamily: branding.bodyFont || branding.headingFont || "Inter",
             }}
@@ -98,10 +99,10 @@ export function CoverSlide({
             style={{ width: 56, height: 56, borderRadius: "50%", objectFit: "cover" }}
           />
         )}
-        <span style={{ fontSize: 18, fontWeight: 400, color: "#FFFFFF" }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: palette.primary }}>
           {branding.authorName}
         </span>
-        <span style={{ fontSize: 18, fontWeight: 400, color: hexToRgba("#ffffff", 0.5) }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: palette.handle }}>
           {branding.authorHandle}
         </span>
       </div>
@@ -118,9 +119,10 @@ export function ContentSlide({
   slide: VisualSlide;
   branding: CarouselBranding;
 }) {
+  const palette = getSlidePalette(branding);
   const accent = branding.accentColor || branding.primaryColor;
   const accentColor =
-    accent !== branding.primaryColor ? accent : hexToRgba("#ffffff", 0.7);
+    accent !== branding.primaryColor ? accent : palette.fallbackAccent;
 
   return (
     <div
@@ -167,7 +169,7 @@ export function ContentSlide({
             {renderAccentedText(
               slide.heading,
               slide.accentWord,
-              "#FFFFFF",
+              palette.primary,
               accentColor,
               44,
               400,
@@ -183,7 +185,7 @@ export function ContentSlide({
             flexDirection: "column",
             fontSize: 30,
             fontWeight: 400,
-            color: hexToRgba("#ffffff", 0.85),
+            color: palette.body,
             lineHeight: 1.4,
             fontFamily: branding.bodyFont || branding.headingFont || "Inter",
           }}
@@ -202,10 +204,10 @@ export function ContentSlide({
             style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover" }}
           />
         )}
-        <span style={{ fontSize: 18, fontWeight: 400, color: "#FFFFFF" }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: palette.primary }}>
           {branding.authorName}
         </span>
-        <span style={{ fontSize: 18, fontWeight: 400, color: hexToRgba("#ffffff", 0.5) }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: palette.handle }}>
           {branding.authorHandle}
         </span>
       </div>
@@ -222,6 +224,8 @@ export function CtaSlide({
   slide: VisualSlide;
   branding: CarouselBranding;
 }) {
+  const palette = getSlidePalette(branding);
+
   return (
     <div
       style={{
@@ -249,7 +253,7 @@ export function CtaSlide({
               flexDirection: "column",
               fontSize: 18,
               fontWeight: 400,
-              color: hexToRgba("#ffffff", 0.75),
+              color: palette.subtitle,
               textTransform: "uppercase",
               letterSpacing: "0.2em",
               marginBottom: 36,
@@ -265,7 +269,7 @@ export function CtaSlide({
             flexDirection: "column",
             fontSize: 56,
             fontWeight: 400,
-            color: "#FFFFFF",
+            color: palette.primary,
             lineHeight: 1.1,
             marginBottom: 40,
           }}
@@ -280,7 +284,7 @@ export function CtaSlide({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: "#FFFFFF",
+                backgroundColor: palette.buttonBg,
                 color: branding.primaryColor,
                 fontSize: 21,
                 fontWeight: 400,
@@ -304,10 +308,10 @@ export function CtaSlide({
             style={{ width: 56, height: 56, borderRadius: "50%", objectFit: "cover" }}
           />
         )}
-        <span style={{ fontSize: 18, fontWeight: 400, color: "#FFFFFF" }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: palette.primary }}>
           {branding.authorName}
         </span>
-        <span style={{ fontSize: 18, fontWeight: 400, color: hexToRgba("#ffffff", 0.5) }}>
+        <span style={{ fontSize: 18, fontWeight: 400, color: palette.handle }}>
           {branding.authorHandle}
         </span>
       </div>

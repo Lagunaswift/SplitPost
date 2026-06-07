@@ -8,6 +8,7 @@ export function getDefaultCarouselBranding(projectColor?: string): CarouselBrand
     accentColor: primary,
     lightBg: "#FAFAFA",
     darkText: "#1A1A1A",
+    textColor: "white",
     headingFont: "Inter",
     bodyFont: "Inter",
     authorName: "",

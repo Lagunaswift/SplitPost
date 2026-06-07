@@ -326,6 +326,7 @@ export interface CarouselBranding {
   accentColor?: string;       // hex — highlighted text, buttons, accents
   lightBg: string;            // hex — legacy light slide background (use secondaryColor)
   darkText: string;           // hex — text on light backgrounds
+  textColor?: "white" | "black"; // slide text colour — pick "black" when primaryColor is light. Defaults to "white".
 
   // Typography
   headingFont: string;        // Google Font name
