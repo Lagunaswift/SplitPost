@@ -70,6 +70,8 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [, setUsage] = useState({ used: 0, limit: 0 });
   const [simpleIntent, setSimpleIntent] = useState<SimpleIntent | null>(null);
   const [triggerSelection, setTriggerSelection] = useState<TriggerSelection | null>(null);
+  // Agency can switch between the simple 5-intent picker and the granular trigger taxonomy.
+  const [agencyIntentMode, setAgencyIntentMode] = useState<"simple" | "advanced">("advanced");
   const [lastGenerationId, setLastGenerationId] = useState<string | null>(null);
   const [retryingPlatform, setRetryingPlatform] = useState<string | null>(null);
 
@@ -206,6 +208,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           pillarId: string;
           simpleIntent: SimpleIntent | null;
           triggerSelection: TriggerSelection | null;
+          agencyIntentMode: "simple" | "advanced";
           generationMode: "organic" | "ads" | "blog";
           selectedAdPlatforms: string[];
           adAwareness: AdAwarenessPhase | null;
@@ -223,6 +226,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         if (saved.pillarId) setPillarId(saved.pillarId);
         if (saved.simpleIntent !== undefined) setSimpleIntent(saved.simpleIntent);
         if (saved.triggerSelection !== undefined) setTriggerSelection(saved.triggerSelection);
+        if (saved.agencyIntentMode) setAgencyIntentMode(saved.agencyIntentMode);
         if (saved.generationMode) setGenerationMode(saved.generationMode);
         if (saved.selectedAdPlatforms) setSelectedAdPlatforms(saved.selectedAdPlatforms);
         if (saved.adAwareness !== undefined) setAdAwareness(saved.adAwareness);
@@ -266,6 +270,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           pillarId,
           simpleIntent,
           triggerSelection,
+          agencyIntentMode,
           generationMode,
           selectedAdPlatforms,
           adAwareness,
@@ -290,6 +295,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     pillarId,
     simpleIntent,
     triggerSelection,
+    agencyIntentMode,
     generationMode,
     selectedAdPlatforms,
     adAwareness,
@@ -410,13 +416,19 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     if (dp === "pro" && simpleIntent) {
       return { mode: "simple", simpleIntent };
     }
-    if (dp === "agency" && triggerSelection) {
-      return {
-        mode: "full",
-        categoryId: triggerSelection.categoryId,
-        triggerId: triggerSelection.triggerId,
-        awarenessPhase: triggerSelection.awarenessPhase,
-      };
+    if (dp === "agency") {
+      // Agency picks either the simple intents or the granular triggers via the toggle.
+      if (agencyIntentMode === "simple") {
+        return simpleIntent ? { mode: "simple", simpleIntent } : undefined;
+      }
+      return triggerSelection
+        ? {
+            mode: "full",
+            categoryId: triggerSelection.categoryId,
+            triggerId: triggerSelection.triggerId,
+            awarenessPhase: triggerSelection.awarenessPhase,
+          }
+        : undefined;
     }
     return undefined;
   }
@@ -1153,10 +1165,43 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             />
           )}
           {effectiveLimits.emotionalIntent === "full" && (
-            <TriggerSelector
-              value={triggerSelection}
-              onChange={setTriggerSelection}
-            />
+            <div className="mt-3">
+              <div className="flex gap-1 p-0.5 rounded-lg bg-[var(--white-deep)] border border-[var(--border)] w-fit">
+                <button
+                  type="button"
+                  onClick={() => setAgencyIntentMode("simple")}
+                  className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
+                    agencyIntentMode === "simple"
+                      ? "bg-white text-[var(--navy)] shadow-sm"
+                      : "text-[var(--navy-hint)]"
+                  }`}
+                >
+                  Simple
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAgencyIntentMode("advanced")}
+                  className={`px-3 py-1.5 rounded-md text-caption font-semibold transition-all ${
+                    agencyIntentMode === "advanced"
+                      ? "bg-white text-[var(--navy)] shadow-sm"
+                      : "text-[var(--navy-hint)]"
+                  }`}
+                >
+                  Advanced
+                </button>
+              </div>
+              {agencyIntentMode === "simple" ? (
+                <IntentSelector
+                  value={simpleIntent}
+                  onChange={setSimpleIntent}
+                />
+              ) : (
+                <TriggerSelector
+                  value={triggerSelection}
+                  onChange={setTriggerSelection}
+                />
+              )}
+            </div>
           )}
 
           {/* ── AD MODE INPUTS ── */}
@@ -2581,20 +2626,45 @@ function BlogSchemaPanel({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleDownloadSchema = () => {
+    const json = JSON.stringify(graphLd, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const slug =
+      (articleSchema?.headline || "blog")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || "blog";
+    a.download = `${slug}-schema.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="rounded-xl bg-[var(--white-deep)] border border-[var(--border)] p-4 space-y-3">
       <div className="flex items-center justify-between">
         <p className="font-mono text-overline uppercase text-[var(--navy-hint)]">Structured Data (JSON-LD)</p>
-        <button
-          onClick={handleCopy}
-          className={`rounded-3xl border px-3 py-1 text-caption transition-colors ${
-            copied
-              ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
-              : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-white hover:text-[var(--navy)]"
-          }`}
-        >
-          {copied ? "Copied" : "Copy JSON-LD"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleDownloadSchema}
+            className="rounded-3xl border border-[var(--border)] px-3 py-1 text-caption text-[var(--navy-faint)] transition-colors hover:bg-white hover:text-[var(--navy)]"
+          >
+            Download JSON
+          </button>
+          <button
+            onClick={handleCopy}
+            className={`rounded-3xl border px-3 py-1 text-caption transition-colors ${
+              copied
+                ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
+                : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-white hover:text-[var(--navy)]"
+            }`}
+          >
+            {copied ? "Copied" : "Copy JSON-LD"}
+          </button>
+        </div>
       </div>
       {faqPairs.length > 0 && (
         <div className="space-y-2">
