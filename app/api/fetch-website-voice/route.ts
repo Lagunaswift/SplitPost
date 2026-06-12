@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { getAnthropicClient } from "@/lib/anthropic";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { isValidArticleUrl, detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
@@ -7,7 +7,7 @@ import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { VoiceSources } from "@/lib/types";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" }, timeout: 60_000 });
+const anthropic = getAnthropicClient();
 
 const WEBSITE_VOICE_PROMPT = `You are a brand voice analyst. You will receive the text content of a website homepage. Analyse the copy and extract a voice profile.
 

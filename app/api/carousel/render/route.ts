@@ -6,6 +6,7 @@ import { renderCarousel } from "@/lib/carousel-renderer";
 import { renderCarouselToEditablePdf } from "@/lib/carousel-pdf-renderer";
 import { CarouselParsed, Slide, CarouselCover, CarouselCta } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
+import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
@@ -13,38 +14,35 @@ export async function POST(request: NextRequest) {
   if (!userId) return unauthorisedResponse();
 
   const user = await getUser(userId);
-  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  if (!user) return apiError({ error: "User not found.", code: "USER.NOT_FOUND", status: 404 });
 
   const { limits: planLimits } = getEffectivePlanLimits(user);
   if (!planLimits.carousel) {
-    return NextResponse.json(
-      { error: "Carousel image generation is available on Pro and above." },
-      { status: 403 }
-    );
+    return apiError({ error: "Carousel image generation is available on Pro and above.", code: "CAROUSEL.TIER_REQUIRED", status: 403 });
   }
 
   let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    return apiError({ error: "Invalid JSON body.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
   const { projectId, cover, slides, cta, format } = body;
 
   if (!isValidId(projectId)) {
-    return NextResponse.json({ error: "Invalid projectId" }, { status: 400 });
+    return apiError({ error: "Invalid projectId.", code: "INPUT.VALIDATION", status: 400 });
   }
   if (!Array.isArray(slides) || slides.length === 0) {
-    return NextResponse.json({ error: "slides array is required" }, { status: 400 });
+    return apiError({ error: "slides array is required.", code: "INPUT.VALIDATION", status: 400 });
   }
 
   const project = await getProject(projectId as string);
   if (!project || project.userId !== userId) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    return apiError({ error: "Project not found.", code: "PROJECT.NOT_FOUND", status: 404 });
   }
   if (!project.carouselBranding) {
-    return NextResponse.json({ error: "Carousel branding not configured" }, { status: 400 });
+    return apiError({ error: "Carousel branding not configured.", code: "CAROUSEL.NO_BRANDING", status: 400 });
   }
 
   const parsed: CarouselParsed = {
@@ -113,6 +111,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     logError("carousel/render", "CAROUSEL.RENDER_FAILED", err);
-    return NextResponse.json({ error: "Failed to render carousel" }, { status: 500 });
+    return apiError({ error: "Failed to render carousel.", code: "CAROUSEL.RENDER_FAILED", status: 500 });
   }
 }

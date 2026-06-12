@@ -330,7 +330,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "SEC-010",
@@ -362,7 +362,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "SEC-011",
@@ -639,7 +639,7 @@
         ]
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COR-008",
@@ -821,7 +821,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "TST-001",
@@ -1298,7 +1298,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "AI-014",
@@ -1327,7 +1327,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "AI-015",
@@ -1394,7 +1394,7 @@
         ]
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "AI-017",
@@ -1423,7 +1423,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "AI-018",
@@ -1454,7 +1454,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "AI-019",
@@ -1483,7 +1483,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "AI-020",
@@ -1630,7 +1630,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "AI-025",
@@ -1809,7 +1809,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "SCALE-008",
@@ -1960,7 +1960,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "SCALE-013",
@@ -2168,7 +2168,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "OPS-002",
@@ -2255,7 +2255,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "OPS-005",
@@ -2348,7 +2348,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "OPS-008",
@@ -2611,7 +2611,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "OPS-018",
@@ -3081,7 +3081,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PRIV-014",
@@ -3170,7 +3170,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PRIV-017",
@@ -3259,7 +3259,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PRIV-020",
@@ -3348,7 +3348,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PRIV-023",
@@ -3377,7 +3377,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FE-001",
@@ -3621,7 +3621,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FE-008",
@@ -3737,7 +3737,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FE-012",
@@ -3940,7 +3940,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PERF-002",
@@ -4088,7 +4088,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PERF-007",
@@ -4146,7 +4146,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PERF-009",
@@ -4334,7 +4334,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PERF-015",
@@ -4649,7 +4649,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "A11Y-007",
@@ -4886,7 +4886,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "A11Y-015",
@@ -5160,7 +5160,7 @@
         ]
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "MOB-006",
@@ -5307,7 +5307,7 @@
         ]
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "MOB-010",
@@ -5466,7 +5466,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "MOB-015",
@@ -5626,7 +5626,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "SEO-005",
@@ -5785,7 +5785,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "SEO-010",
@@ -6055,7 +6055,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "ANL-009",
@@ -6386,7 +6386,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COPY-007",
@@ -6415,7 +6415,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COPY-008",
@@ -6444,7 +6444,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COPY-009",
@@ -6475,7 +6475,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COPY-010",
@@ -6504,7 +6504,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COPY-011",
@@ -6533,7 +6533,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COPY-012",
@@ -6562,7 +6562,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COPY-013",
@@ -6591,7 +6591,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "EMAIL-001",
@@ -6910,7 +6910,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "CHAIN-001",
@@ -7264,5 +7264,10 @@
     "open": 89,
     "unverified": 0,
     "verified_date": "2026-06-12"
+  },
+  "remediation": {
+    "fixed": 190,
+    "open": 44,
+    "summary": "Production audit remediation. All critical and high severity findings fixed. Medium and low fixes in progress."
   }
 }

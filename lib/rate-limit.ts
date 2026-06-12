@@ -118,6 +118,20 @@ export const rateLimiters = {
     prefix: "ratelimit:waitlist",
     analytics: false,
   }),
+
+  referral: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(10, "3600 s"),
+    prefix: "ratelimit:referral",
+    analytics: false,
+  }),
+
+  articles: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(30, "60 s"),
+    prefix: "ratelimit:articles",
+    analytics: false,
+  }),
 };
 
 export async function safeLimit(

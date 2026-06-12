@@ -551,9 +551,10 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
           ? `\n<h2>FAQ</h2>\n${blog.faqPairs.map((p) => `<h3>${p.question}</h3>\n<p>${p.answer}</p>`).join("\n")}`
           : `\n\n## FAQ\n${blog.faqPairs.map((p) => `\n### ${p.question}\n\n${p.answer}`).join("\n")}`)
       : "";
-    navigator.clipboard.writeText(cleanDraft + faqSrc);
-    setCopiedSource(true);
-    setTimeout(() => setCopiedSource(false), 2000);
+    navigator.clipboard.writeText(cleanDraft + faqSrc).then(() => {
+      setCopiedSource(true);
+      setTimeout(() => setCopiedSource(false), 2000);
+    }).catch(() => {});
   };
 
   const faqHtml = appendFaq
@@ -562,26 +563,24 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
   const fullHtml = faqHtml ? `${cleanDraft}\n${faqHtml}` : cleanDraft;
 
   const handleCopyRichText = async () => {
-    if (!isHtml) {
-      navigator.clipboard.writeText(fullHtml);
-      setCopiedRich(true);
-      setTimeout(() => setCopiedRich(false), 2000);
-      return;
-    }
     try {
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "text/html": new Blob([fullHtml], { type: "text/html" }),
-          "text/plain": new Blob([fullHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()], { type: "text/plain" }),
-        }),
-      ]);
+      if (!isHtml) {
+        await navigator.clipboard.writeText(fullHtml);
+      } else {
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              "text/html": new Blob([fullHtml], { type: "text/html" }),
+              "text/plain": new Blob([fullHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()], { type: "text/plain" }),
+            }),
+          ]);
+        } catch {
+          await navigator.clipboard.writeText(fullHtml);
+        }
+      }
       setCopiedRich(true);
       setTimeout(() => setCopiedRich(false), 2000);
-    } catch {
-      navigator.clipboard.writeText(fullHtml);
-      setCopiedRich(true);
-      setTimeout(() => setCopiedRich(false), 2000);
-    }
+    } catch { /* clipboard unavailable */ }
   };
 
   const handleExportMd = () => {
@@ -625,11 +624,13 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
     URL.revokeObjectURL(url);
   };
 
-  const handleCopySchema = () => {
+  const handleCopySchema = async () => {
     if (!graphLd) return;
-    navigator.clipboard.writeText(JSON.stringify(graphLd, null, 2));
-    setCopiedSchema(true);
-    setTimeout(() => setCopiedSchema(false), 2000);
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(graphLd, null, 2));
+      setCopiedSchema(true);
+      setTimeout(() => setCopiedSchema(false), 2000);
+    } catch { /* clipboard unavailable */ }
   };
 
   return (
@@ -767,11 +768,13 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
 function AdDetailView({ ad }: { ad: AdGeneration }) {
   const [copiedSlot, setCopiedSlot] = useState<string | null>(null);
 
-  const handleCopyVariants = (platformId: string, slotId: string, variants: string[]) => {
+  const handleCopyVariants = async (platformId: string, slotId: string, variants: string[]) => {
     const key = `${platformId}-${slotId}`;
-    navigator.clipboard.writeText(variants.join("\n\n"));
-    setCopiedSlot(key);
-    setTimeout(() => setCopiedSlot(null), 2000);
+    try {
+      await navigator.clipboard.writeText(variants.join("\n\n"));
+      setCopiedSlot(key);
+      setTimeout(() => setCopiedSlot(null), 2000);
+    } catch { /* clipboard unavailable */ }
   };
 
   return (
@@ -878,10 +881,12 @@ function HistoryResultCard({ result, project, pillarLabel, selectedTemplate, onT
     project.carouselBranding &&
     isCarouselBrandingReady(project.carouselBranding);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(result.content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(result.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable */ }
   };
 
   return (
@@ -1107,7 +1112,7 @@ function HistoryAltTextBlock({ result }: { result: PlatformResult }) {
           Alt Text (Accessibility)
         </p>
         <button
-          onClick={() => { navigator.clipboard.writeText(fullText); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+          onClick={() => { navigator.clipboard.writeText(fullText).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {}); }}
           className={`rounded-3xl border px-2.5 py-0.5 text-overline transition-colors ${
             copied
               ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"

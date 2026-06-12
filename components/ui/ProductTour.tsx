@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { driver, type DriveStep, type Driver } from "driver.js";
-import "driver.js/dist/driver.css";
+import type { DriveStep, Driver } from "driver.js";
 
 type TourStep = DriveStep & { audio?: string };
 
@@ -424,18 +423,23 @@ const MUTE_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height
 
 const UNMUTE_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
 
-function createDriver(
+async function createDriver(
   steps: TourStep[],
   audioRef: React.MutableRefObject<HTMLAudioElement | null>,
   mutedRef: React.MutableRefObject<boolean>,
   onMuteToggle: () => void,
   onDestroy?: () => void,
-): Driver {
+): Promise<Driver> {
+  const [{ driver: driverFn }, _css] = await Promise.all([
+    import("driver.js"),
+    import("driver.js/dist/driver.css"),
+  ]);
+
   const visibleSteps = steps.filter(
     (step) => !step.element || document.querySelector(step.element as string),
   );
 
-  return driver({
+  return driverFn({
     showProgress: true,
     animate: true,
     smoothScroll: true,
@@ -503,8 +507,8 @@ function useTourController() {
   }, []);
 
   const startTour = useCallback(
-    (onComplete?: () => void) => {
-      const d = createDriver(
+    async (onComplete?: () => void) => {
+      const d = await createDriver(
         getPageSteps(),
         audioRef,
         mutedRef as React.MutableRefObject<boolean>,
@@ -594,6 +598,7 @@ export function TourTriggerButton() {
       onClick={() => startTour()}
       className="text-sm text-[var(--navy-hint)] hover:text-[var(--navy)] transition-colors"
       title="Take a tour"
+      aria-label="Take a tour"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

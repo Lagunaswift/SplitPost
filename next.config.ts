@@ -29,6 +29,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/:path(about|roadmap|privacy|terms|security|acceptable-use|blog|blog/:slug*)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" },
+        ],
+      },
+      {
         source: "/api/:path*",
         headers: [
           { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },

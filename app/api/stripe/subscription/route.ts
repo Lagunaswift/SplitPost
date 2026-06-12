@@ -18,6 +18,11 @@ export async function GET(request: NextRequest) {
     const sub = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
     const item = sub.items.data[0];
 
+    const priceId = item?.price?.id;
+    let plan: string | null = null;
+    if (priceId === process.env.STRIPE_PRO_PRICE_ID) plan = "pro";
+    else if (priceId === process.env.STRIPE_AGENCY_PRICE_ID) plan = "agency";
+
     return NextResponse.json({
       subscription: {
         status: sub.status,
@@ -25,9 +30,7 @@ export async function GET(request: NextRequest) {
           ? new Date(item.current_period_end * 1000).toISOString()
           : null,
         cancelAtPeriodEnd: sub.cancel_at_period_end,
-        plan: item?.price?.id === process.env.STRIPE_AGENCY_PRICE_ID
-          ? "agency"
-          : "pro",
+        plan: plan ?? "unknown",
       },
     });
   } catch {

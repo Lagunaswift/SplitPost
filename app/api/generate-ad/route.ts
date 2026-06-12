@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { getAnthropicClient } from "@/lib/anthropic";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser, getProject } from "@/lib/db-admin";
 import { checkAndReserveUsage, refundUsage } from "@/lib/usage-admin";
@@ -18,7 +18,7 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import type { AdResult, Generation } from "@/lib/types";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" }, timeout: 120_000 });
+const anthropic = getAnthropicClient();
 
 const DEBUG_RAW = process.env.DEBUG_RAW_OUTPUT === "true";
 
@@ -57,17 +57,25 @@ export async function POST(request: NextRequest) {
   } = parsed.data;
 
   // 5. Prompt injection detection
-  const injection = detectInjection(offerDetails);
-  if (injection.matched) {
-    logSecurityEvent("security.injection_blocked", {
-      route: "generate-ad",
-      ruleId: injection.patternId,
-      inputHash: hashInput(offerDetails),
-      inputLength: offerDetails.length,
-      userId,
-      ip,
-    });
-    return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
+  const fieldsToScan = [
+    { name: "offerDetails", value: offerDetails },
+    ...(landingUrl ? [{ name: "landingUrl", value: landingUrl }] : []),
+    ...(targetKeyword ? [{ name: "targetKeyword", value: targetKeyword }] : []),
+  ];
+  for (const field of fieldsToScan) {
+    const injection = detectInjection(field.value);
+    if (injection.matched) {
+      logSecurityEvent("security.injection_blocked", {
+        route: "generate-ad",
+        field: field.name,
+        ruleId: injection.patternId,
+        inputHash: hashInput(field.value),
+        inputLength: field.value.length,
+        userId,
+        ip,
+      });
+      return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
+    }
   }
 
   // 6. Plan check
@@ -133,6 +141,7 @@ export async function POST(request: NextRequest) {
       }
     } catch (err) {
       logError("generate-ad", "STATS.READ_FAILED", err, { userId });
+      return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE_AD.STATS_UNAVAILABLE", status: 503 });
     }
   }
 

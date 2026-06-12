@@ -208,12 +208,12 @@ export default function SignupPage() {
               className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--white)] px-3 py-2 text-sm text-[var(--navy)] shadow-sm focus:border-[var(--rose)] focus:outline-none focus:ring-1 focus:ring-[var(--rose)]" />
           </div>
 
-          <label className="flex items-start gap-2.5 cursor-pointer">
+          <label className="flex items-start gap-2.5 cursor-pointer min-h-[44px]">
             <input
               type="checkbox"
               checked={agreedTerms}
               onChange={(e) => setAgreedTerms(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-[var(--border)] accent-[var(--rose)]"
+              className="mt-0.5 h-5 w-5 rounded border-[var(--border)] accent-[var(--rose)]"
             />
             <span className="text-xs text-[var(--navy-faint)] leading-relaxed">
               I agree to the{" "}

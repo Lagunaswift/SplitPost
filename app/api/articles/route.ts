@@ -5,10 +5,18 @@ import { Article } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { apiError } from "@/lib/api-error";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
+  if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
+
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
+
+  const rl = await safeLimit(rateLimiters.articles, userId);
+  if (!rl.success) return rateLimitExceededResponse(rl.reset);
 
   const user = await getUser(userId);
   if (!user) return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
@@ -68,6 +76,10 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  const getIp = getClientIp(request);
+  const getIpLimit = await safeLimit(rateLimiters.globalIp, getIp);
+  if (!getIpLimit.success) return rateLimitExceededResponse(getIpLimit.reset);
+
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
 

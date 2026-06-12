@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { getAnthropicClient } from "@/lib/anthropic";
 import { verifyAuthToken } from "@/lib/auth-server";
 import { VoiceSources } from "@/lib/types";
 import { apiError } from "@/lib/api-error";
@@ -7,7 +7,7 @@ import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" }, timeout: 60_000 });
+const anthropic = getAnthropicClient();
 
 const EXTRACTION_PROMPT = `You are a voice profile extractor. Analyse the writing samples provided and extract a structured voice profile.
 

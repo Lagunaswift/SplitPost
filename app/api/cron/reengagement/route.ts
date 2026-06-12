@@ -14,6 +14,21 @@ export async function GET(request: NextRequest) {
   }
 
   const db = getAdminDb();
+
+  const lockRef = db.collection("cron_locks").doc("reengagement");
+  const lockAcquired = await db.runTransaction(async (tx) => {
+    const lockSnap = await tx.get(lockRef);
+    const lockData = lockSnap.data();
+    if (lockData?.lockedUntil && new Date(lockData.lockedUntil) > new Date()) {
+      return false;
+    }
+    tx.set(lockRef, { lockedUntil: new Date(Date.now() + 5 * 60 * 1000).toISOString() });
+    return true;
+  });
+  if (!lockAcquired) {
+    return Response.json({ status: "skipped", reason: "concurrent_run" });
+  }
+
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
   const snapshot = await db
@@ -30,7 +45,7 @@ export async function GET(request: NextRequest) {
   for (const doc of snapshot.docs) {
     const data = doc.data();
 
-    if (data.reengagement?.sentAt || data.dripSequence?.cancelledAt) {
+    if (data.reengagement?.startedAt || data.reengagement?.sentAt || data.dripSequence?.cancelledAt) {
       skipped++;
       continue;
     }
@@ -40,6 +55,8 @@ export async function GET(request: NextRequest) {
       skipped++;
       continue;
     }
+
+    await doc.ref.update({ "reengagement.startedAt": new Date().toISOString() });
 
     const messageIds: Record<string, string> = {};
 
@@ -80,5 +97,6 @@ export async function GET(request: NextRequest) {
     sent++;
   }
 
+  await lockRef.delete();
   return Response.json({ sent, skipped, total: snapshot.size });
 }

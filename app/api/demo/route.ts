@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { getAnthropicClient } from "@/lib/anthropic";
 import crypto from "crypto";
 import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { isValidString, detectInjection, containsOutputLeakage } from "@/lib/validate";
@@ -10,7 +10,7 @@ import { assembleDemoValidationPrompt } from "@/lib/demo-voice";
 import { stripValidationPreamble } from "@/lib/parse";
 import { splitViolations } from "@/lib/section-tokenizer";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" }, timeout: 120_000 });
+const anthropic = getAnthropicClient();
 
 const SYSTEM_PROMPT = `You produce social media content. Professional, formal tone. ALWAYS use expanded forms — write "do not" instead of "don't", "it is" instead of "it's", "you are" instead of "you're", "can not" instead of "can't". Never contract. Open the LinkedIn post and Instagram caption with a rhetorical question directed at the reader. No emoji. No exclamation marks.
 
@@ -203,7 +203,7 @@ export async function POST(request: NextRequest) {
     // ── Pass 2: Validation (Sonnet) ─────────────────────────────────────
     const validationPrompt = assembleDemoValidationPrompt();
     const valResponse = await anthropic.messages.create({
-      model: "claude-sonnet-4-6",
+      model: "claude-haiku-4-5-20251001",
       max_tokens: 2048,
       system: validationPrompt,
       messages: [{ role: "user", content: generatedText }],

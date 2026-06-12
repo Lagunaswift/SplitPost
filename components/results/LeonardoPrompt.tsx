@@ -11,10 +11,12 @@ export function LeonardoPrompt({ prompt, locked }: LeonardoPromptProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(prompt);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable */ }
   };
 
   return (
@@ -23,6 +25,7 @@ export function LeonardoPrompt({ prompt, locked }: LeonardoPromptProps) {
         type="button"
         onClick={() => setOpen(!open)}
         className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-[var(--white-deep)] transition-colors"
+        aria-expanded={open}
       >
         <span className="text-caption font-medium text-[var(--navy-faint)]">
           Image Prompt

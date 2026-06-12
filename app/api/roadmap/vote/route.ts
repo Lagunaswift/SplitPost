@@ -5,7 +5,6 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { apiError, apiSuccess } from "@/lib/api-error";
 import { getDisplayPlan } from "@/lib/plan-resolver";
 import { rateLimiters, rateLimitExceededResponse, safeLimit } from "@/lib/rate-limit";
-import { computePercentileThresholds, computeInterestLabel } from "@/lib/roadmap/interest";
 import { FieldValue } from "firebase-admin/firestore";
 import type { RoadmapItem } from "@/lib/types/roadmap";
 
@@ -73,17 +72,10 @@ export async function POST(request: NextRequest) {
     return apiError({ error: result.error as string, code: "ROADMAP.ITEM_NOT_FOUND", status: 404 });
   }
 
-  // Compute interest label from current distribution (select only upvoteCount to reduce read size)
-  const allSnap = await db.collection("roadmap_items").select("upvoteCount").get();
-  const allItems = allSnap.docs.map((d) => ({ ...(d.data() as Pick<RoadmapItem, "upvoteCount">), id: d.id } as RoadmapItem));
-  const thresholds = computePercentileThresholds(allItems);
-  const interestLabel = computeInterestLabel(result.newCount, thresholds);
-
   return apiSuccess({
     success: true,
     newCount: result.newCount,
     hasUserVoted: true,
-    interestLabel,
   });
 }
 
@@ -135,16 +127,9 @@ export async function DELETE(request: NextRequest) {
     return { alreadyRemoved: false, newCount: Math.max(0, (data?.upvoteCount ?? 1) - 1) };
   });
 
-  // Compute interest label from current distribution (select only upvoteCount to reduce read size)
-  const allSnap = await db.collection("roadmap_items").select("upvoteCount").get();
-  const allItems = allSnap.docs.map((d) => ({ ...(d.data() as Pick<RoadmapItem, "upvoteCount">), id: d.id } as RoadmapItem));
-  const thresholds = computePercentileThresholds(allItems);
-  const interestLabel = computeInterestLabel(result.newCount, thresholds);
-
   return apiSuccess({
     success: true,
     newCount: result.newCount,
     hasUserVoted: false,
-    interestLabel,
   });
 }

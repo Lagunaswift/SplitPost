@@ -6,7 +6,8 @@ import posthog from "posthog-js";
 import { RoadmapItemCard } from "./RoadmapItemCard";
 import { EmailWatermark } from "./EmailWatermark";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
-import type { RoadmapResponse, RoadmapItemWithVote, RoadmapBucket, InterestLabel } from "@/lib/types/roadmap";
+import { computePercentileThresholds, computeInterestLabel } from "@/lib/roadmap/interest";
+import type { RoadmapResponse, RoadmapItemWithVote, RoadmapBucket } from "@/lib/types/roadmap";
 
 const BUCKET_CONFIG: { key: RoadmapBucket; heading: string; description: string }[] = [
   {
@@ -98,10 +99,17 @@ export function RoadmapView({ initialData }: RoadmapViewProps) {
                     ...item,
                     hasUserVoted: result.hasUserVoted,
                     upvoteCount: result.newCount,
-                    interestLabel: result.interestLabel as InterestLabel,
                   }
                 : item,
             );
+          }
+          const allItems = Object.values(updated.buckets).flat() as unknown as import("@/lib/types/roadmap").RoadmapItem[];
+          const thresholds = computePercentileThresholds(allItems);
+          for (const bucket of Object.keys(updated.buckets) as RoadmapBucket[]) {
+            updated.buckets[bucket] = updated.buckets[bucket].map((item: RoadmapItemWithVote) => ({
+              ...item,
+              interestLabel: computeInterestLabel(item.upvoteCount, thresholds),
+            }));
           }
           return updated;
         });

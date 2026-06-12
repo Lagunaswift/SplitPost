@@ -24,6 +24,7 @@ export function VoiceCheckPanel({ violations, defaultOpen }: VoiceCheckPanelProp
         type="button"
         onClick={() => setOpen(!open)}
         className="w-full flex items-center gap-3 p-3.5 text-left"
+        aria-expanded={open}
       >
         <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white text-caption font-semibold flex-shrink-0 ${
           hasViolations ? "bg-[var(--sage)]" : "bg-[var(--navy-hint)]"

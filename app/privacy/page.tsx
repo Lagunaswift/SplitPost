@@ -57,7 +57,7 @@ export default function PrivacyPage() {
               <li>To provide and operate the Service, including generating content and enforcing your voice rules.</li>
               <li>To manage your account and subscription.</li>
               <li>To communicate service updates, billing notices, and support responses.</li>
-              <li>To send onboarding, educational, and promotional emails. You can unsubscribe from promotional emails at any time via the link in each email or your account settings.</li>
+              <li>To send onboarding, educational, and promotional emails. These emails may include tracking pixels to measure open rates and link clicks, which helps us improve email content and frequency. You can unsubscribe from promotional emails at any time via the link in each email or your account settings.</li>
               <li>To detect and prevent abuse, fraud, or violations of our Terms.</li>
               <li>To improve the Service through aggregated, anonymised usage analytics.</li>
             </ul>
@@ -156,8 +156,11 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-medium text-[var(--navy)] mb-2">13. EU Representative</h2>
+            <h2 className="text-base font-medium text-[var(--navy)] mb-2">13. Data Protection Contact &amp; EU Representative</h2>
             <p>
+              The data protection contact for SplitPost is James Swift (<a href="mailto:hello@splitpost.io" className="text-[var(--rose)] hover:underline">hello@splitpost.io</a>).
+            </p>
+            <p className="mt-2">
               If you are in the European Economic Area and wish to contact us regarding data protection matters, or if you require an EU representative under Article 27 GDPR, please email{" "}
               <a href="mailto:hello@splitpost.io" className="text-[var(--rose)] hover:underline">
                 hello@splitpost.io

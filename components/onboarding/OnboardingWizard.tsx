@@ -76,11 +76,11 @@ const STEP_META: Record<StepId, { title: string; subtitle: string }> = {
   },
   "a-voice": {
     title: "Voice identity",
-    subtitle: "Define the personality behind your content.",
+    subtitle: "Set tone, authority, formality, and person for your outputs.",
   },
   "a-language": {
     title: "Language rules",
-    subtitle: "Set the micro-rules that make your writing distinctly yours.",
+    subtitle: "Contractions, emoji, hashtags, and formatting preferences.",
   },
   "a-banned": {
     title: "Banned phrases",
@@ -410,7 +410,7 @@ export function OnboardingWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--white)] flex flex-col">
+    <div className="min-h-dvh bg-[var(--white)] flex flex-col">
       {/* Progress bar */}
       <div className="sticky top-0 z-10 bg-[var(--white)] border-b border-[var(--border-light)]">
         <div className="max-w-2xl mx-auto px-6 py-4">

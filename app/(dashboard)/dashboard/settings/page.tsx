@@ -86,10 +86,12 @@ export default function SettingsPage() {
               splitpost.io/signup?ref={user.referralCode}
             </code>
             <button
-              onClick={() => {
-                navigator.clipboard.writeText(`https://splitpost.io/signup?ref=${user.referralCode}`);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(`https://splitpost.io/signup?ref=${user.referralCode}`);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                } catch { /* clipboard unavailable */ }
               }}
               className="rounded-3xl border border-[var(--border)] px-4 py-2 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] transition-colors"
             >

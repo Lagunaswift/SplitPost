@@ -45,6 +45,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-[var(--white-deep)]">
+      <meta name="robots" content="noindex, nofollow" />
       <nav aria-label="Dashboard navigation" className="border-b border-[var(--border)] bg-[var(--white)]">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/dashboard" data-tour="logo" className="flex items-center gap-2 text-[var(--navy)]">

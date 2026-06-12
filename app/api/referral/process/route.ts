@@ -5,12 +5,20 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { grantBonusGenerations } from "@/lib/admin-actions";
 import { apiError, apiSuccess } from "@/lib/api-error";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 
 const MAX_REFERRALS_PER_MONTH = 10;
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
+  if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
+
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
+
+  const rl = await safeLimit(rateLimiters.referral, userId);
+  if (!rl.success) return rateLimitExceededResponse(rl.reset);
 
   let body: Record<string, unknown>;
   try {

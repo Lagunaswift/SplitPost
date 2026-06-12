@@ -4,14 +4,15 @@ import { getUser } from "@/lib/db-admin";
 import { grantBonusGenerations, grantBonusToAllPaid } from "@/lib/admin-actions";
 import { apiError, apiSuccess } from "@/lib/api-error";
 
-// Hardcoded admin UIDs — replace with Firestore isAdmin field when ready
-const ADMIN_UIDS = new Set(process.env.ADMIN_UIDS?.split(",").map((s) => s.trim()) || []);
+function getAdminUids() {
+  return new Set(process.env.ADMIN_UIDS?.split(",").map((s) => s.trim()) || []);
+}
 
 export async function POST(request: NextRequest) {
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
 
-  if (!ADMIN_UIDS.has(userId)) {
+  if (!getAdminUids().has(userId)) {
     return apiError({ error: "Forbidden.", code: "AUTH.FORBIDDEN", status: 403 });
   }
 

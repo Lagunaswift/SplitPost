@@ -76,6 +76,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (posthog.__loaded) {
           posthog.identify(fbUser.uid);
+          if (dbUser?.plan) {
+            posthog.people.set({ plan: dbUser.plan });
+          }
         }
       } else {
         if (posthog.__loaded) posthog.reset();

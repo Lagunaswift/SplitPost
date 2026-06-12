@@ -48,27 +48,27 @@ export function AboutContent() {
           <p>My competitors were already doing all of it. Not because they wanted to be everywhere, but because the platforms reward volume and consistency above almost everything else. So I had to match it. Every week, across every platform, on top of everything else I was trying to build.</p>
         </Section>
 
-        <Section title="The promise of AI">
+        <Section title="Why I tried AI tools first">
           <p>When LLMs started getting good enough to write real copy, I thought I&apos;d found the shortcut. Feed it my ideas, get posts back in seconds, schedule them, move on. I genuinely believed it would save me hours every week. Hours I could put back into actually building things.</p>
         </Section>
 
-        <Section title="Paying for the same problem">
+        <Section title="Every tool was the same wrapper">
           <p>I tried the tools. The ones that promised to handle your social content for you. Paid monthly subscriptions, sat through the onboarding, set up my accounts. And every single one of them just spat out the same generic output I was already getting from the leading LLMs. Because that&apos;s all they were. LLMs in a wrapper with a scheduling dashboard bolted on. I was paying money to get the same problem back in a nicer interface.</p>
         </Section>
 
-        <Section title="AI slop">
-          <p>The output was the same thing the entire internet is now drowning in. Generic, smoothed-out content built on models trained on average data. Every post sounded like it could have come from any brand in any industry. It was fast to generate and completely useless.</p>
+        <Section title="Generic output at scale">
+          <p>The output was the same thing the entire internet is now drowning in. Every post sounded like it could have come from any brand in any industry. Fast to generate, completely useless.</p>
         </Section>
 
-        <Section title="The drift">
+        <Section title="Models forgot everything overnight">
           <p>Even when I went back to raw LLMs and spent time writing detailed prompts and setting up context, the models drifted. They forgot what I told them and started making things up. They used words and phrases I would never use. The kind of language that makes you cringe when you see it attached to your name. Every session felt like training a new employee who forgot everything overnight.</p>
         </Section>
 
-        <Section title="The correction trap">
+        <Section title="Editing AI took longer than writing">
           <p>So I started editing everything by hand. Rewriting sentences, stripping out AI phrasing, adjusting tone for each platform. The tool that was supposed to save me time had created a new job on top of the one I already had. I was spending more time fixing AI output than I would have spent writing from scratch.</p>
         </Section>
 
-        <Section title="The personal cost">
+        <Section title="What it actually cost me">
           <p>I stopped going out and seeing friends, and I was losing sleep trying to catch up. And all of it just to stay afloat. I wasn&apos;t getting ahead or growing. I was keeping the lights on across a handful of social accounts. The thing that was supposed to free up my time had consumed it entirely.</p>
         </Section>
 
@@ -76,11 +76,11 @@ export function AboutContent() {
           I didn&apos;t throw my laptop across the room. It was slower than that. I wasn&apos;t getting ahead. I was just keeping the lights on across a handful of accounts.
         </blockquote>
 
-        <Section title="The slow build">
+        <Section title="Nothing on the market solved it">
           <p>There wasn&apos;t one dramatic moment. It was slower than that. A week where every evening disappeared into fixing copy. Another week where I realised I hadn&apos;t left my desk for anything that wasn&apos;t work. A quiet recognition that this wasn&apos;t going to fix itself. The tools I&apos;d paid for weren&apos;t going to fix it either. Nothing on the market was built to solve the actual problem.</p>
         </Section>
 
-        <Section title="The fix">
+        <Section title="Building SplitPost">
           <p>So I built a simple tool that checked AI output against my own rules before I used it. That tool grew into SplitPost. A system that generates platform-native content and then enforces your rules on every line before you see it. You define the rules. Words to ban, patterns to avoid, what your voice sounds like versus what it doesn&apos;t. No tool I found did that. Most still don&apos;t.</p>
         </Section>
 

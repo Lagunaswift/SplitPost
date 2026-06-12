@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { getAnthropicClient } from "@/lib/anthropic";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser, getProject, getSiblingBlogPosts } from "@/lib/db-admin";
 import { checkAndReserveUsage, refundUsage } from "@/lib/usage-admin";
@@ -17,12 +17,7 @@ import { calculateCost } from "@/lib/pricing";
 import { DEFAULT_BLOG_SETTINGS, SiblingBlogPost } from "@/lib/types";
 import { getPostHogServer } from "@/lib/posthog-server";
 
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-  baseURL: process.env.ANTHROPIC_API_BASE || undefined,
-  defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" },
-  timeout: 120_000,
-});
+const anthropic = getAnthropicClient();
 
 export async function POST(request: NextRequest) {
   // 1. Global IP rate limit
@@ -64,15 +59,20 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
   }
 
-  // 5b. Injection detection on master content
-  if (masterContent) {
-    const mcInjection = detectInjection(masterContent);
-    if (mcInjection.matched) {
+  // 5b. Injection detection on master content and targetKeyword
+  const extraFields = [
+    ...(masterContent ? [{ name: "masterContent", value: masterContent }] : []),
+    ...(targetKeyword ? [{ name: "targetKeyword", value: targetKeyword }] : []),
+  ];
+  for (const field of extraFields) {
+    const fieldInjection = detectInjection(field.value);
+    if (fieldInjection.matched) {
       logSecurityEvent("security.injection_blocked", {
         route: "generate-blog",
-        ruleId: mcInjection.patternId,
-        inputHash: hashInput(masterContent),
-        inputLength: masterContent.length,
+        field: field.name,
+        ruleId: fieldInjection.patternId,
+        inputHash: hashInput(field.value),
+        inputLength: field.value.length,
         userId,
         ip,
       });
@@ -124,6 +124,7 @@ export async function POST(request: NextRequest) {
       }
     } catch (err) {
       logError("generate-blog", "STATS.READ_FAILED", err, { userId });
+      return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE_BLOG.STATS_UNAVAILABLE", status: 503 });
     }
   }
 
@@ -165,6 +166,14 @@ export async function POST(request: NextRequest) {
       });
 
       const rawText = response.content[0].type === "text" ? response.content[0].text : "";
+
+      const outlineLeakage = containsOutputLeakage(rawText);
+      if (outlineLeakage.leaked) {
+        await refundUsage(userId, 1);
+        logSecurityEvent("security.output_leakage_blocked", { route: "generate-blog", step: "outline", userId });
+        return apiError({ error: "Generation failed a safety check. Please try again.", code: "GENERATE_BLOG.LEAKAGE", status: 500 });
+      }
+
       const outline = parseBlogOutline(rawText);
 
       if (!outline || outline.sections.length === 0) {

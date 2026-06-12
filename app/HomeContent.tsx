@@ -77,7 +77,7 @@ export function HomeContent() {
             Sound familiar?
           </p>
           <h2 className="font-display text-4xl font-normal leading-tight tracking-tight mt-3.5">
-            The problems no AI tool has fixed yet
+            Three problems every content tool leaves to you
           </h2>
           <div className="mt-12 grid md:grid-cols-3 gap-6">
             {/* Card 1 */}

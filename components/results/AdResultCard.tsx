@@ -11,10 +11,12 @@ interface AdResultCardProps {
 export function AdResultCard({ result }: AdResultCardProps) {
   const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
 
-  function handleCopy(text: string, key: string) {
-    navigator.clipboard.writeText(text);
-    setCopiedIndex(key);
-    setTimeout(() => setCopiedIndex(null), 1500);
+  async function handleCopy(text: string, key: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIndex(key);
+      setTimeout(() => setCopiedIndex(null), 1500);
+    } catch { /* clipboard unavailable */ }
   }
 
   return (

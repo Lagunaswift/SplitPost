@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { getAnthropicClient } from "@/lib/anthropic";
 import { assembleLeonardoPrompt } from "@/lib/prompt-assembly";
 import { checkUsageLimit, checkAndReserveUsage, refundUsage } from "@/lib/usage-admin";
 import { getProject, getUser } from "@/lib/db-admin";
@@ -18,7 +18,7 @@ import { Resend } from "resend";
 import { generateForPlatform } from "@/lib/generation/pipeline";
 import { getPostHogServer } from "@/lib/posthog-server";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" }, timeout: 120_000 });
+const anthropic = getAnthropicClient();
 
 const MAX_MASTER_CONTENT_DEFAULT = 10_000;
 const DEBUG_RAW = process.env.DEBUG_RAW_OUTPUT === "true";
@@ -230,9 +230,8 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (err) {
-      // Fail open: a stats-read failure must not block legitimate generations.
-      // Spend overrun for one window is recoverable; a generation outage is not.
       logError("generate", "STATS.READ_FAILED", err, { userId });
+      return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE.STATS_UNAVAILABLE", status: 503 });
     }
   }
 

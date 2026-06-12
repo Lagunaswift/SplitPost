@@ -36,8 +36,6 @@ export async function GET(request: NextRequest) {
         "",
         ...users.flatMap((u, i) => [
           `User ${i + 1}`,
-          `Email: ${u.email}`,
-          `Name: ${u.name || "(none)"}`,
           `Plan: ${u.plan}`,
           `Acquisition source: ${u.acquisitionSource || "direct"}`,
           `Promo code: ${u.promoCode || "(none)"}`,

@@ -12,21 +12,24 @@ const dmSerif = DM_Serif_Display({
   variable: "--font-display",
   subsets: ["latin"],
   weight: "400",
+  display: "swap",
 });
 
 const outfit = Outfit({
   variable: "--font-body",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
+  display: "swap",
 });
 
-const BASE_URL = "https://splitpost.io";
+const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://splitpost.io";
 
 const organisationSchema = {
   "@context": "https://schema.org",
