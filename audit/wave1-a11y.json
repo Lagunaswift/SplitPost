@@ -1,0 +1,530 @@
+[
+  {
+    "id": "A11Y-001",
+    "lens": "accessibility",
+    "pass": "Semantic structure",
+    "title": "No skip navigation link",
+    "category": "accessibility",
+    "location": {
+      "file": "app/layout.tsx",
+      "line": 114,
+      "others": [
+        "app/(dashboard)/layout.tsx"
+      ]
+    },
+    "issue": "There is no skip-to-content link at the top of the page. The fixed site nav and dashboard nav contain multiple links that keyboard-only users must tab through on every page load before reaching main content.",
+    "consequence": "Keyboard and screen-reader users must tab through all navigation links (7+ in SiteNav, 8+ in dashboard nav) on every page load before reaching the main content area. Violates WCAG 2.4.1 (Bypass Blocks).",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Grep for 'skip' across the codebase returned no application code matches.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a visually-hidden skip link as the first focusable element in body: `<a href=\"#main-content\" class=\"sr-only focus:not-sr-only ...\">Skip to content</a>`. Add `id=\"main-content\"` to the `<main>` element in each layout.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-002",
+    "lens": "accessibility",
+    "pass": "Keyboard & focus",
+    "title": "Modals lack focus trap and ARIA dialog role",
+    "category": "accessibility",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 600,
+      "others": [
+        "components/roadmap/VoteConfirmModal.tsx",
+        "components/roadmap/UpgradeCtaModal.tsx",
+        "components/ui/BugReportModal.tsx"
+      ]
+    },
+    "issue": "All modal dialogs (confirm trash, confirm delete, vote confirm, upgrade CTA, bug report) are rendered as plain `<div>` overlays without `role=\"dialog\"`, `aria-modal=\"true\"`, `aria-labelledby`, or a focus trap. Focus can escape behind the backdrop via Tab.",
+    "consequence": "Screen readers do not announce these as dialogs. Keyboard users can tab behind the modal into the obscured page content, creating confusion and a partial keyboard trap. Violates WCAG 4.1.2 (Name, Role, Value) and 2.4.3 (Focus Order).",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Grep for role=\"dialog\" and aria-modal returned zero matches in the entire codebase.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `role=\"dialog\"`, `aria-modal=\"true\"`, and `aria-labelledby` pointing to the modal heading on every modal container div. Implement a focus trap (e.g., using `focus-trap-react` or a manual trap) that constrains Tab/Shift+Tab within the modal. Return focus to the trigger element on close.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-003",
+    "lens": "accessibility",
+    "pass": "Screen readers & text",
+    "title": "No live regions for async status changes",
+    "category": "accessibility",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": null,
+      "others": [
+        "components/LandingDemo.tsx",
+        "components/onboarding/OnboardingWizard.tsx",
+        "app/(dashboard)/dashboard/projects/[id]/page.tsx"
+      ]
+    },
+    "issue": "Dynamic status updates (generation completing, project saved, error banners appearing, form submission success/failure) are not announced to assistive technology. No `aria-live` regions, `role=\"alert\"`, or `role=\"status\"` are used anywhere in application code.",
+    "consequence": "Screen-reader users are not informed when content generation completes, when errors occur, or when form actions succeed. They must manually search for changes they cannot see. Violates WCAG 4.1.3 (Status Messages).",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Grep for aria-live, role=\"alert\", and role=\"status\" returned matches only in skill documentation files, not in any application component.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `role=\"status\"` or `aria-live=\"polite\"` to the container that holds loading/success/error states for generation, form submissions, and toast messages. Add `role=\"alert\"` to error banners (ErrorBanner component). Ensure the toast library (sonner) has a live region wrapper.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-004",
+    "lens": "accessibility",
+    "pass": "Screen readers & text",
+    "title": "ToggleChip and SingleSelectRow lack pressed/checked state",
+    "category": "accessibility",
+    "location": {
+      "file": "components/ui/ToggleChip.tsx",
+      "line": 19,
+      "others": [
+        "components/ui/SingleSelectRow.tsx",
+        "components/onboarding/steps/PlatformSelect.tsx"
+      ]
+    },
+    "issue": "Toggle buttons (ToggleChip, SingleSelectRow, PlatformSelect chips) communicate selected state only through colour. They lack `aria-pressed` (for toggles) or `role=\"radio\"`/`aria-checked` (for single-select groups), so screen readers announce them all as plain buttons with no selection state.",
+    "consequence": "Screen-reader users cannot determine which platforms, vocabulary items, or options are currently selected. Violates WCAG 4.1.2 (Name, Role, Value) and 1.3.1 (Info and Relationships).",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Grep for aria-pressed/aria-checked in components returned matches only in Select.tsx (for option role) and ProductTour.tsx, not in ToggleChip, SingleSelectRow, or PlatformSelect.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `aria-pressed={active}` to ToggleChip. For SingleSelectRow, wrap buttons in a `role=\"radiogroup\"` with `aria-label`, and give each button `role=\"radio\"` with `aria-checked`. For PlatformSelect, add `aria-pressed` to each platform chip button.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-005",
+    "lens": "accessibility",
+    "pass": "Screen readers & text",
+    "title": "Decorative SVG icons missing aria-hidden",
+    "category": "accessibility",
+    "location": {
+      "file": "app/page.tsx",
+      "line": 314,
+      "others": [
+        "app/(dashboard)/dashboard/page.tsx",
+        "components/ui/ErrorBanner.tsx"
+      ]
+    },
+    "issue": "Numerous inline SVG icons on the landing page (pain point cards, how-it-works section, feature cards) and dashboard (trash icons, star icons, warning triangle in ErrorBanner) lack `aria-hidden=\"true\"`. Some decorative SVGs in the landing page have no role or hidden attribute at all.",
+    "consequence": "Screen readers may attempt to announce SVG path data or empty elements, creating noise and confusion. Violates WCAG 1.1.1 (Non-text Content) for decorative images.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Manual inspection of app/page.tsx lines 314-350 shows SVGs without aria-hidden. ErrorBanner SVG at line 31 also lacks it.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `aria-hidden=\"true\"` to all decorative SVGs that are adjacent to text labels. For icon-only buttons that already have an `aria-label`, the SVG should have `aria-hidden=\"true\"` (some like ThemeToggle and AutoplayVideoSection already do this correctly).",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-006",
+    "lens": "accessibility",
+    "pass": "Screen readers & text",
+    "title": "Icon-only buttons lack accessible names",
+    "category": "accessibility",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 357,
+      "others": [
+        "components/ui/ErrorBanner.tsx",
+        "components/ui/BugReportModal.tsx"
+      ]
+    },
+    "issue": "Several icon-only buttons use only `title` attributes (duplicate project, move to trash on dashboard) or have no accessible name at all (ErrorBanner dismiss button, BugReportModal close button). The `title` attribute is not reliably exposed by all screen readers as the accessible name.",
+    "consequence": "Screen readers announce these buttons as empty or with generic labels like 'button', making it impossible for non-sighted users to understand their purpose. Violates WCAG 4.1.2 (Name, Role, Value).",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Dashboard page.tsx lines 357-380: duplicate and trash buttons use title= but no aria-label. ErrorBanner.tsx line 65: dismiss button has no accessible name. BugReportModal.tsx line 133: close button has no aria-label.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Replace `title` with `aria-label` on icon-only buttons (or add `aria-label` alongside `title`). Add `aria-label=\"Dismiss error\"` to the ErrorBanner close button and `aria-label=\"Close\"` to the BugReportModal close button.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-007",
+    "lens": "accessibility",
+    "pass": "Semantic structure",
+    "title": "Dashboard nav lacks landmark label",
+    "category": "accessibility",
+    "location": {
+      "file": "app/(dashboard)/layout.tsx",
+      "line": 45,
+      "others": []
+    },
+    "issue": "The dashboard layout uses a `<nav>` element but does not give it an `aria-label` to distinguish it from the site nav. The SiteNav component also uses `<nav>` without an `aria-label`. When multiple `<nav>` landmarks exist on the same page, they must be labelled.",
+    "consequence": "Screen readers list both navigation landmarks as 'navigation' with no way to distinguish between them. Violates WCAG 1.3.1 (Info and Relationships) best practice for multiple landmarks of the same type.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "SiteNav.tsx line 37: <nav without aria-label. Dashboard layout.tsx line 45: <nav without aria-label. Both confirmed by reading the files.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `aria-label=\"Main navigation\"` to SiteNav's `<nav>` and `aria-label=\"Dashboard navigation\"` to the dashboard layout's `<nav>`.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-008",
+    "lens": "accessibility",
+    "pass": "Keyboard & focus",
+    "title": "Mobile nav links hidden but still in tab order",
+    "category": "accessibility",
+    "location": {
+      "file": "components/site/SiteNav.tsx",
+      "line": 34,
+      "others": []
+    },
+    "issue": "The SiteNav component hides several links on mobile using `hidden md:block` via CSS (`navLinkClass`). These links become `display:none` on small screens, which does remove them from tab order. However, the 'Sign in' link (line 73) uses the same pattern — if these were done with visibility/opacity instead of display:none, they would remain focusable. Also, there is no mobile menu toggle, meaning on mobile the only navigation is 'Start free' — all other nav links (How it works, Features, Pricing, Blog, Sign in) are completely inaccessible.",
+    "consequence": "Mobile users have no access to the primary navigation links. They can only access 'Start free' and the logo. The footer provides some alternative, but core navigation (How it works, Features, Pricing) is missing on mobile. Violates WCAG 2.4.5 (Multiple Ways).",
+    "severity": "medium",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "SiteNav.tsx line 34: navLinkClass includes 'hidden md:block'. No mobile hamburger menu or drawer is present in the component.",
+      "verifier_disagreed": false,
+      "note": "Needs manual verification on a narrow viewport."
+    },
+    "fix": "Add a mobile hamburger menu button that toggles a slide-out or dropdown menu containing all nav links. Ensure the toggle button has an accessible label and the menu is keyboard-navigable.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-009",
+    "lens": "accessibility",
+    "pass": "Forms & inputs",
+    "title": "Waitlist email input has no visible or programmatic label",
+    "category": "accessibility",
+    "location": {
+      "file": "app/page.tsx",
+      "line": 197,
+      "others": []
+    },
+    "issue": "The waitlist email input in the landing page has only a `placeholder` attribute ('you@example.com') but no `<label>`, `aria-label`, or `aria-labelledby`. Placeholder text disappears on input and is not a substitute for a label.",
+    "consequence": "Screen-reader users may hear only 'edit text' or the placeholder, which disappears once they start typing. Violates WCAG 1.3.1 (Info and Relationships) and 3.3.2 (Labels or Instructions).",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "app/page.tsx line 197-207: input has placeholder but no label element, no aria-label, no id connected to a label.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `aria-label=\"Email address\"` to the input, or add a visually hidden `<label>` element associated via `htmlFor`/`id`.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-010",
+    "lens": "accessibility",
+    "pass": "Forms & inputs",
+    "title": "Error messages not programmatically associated with inputs",
+    "category": "accessibility",
+    "location": {
+      "file": "app/(auth)/login/page.tsx",
+      "line": 85,
+      "others": [
+        "app/(auth)/signup/page.tsx",
+        "components/ui/ReauthModal.tsx"
+      ]
+    },
+    "issue": "Form error messages on login, signup, and reauth pages are rendered as standalone `<p>` elements. They are not linked to the relevant input via `aria-describedby` or `aria-errormessage`. The error text relies on visual proximity and colour alone.",
+    "consequence": "Screen-reader users are not informed which field caused the error, or that an error has occurred at all, unless they navigate to the error paragraph manually. Violates WCAG 3.3.1 (Error Identification).",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "login/page.tsx line 85: error shown as <p> with no aria-describedby connection. signup/page.tsx line 185: same pattern. ReauthModal.tsx line 63: same pattern.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Give each error `<p>` an `id` (e.g., `id=\"login-error\"`) and add `aria-describedby=\"login-error\"` to the relevant input. Also add `role=\"alert\"` to the error paragraph so it is announced immediately when it appears.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-011",
+    "lens": "accessibility",
+    "pass": "Keyboard & focus",
+    "title": "Custom Select dropdown missing keyboard arrow navigation",
+    "category": "accessibility",
+    "location": {
+      "file": "components/ui/Select.tsx",
+      "line": 57,
+      "others": []
+    },
+    "issue": "The custom Select component implements a listbox pattern with `role=\"listbox\"` and `role=\"option\"`, and supports Escape to close. However, it does not implement Up/Down arrow key navigation between options, Home/End, or type-ahead search, which are expected in the ARIA listbox pattern.",
+    "consequence": "Keyboard-only users must tab through each option button rather than using arrow keys, which is the expected interaction for a listbox. This is inconsistent with native `<select>` behavior. Violates WCAG 2.1.1 (Keyboard) partially — the control works but does not follow the expected interaction pattern.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Select.tsx: handleKey only listens for Escape (line 40). No ArrowDown/ArrowUp handling. Options are rendered as buttons that rely on Tab navigation rather than arrow keys.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Implement arrow key navigation within the listbox: maintain an active-descendant index, move it with ArrowUp/Down, select on Enter. Alternatively, replace with a native `<select>` element styled with CSS, which provides full keyboard support for free.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-012",
+    "lens": "accessibility",
+    "pass": "Keyboard & focus",
+    "title": "Hover-only project action buttons unreachable by keyboard",
+    "category": "accessibility",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 356,
+      "others": []
+    },
+    "issue": "The duplicate and trash buttons on project cards are hidden with `opacity-0 group-hover:opacity-100`. They only appear on mouse hover. While the buttons remain in the DOM and technically focusable, they are invisible when focused via keyboard, providing no visual feedback.",
+    "consequence": "Keyboard users can tab to these buttons but cannot see them since they only appear on hover. They may not know the buttons exist. Violates WCAG 2.4.7 (Focus Visible) and 1.3.1 (Info and Relationships).",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Dashboard page.tsx line 356: class includes 'opacity-0 group-hover:opacity-100'. No group-focus-within or focus-visible variant is used.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `group-focus-within:opacity-100` alongside the hover variant so buttons become visible when any element inside the card receives keyboard focus. E.g.: `opacity-0 group-hover:opacity-100 group-focus-within:opacity-100`.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-013",
+    "lens": "accessibility",
+    "pass": "Colour & visual",
+    "title": "Usage bar and status rely on colour alone",
+    "category": "accessibility",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 411,
+      "others": [
+        "app/(dashboard)/layout.tsx"
+      ]
+    },
+    "issue": "The usage progress bar in the dashboard uses colour changes (sage to rose to red) as the sole indicator of usage severity. The usage counter in the top nav similarly changes from grey to amber to red based on thresholds. No text label, icon, or pattern supplements the colour change.",
+    "consequence": "Colour-blind users cannot distinguish between normal, warning, and critical usage states. Violates WCAG 1.4.1 (Use of Color).",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Dashboard page.tsx lines 411-418: progress bar colour is set via style based on percentage. Layout.tsx lines 62-68: usage counter colour classes change based on thresholds.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a text label next to the progress bar ('Used: 12/15') that already exists but is styled differently. Add an icon or text indicator for warning/critical states (e.g., a warning icon when over 80%, or text like 'Near limit').",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-014",
+    "lens": "accessibility",
+    "pass": "Colour & visual",
+    "title": "Potential low contrast on hint/faint text",
+    "category": "accessibility",
+    "location": {
+      "file": "app/globals.css",
+      "line": 14,
+      "others": []
+    },
+    "issue": "The colour token `--navy-hint: #8E9BAE` is used extensively for secondary text on the cream background (`--white: #FAF7F5`). This combination yields a contrast ratio of approximately 2.8:1, which fails WCAG AA for normal text (minimum 4.5:1). Similarly, `--navy-faint: #5E6D82` on `--white: #FAF7F5` is approximately 4.3:1, borderline failing for small text.",
+    "consequence": "Users with low vision or in bright environments cannot read hint text (timestamps, 'Step X of Y', input placeholders, platform labels). Violates WCAG 1.4.3 (Contrast Minimum).",
+    "severity": "high",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Calculated from CSS hex values: #8E9BAE on #FAF7F5 yields approximately 2.8:1. #5E6D82 on #FAF7F5 yields approximately 4.3:1. Needs exact calculation with a contrast checker.",
+      "verifier_disagreed": false,
+      "note": "Exact ratios need verification with WCAG contrast tool."
+    },
+    "fix": "Darken `--navy-hint` to at least #6B7A8C (approximately 4.5:1) for any text that conveys information. For truly decorative or redundant labels, the current value is acceptable. Audit all uses of `--navy-hint` and `--navy-faint` to ensure informational text meets 4.5:1.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-015",
+    "lens": "accessibility",
+    "pass": "Semantic structure",
+    "title": "FAQ section not using semantic disclosure elements",
+    "category": "accessibility",
+    "location": {
+      "file": "app/page.tsx",
+      "line": 913,
+      "others": []
+    },
+    "issue": "The FAQ accordion on the landing page uses custom button/div toggling with state. It does not use `<details>`/`<summary>` or ARIA accordion attributes (`aria-expanded`, `aria-controls`) to communicate the expanded/collapsed state to assistive technology.",
+    "consequence": "Screen-reader users cannot determine whether an FAQ item is expanded or collapsed. The button gives no indication that it controls a content panel. Violates WCAG 4.1.2 (Name, Role, Value).",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "app/page.tsx lines 915-935: FAQ button has no aria-expanded. Content is conditionally rendered with {faqOpen === i && ...} but no ARIA attributes are present.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `aria-expanded={faqOpen === i}` to each FAQ toggle button. Add an `id` to the answer panel and `aria-controls` pointing to it on the button. Alternatively, use native `<details>`/`<summary>` elements.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-016",
+    "lens": "accessibility",
+    "pass": "Keyboard & focus",
+    "title": "Onboarding progress bar segments not informative",
+    "category": "accessibility",
+    "location": {
+      "file": "components/onboarding/OnboardingWizard.tsx",
+      "line": 411,
+      "others": []
+    },
+    "issue": "The onboarding wizard progress indicator renders plain `<div>` elements with background colours but no semantic meaning. The 'Step X of Y' text exists but is not associated with the progress bar. No `role=\"progressbar\"`, `aria-valuenow`, or `aria-label` is provided.",
+    "consequence": "Screen-reader users get the 'Step X of Y' text, which is better than nothing, but the progress bar segments convey no information. Minor issue since the text fallback exists. Violates WCAG 1.3.1 (Info and Relationships) mildly.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "OnboardingWizard.tsx lines 413-427: div segments with no ARIA. Line 428-429: text says 'Step X of Y'.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `role=\"progressbar\"`, `aria-valuenow={currentStepIndex + 1}`, `aria-valuemin={1}`, `aria-valuemax={totalSteps}`, and `aria-label=\"Onboarding progress\"` to the progress bar container.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-017",
+    "lens": "accessibility",
+    "pass": "Keyboard & focus",
+    "title": "ReauthModal autofocus without managing focus return",
+    "category": "accessibility",
+    "location": {
+      "file": "components/ui/ReauthModal.tsx",
+      "line": 58,
+      "others": []
+    },
+    "issue": "The ReauthModal uses `autoFocus` on the password input to move focus into the modal when it appears, but it has no focus trap and does not return focus to the previously-focused element when the modal closes (since it closes by clearing sessionExpired state).",
+    "consequence": "After re-authentication, focus is lost and may jump to the top of the page. Keyboard users lose their place. Violates WCAG 2.4.3 (Focus Order).",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "ReauthModal.tsx line 58: autoFocus on password input. No focus trap or return-focus logic. No role='dialog' or aria-modal.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `role=\"dialog\"`, `aria-modal=\"true\"`, a focus trap, and focus return logic. Store a ref to the previously focused element on mount and call `.focus()` on it when the modal unmounts.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "A11Y-018",
+    "lens": "accessibility",
+    "pass": "Testing",
+    "title": "No automated accessibility testing in CI",
+    "category": "accessibility",
+    "location": {
+      "file": "package.json",
+      "line": null,
+      "others": []
+    },
+    "issue": "The project has no automated accessibility testing tooling installed. There is no `jest-axe`, `@axe-core/react`, `axe-playwright`, or similar library in the dependency tree. No accessibility-focused test files exist.",
+    "consequence": "Regressions in accessibility are not caught by CI. Issues like missing alt text, missing labels, and broken ARIA patterns can ship without detection. This makes all other findings more likely to regress after manual fixes.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Grep for jest-axe, @axe-core, axe-playwright, and 'accessibility test' across the codebase returned no matches in application or test code.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Install `jest-axe` (or `@axe-core/react` for runtime checks) and add axe assertions to existing component tests. At minimum, create a smoke test that renders key pages and runs `expect(await axe(container)).toHaveNoViolations()`. Add an axe Lighthouse CI check to the deployment pipeline.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  }
+]

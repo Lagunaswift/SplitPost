@@ -2,11 +2,13 @@ import { Layout, Heading, Paragraph, Button } from "./components/Layout";
 
 interface Drip2ProblemProps {
   name?: string;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function Drip2Problem({ name: _name }: Drip2ProblemProps) {
+export function Drip2Problem({ name: _name, userId, unsubscribeSig }: Drip2ProblemProps) {
   return (
-    <Layout preview="Generating content is the easy bit.">
+    <Layout preview="Generating content is the easy bit." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>The part they skip</Heading>
 
       <Paragraph>

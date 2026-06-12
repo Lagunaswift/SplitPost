@@ -26,29 +26,67 @@ export function Select<T extends string>({
   "aria-label": ariaLabel,
 }: SelectProps<T>) {
   const [open, setOpen] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const computeInitialIndex = () => {
+    const enabledIndices = options.map((o, i) => (!o.disabled ? i : -1)).filter((i) => i >= 0);
+    const currentIdx = options.findIndex((o) => o.value === value);
+    return currentIdx >= 0 ? currentIdx : enabledIndices[0] ?? 0;
+  };
 
   useEffect(() => {
     if (!open) return;
+
     function handleClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && focusedIndex >= 0) {
+      optionRefs.current[focusedIndex]?.focus();
+    }
+  }, [open, focusedIndex]);
+
+  function handleListKeyDown(e: React.KeyboardEvent) {
+    const enabledIndices = options.map((o, i) => (!o.disabled ? i : -1)).filter((i) => i >= 0);
+    if (!enabledIndices.length) return;
+
+    switch (e.key) {
+      case "ArrowDown": {
+        e.preventDefault();
+        const pos = enabledIndices.indexOf(focusedIndex);
+        setFocusedIndex(enabledIndices[Math.min(pos + 1, enabledIndices.length - 1)]);
+        break;
+      }
+      case "ArrowUp": {
+        e.preventDefault();
+        const pos = enabledIndices.indexOf(focusedIndex);
+        setFocusedIndex(enabledIndices[Math.max(pos - 1, 0)]);
+        break;
+      }
+      case "Home":
+        e.preventDefault();
+        setFocusedIndex(enabledIndices[0]);
+        break;
+      case "End":
+        e.preventDefault();
+        setFocusedIndex(enabledIndices[enabledIndices.length - 1]);
+        break;
+      case "Escape":
+        e.preventDefault();
         setOpen(false);
         triggerRef.current?.focus();
-      }
+        break;
     }
-    document.addEventListener("mousedown", handleClick);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [open]);
+  }
 
   const selected = options.find((o) => o.value === value);
   const triggerClass =
@@ -59,7 +97,19 @@ export function Select<T extends string>({
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setOpen((o) => {
+            if (!o) setFocusedIndex(computeInitialIndex());
+            return !o;
+          });
+        }}
+        onKeyDown={(e) => {
+          if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !open) {
+            e.preventDefault();
+            setFocusedIndex(computeInitialIndex());
+            setOpen(true);
+          }
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
@@ -87,22 +137,35 @@ export function Select<T extends string>({
       {open && (
         <div
           role="listbox"
+          onKeyDown={handleListKeyDown}
           className="absolute left-0 right-0 mt-1 z-50 rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--card-bg)] shadow-lg max-h-64 overflow-auto"
         >
-          {options.map((option) => {
+          {options.map((option, i) => {
             const isSelected = option.value === value;
             return (
               <button
                 key={option.value}
+                ref={(el) => { optionRefs.current[i] = el; }}
                 type="button"
                 role="option"
                 aria-selected={isSelected}
+                tabIndex={focusedIndex === i ? 0 : -1}
                 disabled={option.disabled}
                 onClick={() => {
                   if (option.disabled) return;
                   onChange(option.value);
                   setOpen(false);
                   triggerRef.current?.focus();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (!option.disabled) {
+                      onChange(option.value);
+                      setOpen(false);
+                      triggerRef.current?.focus();
+                    }
+                  }
                 }}
                 className={`w-full text-left px-4 py-2.5 text-body-sm transition-colors ${
                   option.disabled

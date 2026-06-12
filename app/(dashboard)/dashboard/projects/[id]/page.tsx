@@ -18,9 +18,12 @@ import {
 import { getEffectivePlanLimits, isTrialActive } from "@/lib/plan-resolver";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
-import { CarouselPreview } from "@/components/carousel/CarouselPreview";
 import { LeonardoPrompt } from "@/components/results/LeonardoPrompt";
+
+const CarouselPreview = dynamic(() => import("@/components/carousel/CarouselPreview").then((m) => m.CarouselPreview), { ssr: false });
 import { isCarouselBrandingReady } from "@/lib/carousel-branding";
 import { GENERATION_MESSAGES, buildGenerationMessages, BLOG_OUTLINE_MESSAGES, BLOG_DRAFT_MESSAGES, BLOG_VALIDATION_MESSAGES } from "@/lib/loading-messages";
 import type { BlogOutline, BlogArticleSchema, FaqPair } from "@/lib/types";
@@ -55,6 +58,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [savingDescription, setSavingDescription] = useState(false);
   const [descriptionError, setDescriptionError] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Generation form state
   const [pillarId, setPillarId] = useState("");
@@ -65,6 +69,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const resultsRef = useRef<HTMLDivElement>(null);
   const [masterContent, setMasterContent] = useState("");
   const [generating, setGenerating] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => { abortRef.current?.abort(); };
+  }, []);
   const [results, setResults] = useState<PlatformResult[]>([]);
   const [leonardoPrompt, setLeonardoPrompt] = useState<string | undefined>();
   const [error, setError] = useState("");
@@ -128,7 +137,13 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ projectId: project.id, action: "trash" }),
       });
-      if (res.ok) router.push("/dashboard");
+      if (res.ok) {
+        router.push("/dashboard");
+      } else {
+        setError("Failed to move project to trash. Please try again.");
+      }
+    } catch {
+      setError("Failed to move project to trash. Please try again.");
     } finally {
       setTrashing(false);
       setShowTrashConfirm(false);
@@ -169,17 +184,23 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
   useEffect(() => {
     if (!user) return;
-    getProject(id).then((p) => {
+    setLoadError(null);
+    Promise.all([
+      getProject(id),
+      checkUsageLimit(user.id),
+    ]).then(([p, u]) => {
       if (!p) { setLoading(false); return; }
       setProject(p);
       if (p.pillars?.length) {
-        // Respect a restored pillar from sessionStorage if it exists on this project
         const valid = new Set(p.pillars.map((pil) => pil.id));
         setPillarId((prev) => (prev && valid.has(prev) ? prev : p.pillars[0].id));
       }
+      setUsage({ used: u.used, limit: u.limit });
+      setLoading(false);
+    }).catch(() => {
+      setLoadError("Could not load this project. Please try again.");
       setLoading(false);
     });
-    checkUsageLimit(user.id).then((u) => setUsage({ used: u.used, limit: u.limit }));
   }, [user, id]);
 
   // Close platform dropdown on outside click
@@ -260,34 +281,39 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   }, [searchParams]);
 
   // Save form state on any change (after hydration) so navigation away preserves input
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!formHydrated) return;
-    try {
-      sessionStorage.setItem(
-        formStateKey,
-        JSON.stringify({
-          masterContent,
-          selectedPlatforms,
-          pillarId,
-          simpleIntent,
-          triggerSelection,
-          agencyIntentMode,
-          generationMode,
-          selectedAdPlatforms,
-          adAwareness,
-          offerDetails,
-          landingUrl,
-          targetKeyword,
-          blogTopic,
-          blogMasterContent,
-          blogKeyword,
-          blogLength,
-          blogFormat,
-        })
-      );
-    } catch {
-      // sessionStorage can throw when full — ignore
-    }
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      try {
+        sessionStorage.setItem(
+          formStateKey,
+          JSON.stringify({
+            masterContent,
+            selectedPlatforms,
+            pillarId,
+            simpleIntent,
+            triggerSelection,
+            agencyIntentMode,
+            generationMode,
+            selectedAdPlatforms,
+            adAwareness,
+            offerDetails,
+            landingUrl,
+            targetKeyword,
+            blogTopic,
+            blogMasterContent,
+            blogKeyword,
+            blogLength,
+            blogFormat,
+          })
+        );
+      } catch {
+        // sessionStorage can throw when full — ignore
+      }
+    }, 500);
+    return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
   }, [
     formHydrated,
     formStateKey,
@@ -347,19 +373,14 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
   const [showShortcuts, setShowShortcuts] = useState(false);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      // Cmd+Enter to generate
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
-        if (generationMode === "organic" && !generating && masterContent.trim() && selectedPlatforms.length) {
-          handleGenerate();
-        }
+        handleGenerateRef.current();
       }
-      // Escape to dismiss modals
       if (e.key === "Escape") {
         setShowTrashConfirm(false);
         setShowShortcuts(false);
       }
-      // ? to show shortcut cheat sheet (only when not typing in an input)
       if (e.key === "?" && !["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement).tagName)) {
         e.preventDefault();
         setShowShortcuts((s) => !s);
@@ -367,8 +388,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [generating, masterContent, selectedPlatforms, generationMode]);
+  }, []);
 
   const getActiveVariantsForGroup = (groupKey: string): string[] => {
     const group = PLATFORM_GROUPS.find((g) => g.key === groupKey);
@@ -436,6 +456,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
   const handleGenerateAd = async () => {
     if (!user || !project || !selectedAdPlatforms.length || !offerDetails.trim() || !adAwareness) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setGenerating(true);
     setError("");
     setAdResults([]);
@@ -457,6 +480,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           emotionalIntent: buildEmotionalIntent(),
           targetKeyword: targetKeyword || undefined,
         }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
       });
 
       const data = await res.json();
@@ -474,7 +498,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } catch (err) {
-      if (err instanceof TypeError && err.message.includes("fetch")) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (err instanceof DOMException && err.name === "TimeoutError") {
+        setError("Generation timed out. Please try again.");
+      } else if (err instanceof TypeError && err.message.includes("fetch")) {
         setError("Network error. Check your connection and try again.");
       } else {
         setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -486,6 +513,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
   const handleGenerateBlogOutline = async () => {
     if (!user || !project || !pillarId || !blogTopic.trim()) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setGenerating(true);
     setBlogPhase("outline");
     setError("");
@@ -515,6 +545,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           outputFormat: blogFormat,
           ...(blogMasterContent.trim() && { masterContent: blogMasterContent.trim() }),
         }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
       });
 
       const data = await res.json();
@@ -528,7 +559,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } catch (err) {
-      if (err instanceof TypeError && err.message.includes("fetch")) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (err instanceof DOMException && err.name === "TimeoutError") {
+        setError("Generation timed out. Please try again.");
+      } else if (err instanceof TypeError && err.message.includes("fetch")) {
         setError("Network error. Check your connection and try again.");
       } else {
         setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -541,6 +575,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
   const handleGenerateBlogDraft = async () => {
     if (!user || !project || !pillarId || !blogTopic.trim() || !blogOutline?.sections.length) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setGenerating(true);
     setBlogPhase("draft");
     setError("");
@@ -569,6 +606,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           outline: blogOutline,
           ...(blogMasterContent.trim() && { masterContent: blogMasterContent.trim() }),
         }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
       });
 
       const data = await res.json();
@@ -589,7 +627,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } catch (err) {
-      if (err instanceof TypeError && err.message.includes("fetch")) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (err instanceof DOMException && err.name === "TimeoutError") {
+        setError("Generation timed out. Please try again.");
+      } else if (err instanceof TypeError && err.message.includes("fetch")) {
         setError("Network error. Check your connection and try again.");
       } else {
         setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -617,7 +658,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     ? stripNonExternalLinks(blogArticle, blogFormat === "html")
     : blogArticle;
 
-  const handleBlogCopyAll = () => {
+  const handleBlogCopyAll = async () => {
     if (!blogArticleClean) return;
     const parts: string[] = [];
     if (blogMetaTitle) parts.push(`Meta Title: ${blogMetaTitle}`);
@@ -631,9 +672,13 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         parts.push("", `**${pair.question}**`, pair.answer);
       });
     }
-    navigator.clipboard.writeText(parts.join("\n"));
-    setBlogCopiedAll(true);
-    setTimeout(() => setBlogCopiedAll(false), 2000);
+    try {
+      await navigator.clipboard.writeText(parts.join("\n"));
+      setBlogCopiedAll(true);
+      setTimeout(() => setBlogCopiedAll(false), 2000);
+    } catch {
+      setError("Failed to copy to clipboard.");
+    }
   };
 
   const handleBlogExportMd = () => {
@@ -685,6 +730,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             failedPlatformIds: [platformId],
           },
         }),
+        signal: AbortSignal.timeout(120_000),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -695,8 +741,12 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         setResults((prev) => prev.map((r) => r.platform === platformId ? data.results[0] : r));
         setError("");
       }
-    } catch {
-      setError("Retry failed. Please try again.");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "TimeoutError") {
+        setError("Retry timed out. Please try again.");
+      } else {
+        setError("Retry failed. Please try again.");
+      }
     } finally {
       setRetryingPlatform(null);
     }
@@ -704,6 +754,9 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
 
   const handleGenerate = async () => {
     if (!user || !project || !pillarId || !masterContent.trim() || !selectedPlatforms.length) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setGenerating(true);
     setError("");
     setResults([]);
@@ -728,6 +781,7 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           platformIds: selectedPlatforms,
           emotionalIntent: buildEmotionalIntent(),
         }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
       });
 
       const data = await res.json();
@@ -753,7 +807,10 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } catch (err) {
-      if (err instanceof TypeError && err.message.includes("fetch")) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (err instanceof DOMException && err.name === "TimeoutError") {
+        setError("Generation timed out. Please try again.");
+      } else if (err instanceof TypeError && err.message.includes("fetch")) {
         setError("Network error. Check your connection and try again.");
       } else {
         setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -763,13 +820,20 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     }
   };
 
+  const handleGenerateRef = useRef(handleGenerate);
+  handleGenerateRef.current = handleGenerate;
+
   const [copiedAll, setCopiedAll] = useState(false);
 
-  const handleCopyAll = () => {
+  const handleCopyAll = async () => {
     const text = results.map((r) => `--- ${r.platform.toUpperCase()} ---\n${r.content}`).join("\n\n");
-    navigator.clipboard.writeText(text);
-    setCopiedAll(true);
-    setTimeout(() => setCopiedAll(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAll(true);
+      setTimeout(() => setCopiedAll(false), 2000);
+    } catch {
+      setError("Failed to copy to clipboard.");
+    }
   };
 
   const handleExportMd = () => {
@@ -807,6 +871,20 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
     return <ProjectPageSkeleton />;
   }
 
+  if (loadError) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-20 text-center">
+        <p className="text-sm text-[var(--navy-soft)]">{loadError}</p>
+        <button
+          onClick={() => { setLoading(true); setLoadError(null); }}
+          className="rounded-full bg-[var(--navy)] px-5 py-2 text-sm text-white hover:opacity-90 transition-opacity"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (!project) {
     return <p className="py-20 text-center text-[var(--navy-faint)]">Project not found.</p>;
   }
@@ -824,35 +902,35 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
         <div data-tour="project-nav" className="flex items-center gap-3">
           <Link
             href="/dashboard"
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            className="inline-flex items-center min-h-[44px] rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Projects
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/history`}
             data-tour="history-link"
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            className="inline-flex items-center min-h-[44px] rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             History
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/articles`}
             data-tour="articles-link"
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            className="inline-flex items-center min-h-[44px] rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Articles
           </Link>
           <Link
             href={`/dashboard/projects/${project.id}/voice`}
             data-tour="voice-link"
-            className="rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
+            className="inline-flex items-center min-h-[44px] rounded-3xl border border-[var(--border)] px-4 py-1.5 text-body-sm text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)] transition-colors"
           >
             Edit Voice
           </Link>
           <button
             onClick={() => setShowTrashConfirm(true)}
-            className="rounded-full p-2 text-[var(--navy-hint)] hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-colors"
-            title="Move to trash"
+            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full p-2 text-[var(--navy-hint)] hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-colors"
+            aria-label="Move to trash"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="3 6 5 6 21 6" />
@@ -1388,18 +1466,25 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
                   : "Generate Outline"}
             </button>
           ) : generationMode === "organic" ? (
-            <button
-              onClick={handleGenerate}
-              disabled={
-                generating ||
-                !masterContent.trim() ||
-                !selectedPlatforms.length ||
-                masterContent.length > (user ? effectiveLimits.masterContentChars : 5000)
-              }
-              className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-h6 text-white hover:shadow-md disabled:opacity-50 transition-shadow"
-            >
-              {generating ? "Generating..." : "Generate"}
-            </button>
+            <>
+              <button
+                onClick={handleGenerate}
+                disabled={
+                  generating ||
+                  !masterContent.trim() ||
+                  !selectedPlatforms.length ||
+                  masterContent.length > (user ? effectiveLimits.masterContentChars : 5000)
+                }
+                className="w-full rounded-3xl bg-[var(--rose)] px-4 py-3 text-h6 text-white hover:shadow-md disabled:opacity-50 transition-shadow"
+              >
+                {generating ? "Generating..." : "Generate"}
+              </button>
+              {!generating && masterContent.length > (user ? effectiveLimits.masterContentChars : 5000) && (
+                <p className="mt-2 text-center text-caption text-[var(--rose-deep)]">
+                  Content exceeds the {(user ? effectiveLimits.masterContentChars : 5000).toLocaleString()} character limit. Please shorten it to generate.
+                </p>
+              )}
+            </>
           ) : (
             <button
               onClick={handleGenerateAd}
@@ -1415,7 +1500,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
             </button>
           )}
 
-          {error && <p className="text-body-sm text-[var(--rose-deep)]">{error}</p>}
+          <p className="sr-only" aria-live="polite" role="status">
+            {generating ? "Generating content, please wait." : ""}
+          </p>
+
+          {error && <p role="alert" className="text-body-sm text-[var(--rose-deep)]">{error}</p>}
         </div>
 
         {/* Results */}
@@ -2022,7 +2111,7 @@ function AltTextBlock({ editableCarousel }: { editableCarousel: EditableCarousel
           Alt Text (Accessibility)
         </p>
         <button
-          onClick={() => { navigator.clipboard.writeText(fullText); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+          onClick={async () => { try { await navigator.clipboard.writeText(fullText); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard unavailable */ } }}
           className={`rounded-3xl border px-2.5 py-0.5 text-overline transition-colors ${
             copied
               ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
@@ -2108,13 +2197,14 @@ function ResultCard({ result, project, pillarLabel, getIdToken, onRetry, retryin
   const handleTemplateChange = async (templateId: "modern" | "bold") => {
     if (!project.carouselBranding) return;
     if (project.carouselBranding.templateId === templateId) return;
-    const updated = { ...project.carouselBranding, templateId };
-    // Optimistically update local project state so UI reflects immediately
+    const previous = project.carouselBranding;
+    const updated = { ...previous, templateId };
     onProjectUpdate?.({ ...project, carouselBranding: updated });
     try {
       await updateProject(project.id, { carouselBranding: updated });
     } catch (err) {
       console.error("Failed to update template", err);
+      onProjectUpdate?.({ ...project, carouselBranding: previous });
     }
   };
 
@@ -2216,10 +2306,12 @@ function ResultCard({ result, project, pillarLabel, getIdToken, onRetry, retryin
     return result.content;
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(getCopyText());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(getCopyText());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable */ }
   };
 
   // Character count display — threads show total + per-tweet
@@ -2604,7 +2696,7 @@ function BlogArticlePreview({ article, format }: { article: string; format: "htm
       ) : format === "html" ? (
         <div
           className="prose prose-sm max-w-none text-[var(--navy-soft)]"
-          dangerouslySetInnerHTML={{ __html: article }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(article) }}
         />
       ) : (
         <div className="whitespace-pre-wrap text-body-sm text-[var(--navy-soft)]">
@@ -2629,10 +2721,12 @@ function BlogSchemaPanel({
 
   const jsonLd = `<script type="application/ld+json">\n${JSON.stringify(graphLd, null, 2)}\n</script>`;
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(jsonLd);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(jsonLd);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable */ }
   };
 
   const handleDownloadSchema = () => {
@@ -2706,9 +2800,11 @@ function SaveToLibraryButton({
 }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError(false);
     try {
       const token = await getIdToken();
       const res = await fetch("/api/articles", {
@@ -2722,7 +2818,13 @@ function SaveToLibraryButton({
       if (res.ok) {
         setSaved(true);
         setTimeout(() => setSaved(false), 3000);
+      } else {
+        setSaveError(true);
+        setTimeout(() => setSaveError(false), 3000);
       }
+    } catch {
+      setSaveError(true);
+      setTimeout(() => setSaveError(false), 3000);
     } finally {
       setSaving(false);
     }
@@ -2735,10 +2837,12 @@ function SaveToLibraryButton({
       className={`rounded-3xl border px-4 py-1.5 text-h6 transition-colors ${
         saved
           ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-dark)]"
-          : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
+          : saveError
+            ? "border-[var(--rose)] text-[var(--rose-deep)]"
+            : "border-[var(--border)] text-[var(--navy-faint)] hover:bg-[var(--white-deep)] hover:text-[var(--navy)]"
       } disabled:opacity-50`}
     >
-      {saved ? "Saved" : saving ? "Saving..." : "Save to Library"}
+      {saved ? "Saved" : saving ? "Saving..." : saveError ? "Save failed" : "Save to Library"}
     </button>
   );
 }

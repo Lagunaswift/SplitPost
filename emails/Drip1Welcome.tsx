@@ -2,11 +2,13 @@ import { Layout, Heading, Paragraph, Button } from "./components/Layout";
 
 interface Drip1WelcomeProps {
   name?: string;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function Drip1Welcome({ name }: Drip1WelcomeProps) {
+export function Drip1Welcome({ name, userId, unsubscribeSig }: Drip1WelcomeProps) {
   return (
-    <Layout preview="First output in 60 seconds.">
+    <Layout preview="First output in 60 seconds." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>{name ? `${name}, you just signed up` : "You just signed up"}</Heading>
 
       <Paragraph>

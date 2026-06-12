@@ -55,18 +55,27 @@ export default function DashboardPage() {
   const [recentGenerations, setRecentGenerations] = useState<GenerationMeta[]>([]);
   const [duplicating, setDuplicating] = useState<string | null>(null);
   const [actionError, setActionError] = useState<ApiError | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [trialLoading, setTrialLoading] = useState(false);
+  const [upgradeLoading, setUpgradeLoading] = useState(false);
 
   const loadProjects = useCallback(async () => {
     if (!user) return;
-    const [active, trashed, recent] = await Promise.all([
-      getProjects(user.id),
-      getTrashedProjects(user.id),
-      getRecentGenerations(user.id, 10),
-    ]);
-    setProjects(active);
-    setTrashedProjects(trashed);
-    setRecentGenerations(recent);
-    setLoading(false);
+    setLoadError(null);
+    try {
+      const [active, trashed, recent] = await Promise.all([
+        getProjects(user.id),
+        getTrashedProjects(user.id),
+        getRecentGenerations(user.id, 10),
+      ]);
+      setProjects(active);
+      setTrashedProjects(trashed);
+      setRecentGenerations(recent);
+    } catch {
+      setLoadError("Could not load your projects. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }, [user]);
 
   useEffect(() => {
@@ -120,6 +129,7 @@ export default function DashboardPage() {
   const handleDuplicate = async (project: Project) => {
     if (!user) return;
     setDuplicating(project.id);
+    setActionError(null);
     try {
       const dup: Project = {
         ...project,
@@ -128,19 +138,27 @@ export default function DashboardPage() {
         createdAt: new Date().toISOString(),
         trashedAt: null,
         workspaceId: user.defaultWorkspaceId ?? "",
-        voiceSources: undefined, // Strip provenance — badges reference original project's URL/content
+        voiceSources: undefined,
       };
       const error = await createProject(dup);
-      if (!error) await loadProjects();
+      if (error) {
+        setActionError({ error, code: "PROJECT.DUPLICATE_FAILED" });
+      } else {
+        await loadProjects();
+      }
+    } catch {
+      setActionError({ error: "Failed to duplicate project.", code: "PROJECT.DUPLICATE_FAILED" });
     } finally {
       setDuplicating(null);
     }
   };
 
   const handleTrialActivate = async () => {
+    if (trialLoading) return;
     const token = await getIdToken();
     if (!token) return;
 
+    setTrialLoading(true);
     setActionError(null);
     try {
       const res = await fetch("/api/trial/activate", {
@@ -151,32 +169,39 @@ export default function DashboardPage() {
       if (err) {
         setActionError(err);
       } else {
-        // Reload page to pick up trial state
         window.location.reload();
       }
     } catch {
       setActionError({ error: "Failed to activate trial.", code: "TRIAL.FAILED" });
+    } finally {
+      setTrialLoading(false);
     }
   };
 
   const handleUpgrade = async (plan: "pro" | "agency" = "pro") => {
-    const token = await getIdToken();
-    if (!token) return;
+    if (upgradeLoading) return;
+    setUpgradeLoading(true);
+    try {
+      const token = await getIdToken();
+      if (!token) return;
 
-    const res = await fetch("/api/stripe/checkout", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-      },
-      body: JSON.stringify({ plan }),
-    });
-    const [data, err] = await parseApiResponse<{ url: string }>(res);
-    if (err) {
-      setActionError(err);
-      return;
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ plan }),
+      });
+      const [data, err] = await parseApiResponse<{ url: string }>(res);
+      if (err) {
+        setActionError(err);
+        return;
+      }
+      if (data.url) window.location.href = data.url;
+    } finally {
+      setUpgradeLoading(false);
     }
-    if (data.url) window.location.href = data.url;
   };
 
   return (
@@ -207,25 +232,28 @@ export default function DashboardPage() {
               {!user.trial && (
                 <button
                   onClick={handleTrialActivate}
-                  className="rounded-3xl border border-[var(--sage)] bg-[var(--sage-light)] px-5 py-2 text-sm font-medium text-[var(--sage-deep)] hover:shadow-md transition-shadow"
+                  disabled={trialLoading}
+                  className="rounded-3xl border border-[var(--sage)] bg-[var(--sage-light)] px-5 py-2 text-sm font-medium text-[var(--sage-deep)] hover:shadow-md transition-shadow disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Try Pro Free
+                  {trialLoading ? "Activating..." : "Try Pro Free"}
                 </button>
               )}
               <button
                 onClick={() => handleUpgrade("pro")}
-                className="rounded-3xl bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--white)] hover:opacity-90 transition-opacity"
+                disabled={upgradeLoading}
+                className="rounded-3xl bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--white)] hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Upgrade to Pro
+                {upgradeLoading ? "Redirecting..." : "Upgrade to Pro"}
               </button>
             </>
           )}
           {isTrialActive(user) && (
             <button
               onClick={() => handleUpgrade("pro")}
-              className="rounded-3xl bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--white)] hover:opacity-90 transition-opacity"
+              disabled={upgradeLoading}
+              className="rounded-3xl bg-[var(--navy)] px-5 py-2 text-sm font-medium text-[var(--white)] hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Upgrade to Pro
+              {upgradeLoading ? "Redirecting..." : "Upgrade to Pro"}
             </button>
           )}
           {canCreateProject ? (
@@ -261,7 +289,7 @@ export default function DashboardPage() {
           </div>
           {trashedProjects.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
-              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy-hint)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-3 opacity-40">
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy-hint)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-3 opacity-40">
                 <polyline points="3 6 5 6 21 6" />
                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
               </svg>
@@ -313,6 +341,16 @@ export default function DashboardPage() {
 
       {loading ? (
         <DashboardPageSkeleton />
+      ) : loadError ? (
+        <div className="mt-section flex flex-col items-center gap-4 py-16 text-center">
+          <p className="text-sm text-[var(--navy-soft)]">{loadError}</p>
+          <button
+            onClick={() => { setLoading(true); loadProjects(); }}
+            className="rounded-full bg-[var(--navy)] px-5 py-2 text-sm text-white hover:opacity-90 transition-opacity"
+          >
+            Try again
+          </button>
+        </div>
       ) : projects.length === 0 ? (
         <EmptyState
           title="No projects yet. Create your first one to get started."
@@ -353,7 +391,7 @@ export default function DashboardPage() {
                   {project.pillars.length} pillar{project.pillars.length !== 1 ? "s" : ""}
                 </p>
               </Link>
-              <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+              <div className="absolute top-4 right-4 flex gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-all">
                 <button
                   onClick={(e) => {
                     e.preventDefault();
@@ -361,8 +399,8 @@ export default function DashboardPage() {
                     handleDuplicate(project);
                   }}
                   disabled={duplicating === project.id}
-                  className="rounded-full p-1.5 text-[var(--navy-hint)] hover:bg-[var(--sage-light)] hover:text-[var(--sage-dark)] transition-all disabled:opacity-50"
-                  title="Duplicate project"
+                  className="rounded-full p-3.5 text-[var(--navy-hint)] hover:bg-[var(--sage-light)] hover:text-[var(--sage-dark)] transition-all disabled:opacity-50"
+                  aria-label="Duplicate project"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -375,8 +413,8 @@ export default function DashboardPage() {
                     e.stopPropagation();
                     setConfirmTrash(project);
                   }}
-                  className="rounded-full p-1.5 text-[var(--navy-hint)] hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-all"
-                  title="Move to trash"
+                  className="rounded-full p-3.5 text-[var(--navy-hint)] hover:bg-[var(--rose-light)] hover:text-[var(--rose-deep)] transition-all"
+                  aria-label="Move to trash"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="3 6 5 6 21 6" />
@@ -407,17 +445,27 @@ export default function DashboardPage() {
                   {bonusGens > 0 && <span className="text-[var(--sage-deep)]"> (+{bonusGens} bonus)</span>}
                 </span>
               </div>
-              {effectiveLimit !== Infinity && (
-                <div className="mt-2 h-2 rounded-full bg-[var(--white-deep)] overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${Math.min(100, (effectiveUsed / effectiveLimit) * 100)}%`,
-                      backgroundColor: effectiveUsed / effectiveLimit >= 0.9 ? "var(--rose-deep)" : effectiveUsed / effectiveLimit >= 0.7 ? "var(--rose)" : "var(--sage)",
-                    }}
-                  />
-                </div>
-              )}
+              {effectiveLimit !== Infinity && (() => {
+                const ratio = effectiveUsed / effectiveLimit;
+                return (
+                  <>
+                    <div className="mt-2 h-2 rounded-full bg-[var(--white-deep)] overflow-hidden" role="progressbar" aria-valuenow={effectiveUsed} aria-valuemin={0} aria-valuemax={effectiveLimit} aria-label={`${effectiveUsed} of ${effectiveLimit} generations used`}>
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${Math.min(100, ratio * 100)}%`,
+                          backgroundColor: ratio >= 0.9 ? "var(--rose-deep)" : ratio >= 0.7 ? "var(--rose)" : "var(--sage)",
+                        }}
+                      />
+                    </div>
+                    {ratio >= 0.9 ? (
+                      <p className="mt-1 text-xs font-medium text-[var(--rose-deep)]">{effectiveUsed >= effectiveLimit ? "Limit reached" : "Almost at limit"}</p>
+                    ) : ratio >= 0.7 ? (
+                      <p className="mt-1 text-xs font-medium text-[var(--rose)]">Running low</p>
+                    ) : null}
+                  </>
+                );
+              })()}
 
               {/* Trial status */}
               {isTrialActive(user) && user.trial && (
@@ -464,9 +512,10 @@ export default function DashboardPage() {
               {user.plan === "free" && user.generationsUsed >= effectiveLimits.generations * 0.7 && (
                 <button
                   onClick={() => handleUpgrade("pro")}
-                  className="mt-2 w-full rounded-3xl bg-[var(--navy)] px-4 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity"
+                  disabled={upgradeLoading}
+                  className="mt-2 w-full rounded-3xl bg-[var(--navy)] px-4 py-2 text-xs font-medium text-white hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Upgrade for {PLAN_LIMITS.pro.generations} generations/month
+                  {upgradeLoading ? "Redirecting..." : `Upgrade for ${PLAN_LIMITS.pro.generations} generations/month`}
                 </button>
               )}
             </div>
@@ -553,7 +602,7 @@ export default function DashboardPage() {
         return (
           <div className="mt-section rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-default">
             <div className="flex items-center gap-2 mb-3">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500">
+              <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>
               <h3 className="text-h6 text-[var(--navy)]">Starred</h3>
@@ -624,9 +673,9 @@ export default function DashboardPage() {
 
       {/* Confirm Permanent Delete Modal */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setConfirmDelete(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setConfirmDelete(null)} role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
           <div className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-h5 text-[var(--rose-deep)]">Delete Forever?</h3>
+            <h3 id="confirm-delete-title" className="text-h5 text-[var(--rose-deep)]">Delete Forever?</h3>
             <p className="mt-2 text-sm text-[var(--navy-faint)]">
               <strong>{confirmDelete.name}</strong> will be permanently deleted. This action cannot be undone.
             </p>

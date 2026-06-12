@@ -1,4 +1,4 @@
-import { sendEmail, DRIP_FROM } from "@/lib/email";
+import { sendEmail, DRIP_FROM, canSendPromotional, signUnsubscribe } from "@/lib/email";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { Drip1Welcome } from "@/emails/Drip1Welcome";
 import { Drip2Problem } from "@/emails/Drip2Problem";
@@ -8,7 +8,7 @@ import { Drip5Build } from "@/emails/Drip5Build";
 
 interface DripConfig {
   key: string;
-  component: (props: { name?: string }) => React.ReactElement;
+  component: (props: { name?: string; userId?: string; unsubscribeSig?: string }) => React.ReactElement;
   subject: string | ((name?: string) => string);
   preheader: string;
   baseDelayHours: number;
@@ -72,6 +72,9 @@ export async function scheduleDripSequence(
   email: string,
   name?: string
 ): Promise<void> {
+  const canSend = await canSendPromotional(userId);
+  if (!canSend) return;
+
   const messageIds: Record<string, string> = {};
 
   for (const drip of DRIP_SEQUENCE) {
@@ -82,9 +85,10 @@ export async function scheduleDripSequence(
     const result = await sendEmail({
       to: email,
       subject,
-      react: drip.component({ name }),
+      react: drip.component({ name, userId, unsubscribeSig: signUnsubscribe(userId) }),
       from: DRIP_FROM,
       scheduledAt,
+      listUnsubscribeUserId: userId,
     });
 
     if (result.messageId) {

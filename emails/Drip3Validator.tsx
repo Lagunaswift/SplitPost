@@ -3,6 +3,8 @@ import { Section, Text } from "@react-email/components";
 
 interface Drip3ValidatorProps {
   name?: string;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
 const BEFORE_BLOCK_STYLE = {
@@ -38,9 +40,9 @@ const BLOCK_TEXT_STYLE = {
   fontStyle: "italic" as const,
 };
 
-export function Drip3Validator({ name: _name }: Drip3ValidatorProps) {
+export function Drip3Validator({ name: _name, userId, unsubscribeSig }: Drip3ValidatorProps) {
   return (
-    <Layout preview="What the validator actually does to a generation.">
+    <Layout preview="What the validator actually does to a generation." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>2 violations caught</Heading>
 
       <Paragraph>

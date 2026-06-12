@@ -2,6 +2,15 @@ import Link from "next/link";
 
 export const metadata = {
   title: "Privacy Policy : SplitPost",
+  description: "How SplitPost collects, stores, and protects your data. Covers cookies, analytics, AI processing with zero data retention, and your rights under UK GDPR.",
+  alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: "Privacy Policy : SplitPost",
+    description: "How SplitPost collects, stores, and protects your data.",
+    url: "https://splitpost.io/privacy",
+    siteName: "SplitPost",
+    type: "website",
+  },
 };
 
 export default function PrivacyPage() {
@@ -19,7 +28,7 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="text-sm text-[var(--navy-faint)] mb-10">
-          Last updated: 27 March 2026
+          Last updated: 11 June 2026
         </p>
 
         <div className="space-y-8 text-sm leading-relaxed text-[var(--navy-soft)]">
@@ -48,6 +57,7 @@ export default function PrivacyPage() {
               <li>To provide and operate the Service, including generating content and enforcing your voice rules.</li>
               <li>To manage your account and subscription.</li>
               <li>To communicate service updates, billing notices, and support responses.</li>
+              <li>To send onboarding, educational, and promotional emails. You can unsubscribe from promotional emails at any time via the link in each email or your account settings.</li>
               <li>To detect and prevent abuse, fraud, or violations of our Terms.</li>
               <li>To improve the Service through aggregated, anonymised usage analytics.</li>
             </ul>
@@ -68,6 +78,9 @@ export default function PrivacyPage() {
               <li><strong>Firebase / Google Cloud</strong> — authentication and data storage.</li>
               <li><strong>Stripe</strong> — payment processing.</li>
               <li><strong>Vercel</strong> — hosting and edge infrastructure.</li>
+              <li><strong>PostHog</strong> — product analytics (event tracking, feature usage). See <a href="https://posthog.com/privacy" className="text-[var(--rose)] hover:underline" target="_blank" rel="noopener noreferrer">PostHog&apos;s privacy policy</a>.</li>
+              <li><strong>Resend</strong> — transactional and marketing email delivery. See <a href="https://resend.com/legal/privacy-policy" className="text-[var(--rose)] hover:underline" target="_blank" rel="noopener noreferrer">Resend&apos;s privacy policy</a>.</li>
+              <li><strong>Upstash</strong> — rate limiting infrastructure (Redis). See <a href="https://upstash.com/trust/privacy.pdf" className="text-[var(--rose)] hover:underline" target="_blank" rel="noopener noreferrer">Upstash&apos;s privacy policy</a>.</li>
             </ul>
             <p className="mt-2">We do not sell your personal data to third parties.</p>
           </section>
@@ -102,9 +115,12 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-base font-medium text-[var(--navy)] mb-2">8. Cookies</h2>
-            <p>
-              We use essential cookies only, strictly required for authentication and session management (Firebase Authentication). These are necessary for the Service to function and do not require consent under ePrivacy or GDPR regulations. We do not use tracking cookies, analytics cookies, or third-party advertising cookies. If we introduce non-essential cookies in the future, we will implement a consent mechanism for users in jurisdictions that require it.
-            </p>
+            <p className="mb-2">We use the following categories of cookies and local storage:</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li><strong>Essential cookies:</strong> required for authentication and session management (Firebase Authentication). These are necessary for the Service to function.</li>
+              <li><strong>Analytics cookies:</strong> PostHog sets cookies and uses local storage to track anonymised product usage events (page views, feature interactions). These help us improve the Service. You can opt out of analytics tracking in your account settings.</li>
+            </ul>
+            <p className="mt-2">We do not use third-party advertising cookies or sell data collected via cookies.</p>
           </section>
 
           <section>

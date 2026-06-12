@@ -9,6 +9,10 @@ export async function GET(
 ) {
   const { id } = await params;
 
+  if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
+    return NextResponse.json({ error: "Invalid image id" }, { status: 400 });
+  }
+
   // id format: batchId-slideIndex (e.g. "abc123-0")
   const dashIdx = id.lastIndexOf("-");
   if (dashIdx === -1) {

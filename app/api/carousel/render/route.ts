@@ -6,6 +6,7 @@ import { renderCarousel } from "@/lib/carousel-renderer";
 import { renderCarouselToEditablePdf } from "@/lib/carousel-pdf-renderer";
 import { CarouselParsed, Slide, CarouselCover, CarouselCta } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
+import { logError } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   const userId = await verifyAuthToken(request);
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
       slideCount: pngs.length,
     });
   } catch (err) {
-    console.error("Carousel render error:", err);
+    logError("carousel/render", "CAROUSEL.RENDER_FAILED", err);
     return NextResponse.json({ error: "Failed to render carousel" }, { status: 500 });
   }
 }

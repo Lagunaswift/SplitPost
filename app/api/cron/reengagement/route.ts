@@ -1,13 +1,15 @@
 import { NextRequest } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { sendEmail, DRIP_FROM } from "@/lib/email";
+import { sendEmail, DRIP_FROM, canSendPromotional, signUnsubscribe } from "@/lib/email";
 import { Reeng1Friction } from "@/emails/Reeng1Friction";
 import { Reeng2Speed } from "@/emails/Reeng2Speed";
 import { Reeng3Direct } from "@/emails/Reeng3Direct";
 
 export async function GET(request: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret) return new Response("Unauthorised", { status: 401 });
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (authHeader !== `Bearer ${cronSecret}`) {
     return new Response("Unauthorised", { status: 401 });
   }
 
@@ -33,31 +35,40 @@ export async function GET(request: NextRequest) {
       continue;
     }
 
+    const canSend = await canSendPromotional(doc.id);
+    if (!canSend) {
+      skipped++;
+      continue;
+    }
+
     const messageIds: Record<string, string> = {};
 
     const r1 = await sendEmail({
       to: data.email,
       subject: "still have 3 free generations",
-      react: Reeng1Friction({ name: data.name || undefined }),
+      react: Reeng1Friction({ name: data.name || undefined, userId: doc.id, unsubscribeSig: signUnsubscribe(doc.id) }),
       from: DRIP_FROM,
+      listUnsubscribeUserId: doc.id,
     });
     if (r1.messageId) messageIds.reeng1 = r1.messageId;
 
     const r2 = await sendEmail({
       to: data.email,
       subject: "what 1 generation takes",
-      react: Reeng2Speed(),
+      react: Reeng2Speed({ userId: doc.id, unsubscribeSig: signUnsubscribe(doc.id) }),
       from: DRIP_FROM,
       scheduledAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+      listUnsubscribeUserId: doc.id,
     });
     if (r2.messageId) messageIds.reeng2 = r2.messageId;
 
     const r3 = await sendEmail({
       to: data.email,
       subject: "is something broken?",
-      react: Reeng3Direct({ name: data.name || undefined }),
+      react: Reeng3Direct({ name: data.name || undefined, userId: doc.id, unsubscribeSig: signUnsubscribe(doc.id) }),
       from: DRIP_FROM,
       scheduledAt: new Date(Date.now() + 120 * 60 * 60 * 1000).toISOString(),
+      listUnsubscribeUserId: doc.id,
     });
     if (r3.messageId) messageIds.reeng3 = r3.messageId;
 

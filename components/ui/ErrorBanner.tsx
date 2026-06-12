@@ -24,6 +24,7 @@ export function ErrorBanner({ error, route, projectId, onDismiss, className = ""
   return (
     <>
       <div
+        role="alert"
         className={`rounded-xl bg-[var(--rose-light)] border border-[var(--rose)]/20 px-4 py-3 ${className}`}
       >
         <div className="flex items-start gap-2.5">

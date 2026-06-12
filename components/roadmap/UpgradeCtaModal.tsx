@@ -3,6 +3,7 @@
 import { useEffect, useCallback } from "react";
 import Link from "next/link";
 import posthog from "posthog-js";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 interface UpgradeCtaModalProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface UpgradeCtaModalProps {
 }
 
 export function UpgradeCtaModal({ isOpen, onClose, itemId, userTier }: UpgradeCtaModalProps) {
+  const trapRef = useFocusTrap<HTMLDivElement>(isOpen);
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -28,12 +30,13 @@ export function UpgradeCtaModal({ isOpen, onClose, itemId, userTier }: UpgradeCt
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="upgrade-cta-title">
       <div
+        ref={trapRef}
         className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="font-display text-lg text-[var(--navy)]">Voting is a Pro feature</h3>
+        <h3 id="upgrade-cta-title" className="font-display text-lg text-[var(--navy)]">Voting is a Pro feature</h3>
         <p className="mt-2 text-sm text-[var(--navy-faint)]">
           Upvote roadmap items to influence what we build next. Available on Pro and Agency.
         </p>

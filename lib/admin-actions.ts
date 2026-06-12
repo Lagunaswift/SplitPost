@@ -1,6 +1,6 @@
 import { getAdminDb } from "./firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
-import { sendEmail, canSendPromotional } from "./email";
+import { sendEmail, canSendPromotional, signUnsubscribe } from "./email";
 import { getUser } from "./db-admin";
 import { BonusGrantedEmail } from "@/emails/BonusGranted";
 
@@ -30,11 +30,13 @@ export async function grantBonusGenerations(
         sendEmail({
           to: user.email,
           subject: `+${count} bonus generations added to your account`,
+          listUnsubscribeUserId: userId,
           react: BonusGrantedEmail({
             name: user.name,
             userId,
             count,
             reason,
+            unsubscribeSig: signUnsubscribe(userId),
             expiryDate: expiryDays
               ? new Date(Date.now() + expiryDays * 86400000).toLocaleDateString("en-GB", {
                   day: "numeric", month: "long", year: "numeric",

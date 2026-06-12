@@ -61,6 +61,11 @@ export interface User {
     };
     cancelledAt?: string;
   };
+
+  // ── Payment status fields ──
+  paymentFailedAt?: string;        // ISO date — set on invoice.payment_failed
+  paymentPastDue?: boolean;        // true when subscription enters past_due
+  paymentPastDueAt?: string | null; // ISO date — when past_due was flagged, null when cleared
 }
 
 // ── WORKSPACES ──────────────────────────────────────────────────────────

@@ -1,0 +1,25 @@
+export type Currency = "GBP" | "USD" | "EUR";
+
+export const PRICES: Record<Currency, { symbol: string; free: number; pro: number; agency: number }> = {
+  GBP: { symbol: "£", free: 0, pro: 15, agency: 59 },
+  USD: { symbol: "$", free: 0, pro: 19, agency: 75 },
+  EUR: { symbol: "€", free: 0, pro: 18, agency: 69 },
+};
+
+export const FAQ_DATA = [
+  { q: "How is this different from ChatGPT or Jasper?", a: "ChatGPT and Jasper generate content from a prompt and some tone guidance. SplitPost™ enforces specific constraints you define: banned phrases, sentence structures, formality rules, and platform register. Every line of output is checked against your rules, and anything that breaks one gets rewritten before you see it." },
+  { q: "What are emotional triggers and ad copy mode?", a: "Emotional triggers let you control the emotional register of your output. On Pro you pick from five intent modes (educate, persuade, build trust, create urgency, inspire). On Agency you get the full taxonomy: 42 specific triggers across 7 categories, mapped to audience awareness phases so the emotional lever matches where your reader is in the buying cycle. Ad copy mode is a separate generation path for paid ads. You describe your offer, pick your ad platforms (Meta, Google Search, Google Display, YouTube, TikTok), set an awareness phase (cold, warm, hot), and SplitPost generates platform-native ad copy with the correct character limits per slot. Same voice enforcement as organic." },
+  { q: "How does SplitPost enforce my voice rules?", a: "Every line of your generated output is checked against your voice profile: banned words, sentence patterns, formality. Violations get rewritten automatically. You only see the version that passed." },
+  { q: "What platforms does it support?", a: "Instagram (carousel slides, caption, hashtags), LinkedIn (long-form), Twitter/X (single tweet), Reddit (conversational register), Facebook, TikTok (scripts), and Threads. Each one gets output structured for how that platform actually works, not a copy-paste with different character counts." },
+  { q: "Can I use different voice rules for different clients?", a: "Yes. Every project has its own voice profile. You can run contradictory rules across projects. No contractions for one brand, contractions required for another. They never bleed into each other." },
+  { q: "Do I need to write a prompt every time?", a: "No. Set your voice profile once, pick a content pillar, paste your source content. That’s it." },
+  { q: "What counts as one “generation”?", a: "One generation covers all your selected platforms from a single piece of master content. Paste a blog post and generate for Instagram, LinkedIn, and X. That’s one generation, not three. Each plan has a per-generation platform limit (Free: 2, Pro: 4, Agency: 5)." },
+  { q: "What are “content pillars”?", a: "Posting angles you define per project. A fitness brand might set up “Training Science”, “Nutrition Myths”, and “Client Transformations”. Pick a pillar when you generate and SplitPost™ frames the output around that angle." },
+  { q: "Will it post directly to my social accounts?", a: "Not yet. You get copy buttons per platform and markdown export. Direct publishing is on the roadmap but depends on third-party API availability. For now it’s copy and paste." },
+  { q: "What if I’m on the free plan and hit the limit?", a: "Free gives you 3 generations per month with 1 project, 2 platforms, and 3 content pillars. Pro is £15/mo for 15 generations with up to 4 platforms per generation. Upgrade or cancel any time." },
+  { q: "Why not just use a custom GPT or a saved prompt?", a: "A custom GPT stores your instructions but doesn’t check output against them. Regenerate three times and you’ll get three different levels of compliance. SplitPost catches drift line by line and rewrites it. SplitPost's value is the enforcement step, which a stored prompt doesn't do. A saved prompt has the same problem, plus you maintain separate prompts per platform, count characters yourself, and remember which rules apply where." },
+  { q: "What happens to my content? Do you train on it?", a: "Your content is processed through our AI provider’s API with zero data retention enabled. They don’t store your inputs or outputs and don’t use them for model training. Your voice profiles and generation history are stored in your account and nowhere else." },
+  { q: "Is the output actually good or does it need heavy editing?", a: "Depends on your input. Strong master content with a well-defined voice profile gets you close to publish-ready. SplitPost catches the obvious AI tells: generic phrasing, structural repetition, register bleed across platforms. You should still read your content before publishing, but the rewriting drops from 45 minutes to a few minutes of cleanup." },
+  { q: "Can I import content from a URL?", a: "Not yet. Add your text directly for now. Input limit is 10,000 characters on Free, 25,000 on Pro, 50,000 on Agency. URL fetching is coming." },
+  { q: "Is there an API?", a: "No. Web app only right now (works on mobile as a PWA). Public API is coming later." },
+];

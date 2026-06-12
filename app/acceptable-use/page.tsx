@@ -2,6 +2,15 @@ import Link from "next/link";
 
 export const metadata = {
   title: "Acceptable Use Policy : SplitPost",
+  description: "Acceptable use policy for SplitPost. Covers prohibited content, rate-limit expectations, and enforcement actions for misuse of the platform.",
+  alternates: { canonical: "/acceptable-use" },
+  openGraph: {
+    title: "Acceptable Use Policy : SplitPost",
+    description: "Acceptable use policy for the SplitPost content repurposing platform.",
+    url: "https://splitpost.io/acceptable-use",
+    siteName: "SplitPost",
+    type: "website",
+  },
 };
 
 export default function AcceptableUsePage() {

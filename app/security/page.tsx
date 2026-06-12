@@ -2,6 +2,15 @@ import Link from "next/link";
 
 export const metadata = {
   title: "Security : SplitPost",
+  description: "SplitPost security practices: encrypted data at rest and in transit, zero-retention AI processing, Firebase Auth, Stripe PCI compliance, and responsible disclosure policy.",
+  alternates: { canonical: "/security" },
+  openGraph: {
+    title: "Security : SplitPost",
+    description: "SplitPost security practices: encryption, zero-retention AI processing, and responsible disclosure.",
+    url: "https://splitpost.io/security",
+    siteName: "SplitPost",
+    type: "website",
+  },
 };
 
 export default function SecurityPage() {

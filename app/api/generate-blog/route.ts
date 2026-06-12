@@ -10,9 +10,9 @@ import { detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { GenerateBlogRequestSchema, parseRequestBody } from "@/lib/schemas";
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { Timestamp } from "firebase-admin/firestore";
+import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { calculateCost } from "@/lib/pricing";
 import { DEFAULT_BLOG_SETTINGS, SiblingBlogPost } from "@/lib/types";
 import { getPostHogServer } from "@/lib/posthog-server";
@@ -21,12 +21,13 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
   baseURL: process.env.ANTHROPIC_API_BASE || undefined,
   defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" },
+  timeout: 120_000,
 });
 
 export async function POST(request: NextRequest) {
   // 1. Global IP rate limit
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   // 2. Auth
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
   if (!userId) return unauthorisedResponse();
 
   // 3. Per-user rate limit
-  const userLimit = await rateLimiters.generate.limit(userId);
+  const userLimit = await safeLimit(rateLimiters.generate, userId);
   if (!userLimit.success) return rateLimitExceededResponse(userLimit.reset);
 
   // 4. Parse body
@@ -100,6 +101,32 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Pillar not found.", code: "INPUT.VALIDATION", status: 400 });
   }
 
+  // Free-tier daily spend ceiling (applies to trial users with plan="free")
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const adminDb = getAdminDb();
+  const statsRef = adminDb.collection("stats").doc(`daily_${todayKey}`);
+
+  if (user.plan === "free") {
+    const ceilingUsd = parseFloat(process.env.FREE_TIER_DAILY_CEILING_USD ?? "95");
+    try {
+      const statsSnap = await statsRef.get();
+      if (statsSnap.exists) {
+        const currentFreeCost = typeof statsSnap.data()?.free_tier_cost_usd === "number" ? statsSnap.data()!.free_tier_cost_usd : 0;
+        if (Number.isFinite(ceilingUsd) && currentFreeCost >= ceilingUsd) {
+          logError("generate-blog", "RATE_LIMIT.FREE_TIER_CEILING", new Error("free tier daily ceiling reached"), { userId, currentFreeCost, ceilingUsd });
+          return apiError({
+            error: "We're seeing high demand right now. Free generations will be available again tomorrow. Upgrade to Pro for uninterrupted access.",
+            code: "RATE_LIMIT.FREE_TIER_CEILING",
+            status: 429,
+            detail: "high_demand",
+          });
+        }
+      }
+    } catch (err) {
+      logError("generate-blog", "STATS.READ_FAILED", err, { userId });
+    }
+  }
+
   const blogSettings = project.blogSettings ?? DEFAULT_BLOG_SETTINGS;
   const targetLength = reqLength ?? blogSettings.targetLength;
   const outputFormat = reqFormat ?? blogSettings.outputFormat;
@@ -109,12 +136,24 @@ export async function POST(request: NextRequest) {
     try {
       siblingPosts = await getSiblingBlogPosts(userId, projectId, pillarId, topic);
     } catch (err) {
-      console.error("[generate-blog] Sibling posts query failed:", err);
+      logError("generate-blog", "SIBLINGS.QUERY_FAILED", err, { userId, projectId });
     }
   }
 
-  // ── OUTLINE STEP ──
+  // ── OUTLINE STEP (costs 1 generation) ──
   if (step === "outline") {
+    const outlineUsage = await checkAndReserveUsage(userId, 1);
+    if (!outlineUsage.allowed) {
+      const resetLabel = outlineUsage.resetsAt
+        ? new Date(outlineUsage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+        : "";
+      return apiError({
+        error: `You have ${outlineUsage.limit - outlineUsage.used} generations remaining.${resetLabel ? ` Resets ${resetLabel}.` : ""}`,
+        code: "RATE_LIMIT.BLOG_QUOTA",
+        status: 429,
+      });
+    }
+
     try {
       const outlinePrompt = assembleBlogOutlinePrompt(project, pillar, topic, targetKeyword, targetLength, siblingPosts, masterContent);
 
@@ -129,11 +168,13 @@ export async function POST(request: NextRequest) {
       const outline = parseBlogOutline(rawText);
 
       if (!outline || outline.sections.length === 0) {
+        await refundUsage(userId, 1);
         return apiError({ error: "Failed to generate outline. Please try again.", code: "GENERATE_BLOG.OUTLINE_PARSE", status: 500 });
       }
 
       return NextResponse.json({ outline });
     } catch (error: unknown) {
+      await refundUsage(userId, 1);
       logError("generate-blog", "GENERATE_BLOG.OUTLINE_FAILED", error, { userId, projectId });
       return apiError({ error: "Outline generation failed. Please try again.", code: "GENERATE_BLOG.OUTLINE_FAILED", status: 500 });
     }
@@ -144,19 +185,15 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Outline is required for draft generation.", code: "INPUT.VALIDATION", status: 400 });
   }
 
-  // Atomically reserve the blog generation cost up front. The previous read-then-
-  // increment pattern was racy: concurrent requests could all read the same
-  // generationsUsed and all pass the check, then each increment, pushing the
-  // counter past the user's limit. checkAndReserveUsage closes that window by
-  // performing the read and the increment in a single Firestore transaction.
-  const blogCost = planLimits.blogGenCost;
-  const usage = await checkAndReserveUsage(userId, blogCost);
+  // Reserve 1 generation for the draft step (outline already reserved 1, total = 2 per blog).
+  const draftCost = 1;
+  const usage = await checkAndReserveUsage(userId, draftCost);
   if (!usage.allowed) {
     const resetLabel = usage.resetsAt
       ? new Date(usage.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
       : "";
     return apiError({
-      error: `Blog posts require ${blogCost} generations. You have ${usage.limit - usage.used} remaining.${resetLabel ? ` Resets ${resetLabel}.` : ""}`,
+      error: `You have ${usage.limit - usage.used} generations remaining.${resetLabel ? ` Resets ${resetLabel}.` : ""}`,
       code: "RATE_LIMIT.BLOG_QUOTA",
       status: 429,
     });
@@ -268,7 +305,7 @@ export async function POST(request: NextRequest) {
         rulesMatched: leakage.matches.join(","),
       });
       try {
-        await refundUsage(userId, blogCost);
+        await refundUsage(userId, draftCost);
       } catch (refundErr) {
         logError("generate-blog", "QUOTA.REFUND_FAILED", refundErr, { userId });
       }
@@ -328,7 +365,26 @@ export async function POST(request: NextRequest) {
       const adminDb = getAdminDb();
       await adminDb.collection("generations").doc(generationId).set(generationDoc);
     } catch (err) {
-      console.error("[generate-blog] Failed to save generation history:", err);
+      logError("generate-blog", "HISTORY.WRITE_FAILED", err, { userId, projectId });
+    }
+
+    try {
+      const tierIsFree = user.plan === "free";
+      await statsRef.set(
+        {
+          date: todayKey,
+          blog_generations: FieldValue.increment(1),
+          total_cost_usd: FieldValue.increment(totalCostUsd),
+          ...(tierIsFree
+            ? { free_tier_cost_usd: FieldValue.increment(totalCostUsd) }
+            : { paid_tier_cost_usd: FieldValue.increment(totalCostUsd) }),
+          updated_at: FieldValue.serverTimestamp(),
+          expiresAt: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
+        },
+        { merge: true },
+      );
+    } catch (err) {
+      logError("generate-blog", "STATS.WRITE_FAILED", err, { userId, totalCostUsd });
     }
 
     getPostHogServer()?.capture({
@@ -350,7 +406,7 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     // Refund the up-front reservation since generation failed before producing output.
     try {
-      await refundUsage(userId, blogCost);
+      await refundUsage(userId, draftCost);
     } catch (refundErr) {
       logError("generate-blog", "QUOTA.REFUND_FAILED", refundErr, { userId });
     }

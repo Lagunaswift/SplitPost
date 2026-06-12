@@ -286,7 +286,7 @@ export function LandingDemo() {
                             <button
                               onClick={() => setCarouselPage((p) => Math.max(0, p - 1))}
                               disabled={carouselPage === 0}
-                              className="w-7 h-7 rounded-full border border-[var(--border)] flex items-center justify-center text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-30 disabled:hover:text-[var(--navy-hint)] transition-colors"
+                              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border border-[var(--border)] flex items-center justify-center text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-30 disabled:hover:text-[var(--navy-hint)] transition-colors"
                               aria-label="Previous slides"
                             >
                               &#8249;
@@ -297,7 +297,7 @@ export function LandingDemo() {
                             <button
                               onClick={() => setCarouselPage((p) => Math.min(maxPage, p + 1))}
                               disabled={carouselPage >= maxPage}
-                              className="w-7 h-7 rounded-full border border-[var(--border)] flex items-center justify-center text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-30 disabled:hover:text-[var(--navy-hint)] transition-colors"
+                              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border border-[var(--border)] flex items-center justify-center text-[var(--navy-hint)] hover:text-[var(--navy)] disabled:opacity-30 disabled:hover:text-[var(--navy-hint)] transition-colors"
                               aria-label="Next slides"
                             >
                               &#8250;

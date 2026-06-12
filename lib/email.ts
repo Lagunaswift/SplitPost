@@ -1,12 +1,29 @@
 import { Resend } from "resend";
+import crypto from "crypto";
 import { getAdminDb } from "./firebase-admin";
 
 export const DEFAULT_FROM = "SplitPost <hello@splitpost.io>";
 export const DRIP_FROM = "James from SplitPost <james@splitpost.io>";
 
+const UNSUB_SECRET = process.env.UNSUB_HMAC_SECRET || "splitpost-unsub-dev-key";
+
+export function signUnsubscribe(uid: string): string {
+  return crypto.createHmac("sha256", UNSUB_SECRET).update(uid).digest("hex").slice(0, 16);
+}
+
+export function verifyUnsubscribe(uid: string, sig: string): boolean {
+  const expected = signUnsubscribe(uid);
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig.slice(0, 16).padEnd(16, "0")));
+}
+
 let _resend: Resend | null = null;
 function getResend() {
-  if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY);
+  if (!_resend) {
+    if (!process.env.RESEND_API_KEY) {
+      throw new Error("RESEND_API_KEY is not configured");
+    }
+    _resend = new Resend(process.env.RESEND_API_KEY);
+  }
   return _resend;
 }
 
@@ -18,6 +35,8 @@ export async function sendEmail({
   html,
   from,
   scheduledAt,
+  headers,
+  listUnsubscribeUserId,
 }: {
   to: string;
   subject: string;
@@ -26,47 +45,74 @@ export async function sendEmail({
   html?: string;
   from?: string;
   scheduledAt?: string;
+  headers?: Record<string, string>;
+  listUnsubscribeUserId?: string;
 }): Promise<{ success: boolean; error?: string; messageId?: string }> {
   if (!react && !text && !html) {
     return { success: false, error: "sendEmail requires one of: react, text, html" };
   }
-  try {
-    const { data, error } = await getResend().emails.send({
-      from: from ?? DEFAULT_FROM,
-      to,
-      subject,
-      ...(react ? { react } : {}),
-      ...(text ? { text } : {}),
-      ...(html ? { html } : {}),
-      ...(scheduledAt ? { scheduledAt } : {}),
-    } as Parameters<ReturnType<typeof getResend>["emails"]["send"]>[0]);
 
-    if (error) {
+  const mergedHeaders: Record<string, string> = { ...headers };
+  if (listUnsubscribeUserId) {
+    const sig = signUnsubscribe(listUnsubscribeUserId);
+    const unsubUrl = `https://splitpost.io/api/email/unsubscribe?uid=${listUnsubscribeUserId}&type=promotions&sig=${sig}`;
+    mergedHeaders["List-Unsubscribe"] = `<${unsubUrl}>`;
+    mergedHeaders["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+  }
+
+  const MAX_RETRIES = 2;
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const { data, error } = await getResend().emails.send({
+        from: from ?? DEFAULT_FROM,
+        to,
+        subject,
+        ...(react ? { react } : {}),
+        ...(text ? { text } : {}),
+        ...(html ? { html } : {}),
+        ...(scheduledAt ? { scheduledAt } : {}),
+        ...(Object.keys(mergedHeaders).length > 0 ? { headers: mergedHeaders } : {}),
+      } as Parameters<ReturnType<typeof getResend>["emails"]["send"]>[0]);
+
+      if (error) {
+        const isTransient = error.message?.includes("rate") || error.message?.includes("5");
+        if (isTransient && attempt < MAX_RETRIES) {
+          await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+          continue;
+        }
+        console.error(JSON.stringify({
+          level: "error",
+          route: "email",
+          code: "EMAIL.SEND_FAILED",
+          message: error.message,
+          to,
+          subject,
+          attempt,
+          timestamp: new Date().toISOString(),
+        }));
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, messageId: data?.id };
+    } catch (err) {
+      if (attempt < MAX_RETRIES) {
+        await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+        continue;
+      }
       console.error(JSON.stringify({
         level: "error",
         route: "email",
-        code: "EMAIL.SEND_FAILED",
-        message: error.message,
+        code: "EMAIL.EXCEPTION",
+        message: err instanceof Error ? err.message : "unknown",
         to,
         subject,
+        attempt,
         timestamp: new Date().toISOString(),
       }));
-      return { success: false, error: error.message };
+      return { success: false, error: "Failed to send email" };
     }
-
-    return { success: true, messageId: data?.id };
-  } catch (err) {
-    console.error(JSON.stringify({
-      level: "error",
-      route: "email",
-      code: "EMAIL.EXCEPTION",
-      message: err instanceof Error ? err.message : "unknown",
-      to,
-      subject,
-      timestamp: new Date().toISOString(),
-    }));
-    return { success: false, error: "Failed to send email" };
   }
+  return { success: false, error: "Failed to send email after retries" };
 }
 
 export async function cancelScheduledEmail(messageId: string): Promise<boolean> {

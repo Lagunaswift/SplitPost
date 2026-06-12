@@ -1,0 +1,1208 @@
+# Production audit — SplitPost
+
+**Method.** Stack: Next.js 16 (App Router) / Firestore (document/NoSQL). 14 lens(es) run (code-audit, ai-saas-security, scaling-audit, release-and-ops, data-privacy, frontend-robustness, performance, accessibility, mobile-and-responsive, email-deliverability, seo-discoverability, analytics-and-instrumentation, anti-slop-writing, adversary-emulation); 249 raw findings → 234 reported, 14 merged, 1 dropped; critical/high adversarially verified (64 verified, 25 capped, 29 severity-calibrated, 1 dropped as false positives); integrity harness passed; report mode (no code changed).
+
+**By the numbers.** 37 issue(s) gate readiness — 11 critical, 26 high — all adversarially verified or capped; 18 of these are reasoning-typed inferences to confirm against the code. Below them, 177 medium/low finding(s) form a backlog (51 reasoning-typed — candidate issues to confirm, not confirmed defects). The raw reported total (234) is the ledger count, **not** a count of confirmed defects.
+
+## Scope
+- **Lenses run:** code-audit, ai-saas-security, scaling-audit, release-and-ops, data-privacy, frontend-robustness, performance, accessibility, mobile-and-responsive, email-deliverability, seo-discoverability, analytics-and-instrumentation, anti-slop-writing, adversary-emulation
+- **Files examined:** 110 of 120 (10 not examined — see "what could not be assessed")
+
+## Executive summary
+37 issue(s) gate readiness (11 critical, 26 high), all adversarially verified or capped, 18 of them reasoning-typed inferences to confirm. A further 177 medium/low finding(s) form a backlog (51 reasoning-typed). Counts are distinct defects across 14 lens(es) — the raw reported total (234) is the ledger count, not confirmed defects. See "the few to fix first" below.
+
+## The few to fix first
+1. **[critical] PRIV-005 — Drip and re-engagement emails ignore unsubscribe preference** (`lib/drip.ts:70`)
+1. **[critical] PRIV-006 — 10+ promotional email templates lack unsubscribe link** (`emails/Drip1Welcome.tsx:9`)
+1. **[critical] PRIV-008 — PostHog analytics runs without consent gate for EU/UK users** (`instrumentation-client.ts:12`)
+1. **[critical] MOB-001 — No mobile navigation menu — nav links hidden with no hamburger fallback** (`components/site/SiteNav.tsx:34`)
+1. **[critical] SEO-001 — Landing page is entirely client-rendered** (`app/page.tsx:1`)
+1. **[critical] ANL-002 — Onboarding wizard completion not tracked** (`components/onboarding/OnboardingWizard.tsx`)
+
+## Findings by severity
+### Critical (11)
+- **ANL-002 — Onboarding wizard completion not tracked**  `components/onboarding/OnboardingWizard.tsx`
+  - Issue: Onboarding wizard has zero PostHog instrumentation. No step-start, step-complete, or wizard-complete events.
+  - Consequence: Signup-to-activation funnel has a black hole. Cannot detect which onboarding step users abandon.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Add onboarding.step_completed and onboarding.completed events at each step transition and wizard finish.
+- **CHAIN-001 — Unauthenticated carousel path traversal to env var exfiltration**  `app/api/carousel/image/[id]/route.ts:19`
+  - Issue: SEC-001 (path traversal) + SEC-002 (no auth on carousel). Unauthenticated attacker crafts path traversal request to read server-side secrets.
+  - Consequence: Complete infrastructure compromise: all API keys, database admin credentials, Stripe access from a single unauthenticated request.
+  - Lens(es): adversary-emulation + code-audit · confidence: reasoning
+  - Fix: Add strict alphanumeric regex validation on [id] parameter in both carousel endpoints.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **CHAIN-002 — Unlimited AI cost attack via unmetered endpoints and fail-open rate limiter**  `app/api/extract-voice/route.ts:58`
+  - Issue: AI-002 (no rate limit on extract-voice) + AI-001 (rate limiter fails open) + AI-004 (no paid-tier ceiling) + AI-015 (no cost tracking on 5 routes) + COR-011 (blog outline no quota).
+  - Consequence: $29/month subscriber runs up $500-2000+/day in Anthropic costs. Operator discovers at monthly invoice.
+  - Lens(es): adversary-emulation + code-audit + ai-saas-security + scaling-audit · confidence: reasoning
+  - Fix: Add per-user rate limiting to extract-voice. Follow up with global daily spend ceiling.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **CHAIN-008 — GDPR deletion request leaves data across 5+ systems with no audit trail**  `app/api/account/delete/route.ts:46`
+  - Issue: COR-001 (misses roadmap_votes) + PRIV-002 (misses waitlist) + PRIV-015 (misses PostHog) + PRIV-016 (misses Stripe) + PRIV-021 (misses scheduled emails) + SCALE-003 (non-atomic) + PRIV-017 (no audit log).
+  - Consequence: GDPR Article 17 violation. PII persists in 5+ systems post-deletion. Marketing emails continue. No audit trail for compliance demonstration.
+  - Lens(es): adversary-emulation + code-audit + data-privacy + scaling-audit + email-deliverability · confidence: reasoning
+  - Fix: Add roadmap_votes and waitlist to deletion cascade. Add PostHog person deletion API call. Cancel scheduled emails.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **CHAIN-009 — Complete absence of attack detection across all identified chains**  `lib/logger.ts:4`
+  - Issue: SCALE-015 (no error tracking) + SCALE-016 (no health check) + SCALE-017 (unstructured logging) + PRIV-017 (no audit logging) + AI-015 (blind cost tracking) + OPS-009 (E2E disabled) + OPS-008 (CI does not gate deploys).
+  - Consequence: Every attack chain executes silently. No alerts. Mean time to detection: weeks to months.
+  - Lens(es): adversary-emulation + scaling-audit + release-and-ops + data-privacy + ai-saas-security · confidence: reasoning
+  - Fix: Integrate Sentry free tier (@sentry/nextjs). Single integration provides detection for crashes and anomalies across all routes.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **CHAIN-010 — Cheapest break: input validation on carousel [id] prevents total infrastructure compromise**  `app/api/carousel/image/[id]/route.ts:19`
+  - Issue: CHAIN-001 is highest-impact lowest-effort attack. Fix is 3-line regex validation. Best cost-to-impact ratio in entire findings ledger.
+  - Consequence: Without fix: complete infrastructure compromise from single unauthenticated request. With fix: attacker needs entirely different surface.
+  - Lens(es): adversary-emulation + code-audit · confidence: reasoning
+  - Fix: Add const ID_RE = /^[a-zA-Z0-9_-]+$/; if (!ID_RE.test(id)) return new Response('Invalid ID', { status: 400 }); to both carousel route handlers.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **MOB-001 — No mobile navigation menu — nav links hidden with no hamburger fallback**  `components/site/SiteNav.tsx:34`
+  - Issue: All navigation links (How it works, Features, Pricing, Blog, Sign in) use class `hidden md:block`, making them invisible below the md breakpoint (768px). There is no hamburger menu, drawer, or any alternative mobile navigation pattern.
+  - Consequence: Mobile users on the public marketing site cannot navigate to any section except the homepage and the single visible CTA button. They cannot reach Pricing, Features, Blog, or Sign in without manually editing the URL.
+  - Lens(es): mobile-and-responsive · confidence: factual
+  - Fix: Add a mobile hamburger menu that opens a slide-out drawer or dropdown containing the hidden navigation links. Toggle visibility with a button that is always visible on mobile. Use the existing nav links as the menu content.
+- **PRIV-005 — Drip and re-engagement emails ignore unsubscribe preference**  `lib/drip.ts:70`
+  - Issue: Drip, re-engagement, trial expiry crons send emails without checking canSendPromotional(). Only BonusGranted checks.
+  - Consequence: Unsubscribed users still get marketing emails. Violates CAN-SPAM, GDPR Article 7(3).
+  - Lens(es): data-privacy + email-deliverability · confidence: factual
+  - Fix: Check canSendPromotional() before sending each drip/cron email.
+- **PRIV-006 — 10+ promotional email templates lack unsubscribe link**  `emails/Drip1Welcome.tsx:9`
+  - Issue: Layout only renders unsubscribe when promotional={true} and userId are passed. Only BonusGranted passes them.
+  - Consequence: Marketing emails without unsubscribe violate CAN-SPAM, GDPR, UK PECR, CASL.
+  - Lens(es): data-privacy + email-deliverability · confidence: factual
+  - Fix: Pass promotional={true} and userId to Layout in all marketing email templates.
+- **PRIV-008 — PostHog analytics runs without consent gate for EU/UK users**  `instrumentation-client.ts:12`
+  - Issue: PostHog initialised unconditionally with no consent check. Privacy policy falsely claims no analytics cookies.
+  - Consequence: GDPR violation and privacy policy misrepresentation.
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Implement consent banner gating PostHog for EU/UK. Update privacy policy.
+- **SEO-001 — Landing page is entirely client-rendered**  `app/page.tsx:1`
+  - Issue: app/page.tsx starts with "use client", making the entire landing page a client component. Crawlers that do not execute JavaScript will see a near-empty HTML shell.
+  - Consequence: The most important page on the site may be invisible to search engines.
+  - Lens(es): seo-discoverability + performance + seo-discoverability · confidence: factual
+  - Fix: Convert app/page.tsx to a server component. Extract interactive parts into small client components.
+
+### High (26)
+- **AI-002 — extract-voice route has no rate limit at all**  `app/api/extract-voice/route.ts:58`
+  - Issue: The /api/extract-voice endpoint calls Anthropic Sonnet but has no rate limit — neither IP-based nor user-based.
+  - Consequence: A single authenticated user could flood this endpoint accumulating significant Anthropic costs with no throttle.
+  - Lens(es): ai-saas-security + code-audit · confidence: factual
+  - Fix: Add both globalIp and per-user rate limiters.
+- **AI-006 — No timeout on Anthropic API calls**  `lib/generation/pipeline.ts:105`
+  - Issue: No Anthropic API call sets a timeout. Default SDK timeout is 10 minutes — far too long for serverless.
+  - Consequence: Slow Anthropic calls hold Vercel functions. Multiple concurrent slow requests could exhaust concurrency limits.
+  - Lens(es): ai-saas-security + scaling-audit · confidence: reasoning
+  - Fix: Set explicit timeouts: 90-120s for Opus, 60s for Sonnet, 30s for Haiku.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **ANL-001 — No login event tracked**  `app/(auth)/login/page.tsx:41`
+  - Issue: Login page fires no analytics event on successful sign-in. No login or sign_in event anywhere in codebase.
+  - Consequence: Cannot measure returning-user frequency, login-method split, or distinguish new vs returning sessions.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Add posthog.capture('login', { method: 'password' | 'google' }) after successful signIn calls.
+- **ANL-003 — No churn or cancellation event on subscription deletion**  `app/api/stripe/webhook/route.ts:191`
+  - Issue: checkout.session.completed fires upgrade.completed PostHog event, but customer.subscription.deleted handler fires no PostHog event.
+  - Consequence: Cannot measure churn rate, time-to-churn, or correlate cancellation with usage patterns.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Add getPostHogServer()?.capture({ event: 'subscription.cancelled' }) in subscription.deleted handler.
+- **CHAIN-003 — Prompt injection to system prompt exfiltration via unprotected AI routes**  `app/api/extract-voice/route.ts:71`
+  - Issue: AI-007 (no injection detection on extract-voice) + AI-011 (three routes lack output leakage checks) + AI-012 (weak 2-match leakage threshold).
+  - Consequence: Attacker extracts full system prompt revealing proprietary two-pass generation logic.
+  - Lens(es): adversary-emulation + ai-saas-security · confidence: reasoning
+  - Fix: Add detectInjection() and containsOutputLeakage() to all three unprotected routes.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **CHAIN-004 — Stored prompt injection via pillar structure poisoning all future generations**  `app/api/generate-pillar-structure/route.ts:68`
+  - Issue: AI-010 (pillar structure no injection detection) + AI-011 (no leakage check) + SEC-005 (articles POST no ownership check).
+  - Consequence: Persistent injection in every future generation for affected project. Cross-user poisoning possible.
+  - Lens(es): adversary-emulation + ai-saas-security + code-audit · confidence: reasoning
+  - Fix: Add detectInjection() on all user-supplied fields in generate-pillar-structure.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **CHAIN-005 — Payment failure exploitation for indefinite free access with bonus doubling**  `app/api/stripe/webhook/route.ts:42`
+  - Issue: COR-004 (no subscription status handling) + COR-012 (no payment_failed handler) + SCALE-004 (no idempotency, bonus doubling) + COR-006 (unrecognized price silent fail).
+  - Consequence: Permanent paid-tier access plus doubled bonus generations from one successful charge.
+  - Lens(es): adversary-emulation + code-audit + scaling-audit · confidence: reasoning
+  - Fix: Add idempotency check (store processed event IDs) in webhook handler.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **CHAIN-006 — Cron endpoint takeover via empty CRON_SECRET enabling mass email manipulation**  `app/api/cron/trial-expiry/route.ts:9`
+  - Issue: OPS-021 (cron auth bypass on empty secret) + PRIV-005 (emails ignore unsubscribe) + SEC-003 (unauthenticated unsubscribe) + OPS-005 (no startup config validation).
+  - Consequence: Attacker triggers mass email blasts then mass-unsubscribes all users, damaging reputation and cutting communication.
+  - Lens(es): adversary-emulation + release-and-ops + data-privacy + email-deliverability · confidence: reasoning
+  - Fix: Add empty-string check on CRON_SECRET at top of each cron handler.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **CHAIN-007 — XSS via AI-generated blog HTML rendered without sanitization**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:2607`
+  - Issue: FE-005 (dangerouslySetInnerHTML no sanitization) + AI-007 (extract-voice no injection detection) + AI-018 (targetKeyword bypasses injection).
+  - Consequence: Stored XSS in dashboard. Script runs in authenticated session, enabling session hijacking and data exfiltration.
+  - Lens(es): adversary-emulation + frontend-robustness + ai-saas-security + code-audit · confidence: reasoning
+  - Fix: Add DOMPurify.sanitize() around blog article HTML before dangerouslySetInnerHTML.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **COR-001 — Account deletion misses roadmap_votes collection**  `app/api/account/delete/route.ts:46`
+  - Issue: The deletion handler does not delete from roadmap_votes which stores per-user vote documents with userId field.
+  - Consequence: After account deletion, orphaned roadmap_votes documents remain. GDPR compliance gap (incomplete data deletion).
+  - Lens(es): code-audit + data-privacy · confidence: factual
+  - Fix: Add roadmap_votes to the collections array in the account deletion handler.
+- **COR-002 — Account export misses bug_reports and roadmap_votes**  `app/api/account/export/route.ts:29`
+  - Issue: The data export does not include bug_reports or roadmap_votes.
+  - Consequence: Incomplete data export under GDPR Article 20 right to data portability.
+  - Lens(es): code-audit + data-privacy · confidence: factual
+  - Fix: Add queries for bug_reports and roadmap_votes to the export.
+- **COR-004 — Webhook subscription.updated does not handle plan downgrades or status changes**  `app/api/stripe/webhook/route.ts:169`
+  - Issue: The handler does not check subscription status field (past_due, unpaid, canceled, paused). A subscription with failed payment keeps the user on their paid plan.
+  - Consequence: Users with failed payments continue to have full paid-plan access for weeks.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Check sub.status and downgrade on past_due/unpaid/canceled.
+- **COR-006 — Webhook handler silently swallows unrecognized plan from price ID**  `app/api/stripe/webhook/route.ts:84`
+  - Issue: If planFromPriceId returns null, the handler breaks with console.error and returns 200 to Stripe. User paid but stays on free plan.
+  - Consequence: Customers who pay with an unrecognized price ID will not get upgraded. Stripe considers it delivered and will not retry.
+  - Lens(es): code-audit · confidence: reasoning
+  - Fix: Return 500 so Stripe retries, or store the event for manual review. Send an alert.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **EMAIL-001 — No bounce or complaint webhook processing**  `lib/email.ts`
+  - Issue: No Resend webhook endpoint to receive bounce or complaint events. App sends email but never listens for delivery feedback. No suppression list.
+  - Consequence: Hard-bounced and spam-complained addresses continue receiving email indefinitely, eroding sender reputation.
+  - Lens(es): email-deliverability · confidence: factual
+  - Fix: Create app/api/webhooks/resend/route.ts that receives Resend webhook events and writes to suppressedEmails collection.
+- **EMAIL-003 — Unsubscribe does not cancel pending scheduled emails**  `app/api/email/unsubscribe/route.ts:14`
+  - Issue: Unsubscribe handler sets emailPrefs.promotions to false but does not cancel scheduled drip/re-engagement emails already queued in Resend.
+  - Consequence: After unsubscribing, users continue receiving remaining scheduled emails.
+  - Lens(es): email-deliverability · confidence: factual
+  - Fix: After setting emailPrefs, read and cancel scheduledEmailIds from dripSequence and reengagement.
+- **OPS-021 — Cron auth bypassable if CRON_SECRET is empty**  `app/api/cron/trial-expiry/route.ts:9`
+  - Issue: Cron endpoints check Bearer token but not for empty/undefined CRON_SECRET.
+  - Consequence: Empty secret makes auth trivially bypassable.
+  - Lens(es): release-and-ops · confidence: reasoning
+  - Fix: Add guard: if (!process.env.CRON_SECRET) return 500.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **OPS-022 — Security headers in proxy.ts but no middleware.ts wires them**  `proxy.ts:1`
+  - Issue: HSTS, CSP, X-Frame-Options defined in proxy.ts but no middleware.ts exists. Dead code.
+  - Consequence: Production may be missing security headers.
+  - Lens(es): release-and-ops + security · confidence: reasoning
+  - Fix: Create middleware.ts or move headers to next.config.ts.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **PRIV-009 — Privacy policy omits PostHog and Resend as data processors**  `app/privacy/page.tsx:64`
+  - Issue: Section 5 lists 4 processors but omits PostHog and Resend which receive PII.
+  - Consequence: Transparency violation under GDPR Article 13(1)(e).
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Add PostHog and Resend to Data Sharing section.
+- **PRIV-010 — Privacy policy falsely claims no analytics cookies**  `app/privacy/page.tsx:104`
+  - Issue: Section 8 claims no analytics cookies but PostHog uses localStorage/tracking.
+  - Consequence: Provable dishonesty in privacy policy.
+  - Lens(es): data-privacy + PRIV-008 + analytics-and-instrumentation · confidence: factual
+  - Fix: Update section 8 to describe PostHog accurately.
+- **PRIV-014 — No explicit marketing email consent at signup**  `app/api/auth/create-user/route.ts:74`
+  - Issue: User doc created without emailPrefs. Defaults to opted-in. Drip emails scheduled without consent.
+  - Consequence: Violates GDPR Article 6(1)(a) for EU/UK users.
+  - Lens(es): data-privacy · confidence: reasoning
+  - Fix: Add marketing consent checkbox at signup.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **PRIV-021 — Account deletion does not cancel scheduled Resend emails**  `app/api/account/delete/route.ts:34`
+  - Issue: Deletion does not cancel scheduled Resend emails. Webhook correctly cancels on upgrade but deletion does not.
+  - Consequence: Deleted user may receive marketing emails after deletion.
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Read scheduledEmailIds before deletion and cancel each.
+- **SCALE-002 — TTL field set on generation docs but no TTL policy configured in Firestore**  `app/api/generate/route.ts:487`
+  - Issue: Generation documents receive a ttl field but no Firestore TTL policy is configured in the repo.
+  - Consequence: Pro-tier generation documents with expired TTLs are never deleted. Collection grows unboundedly.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Run gcloud firestore fields ttls update ttl --collection-group=generations --enable-ttl.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **SCALE-009 — Upstash Redis failure not handled — rate limiting is a hard dependency**  `lib/rate-limit.ts:6`
+  - Issue: No try/catch around rate limit calls. Upstash outage takes down all rate-limited endpoints.
+  - Consequence: Complete outage of generation, signup, and other rate-limited routes during Upstash outage.
+  - Lens(es): scaling-audit · confidence: factual
+  - Fix: Wrap rate limit calls in try/catch and fail open with logging.
+- **SCALE-015 — No error tracking service — errors only in Vercel runtime logs**  `lib/logger.ts:4`
+  - Issue: All logging uses console.error. No Sentry/Bugsnag. Vercel logs have limited retention and no alerting.
+  - Consequence: Errors discovered reactively. Production outage could run hours unnoticed.
+  - Lens(es): scaling-audit · confidence: factual
+  - Fix: Integrate Sentry free tier with @sentry/nextjs. Set up error rate spike alerts.
+- **SEC-001 — Path traversal in carousel image/download endpoints**  `app/api/carousel/image/[id]/route.ts:19`
+  - Issue: The [id] parameter from the URL is used directly in path.join(tmpdir(), 'carousel', batchId, filename) without sanitization. An attacker can supply path traversal sequences in the id parameter.
+  - Consequence: An attacker could read arbitrary files from the server filesystem (Vercel serverless function container), potentially including environment variables, source code, or temporary files from other requests.
+  - Lens(es): code-audit · confidence: reasoning
+  - Fix: Validate that batchId matches a strict pattern (e.g. /^[a-zA-Z0-9_-]+$/) and reject requests with path separator characters. Also add auth checks.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+- **SEC-007 — Stripe webhook does not use idempotency keys for Firestore writes**  `app/api/stripe/webhook/route.ts:42`
+  - Issue: Stripe may deliver the same webhook event multiple times. The handler directly updates Firestore on each delivery without checking if the event has already been processed. Bonus generation grants could be doubled.
+  - Consequence: A replayed webhook could grant double bonus generations from the launch promo.
+  - Lens(es): code-audit + scaling-audit · confidence: reasoning
+  - Fix: Store processed event IDs in Firestore or Redis and check at the start of the handler.
+  - ⚠ reasoning finding — confirm the inference against the code before acting.
+
+### Medium (118)
+- **A11Y-001 — No skip navigation link**  `app/layout.tsx:114`
+  - Issue: There is no skip-to-content link at the top of the page. The fixed site nav and dashboard nav contain multiple links that keyboard-only users must tab through on every page load before reaching main content.
+  - Consequence: Keyboard and screen-reader users must tab through all navigation links (7+ in SiteNav, 8+ in dashboard nav) on every page load before reaching the main content area. Violates WCAG 2.4.1 (Bypass Blocks).
+  - Lens(es): accessibility · confidence: factual · severity calibrated (No skip navigation link — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Add a visually-hidden skip link as the first focusable element in body: `<a href="#main-content" class="sr-only focus:not-sr-only ...">Skip to content</a>`. Add `id="main-content"` to the `<main>` element in each layout.
+- **A11Y-002 — Modals lack focus trap and ARIA dialog role**  `app/(dashboard)/dashboard/page.tsx:600`
+  - Issue: All modal dialogs (confirm trash, confirm delete, vote confirm, upgrade CTA, bug report) are rendered as plain `<div>` overlays without `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, or a focus trap. Focus can escape behind the backdrop via Tab.
+  - Consequence: Screen readers do not announce these as dialogs. Keyboard users can tab behind the modal into the obscured page content, creating confusion and a partial keyboard trap. Violates WCAG 4.1.2 (Name, Role, Value) and 2.4.3 (Focus Order).
+  - Lens(es): accessibility · confidence: factual · severity calibrated (Modals lack focus trap/ARIA — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Add `role="dialog"`, `aria-modal="true"`, and `aria-labelledby` pointing to the modal heading on every modal container div. Implement a focus trap (e.g., using `focus-trap-react` or a manual trap) that constrains Tab/Shift+Tab within the modal. Return focus to the trigger element on close.
+- **A11Y-003 — No live regions for async status changes**  `app/(dashboard)/dashboard/page.tsx`
+  - Issue: Dynamic status updates (generation completing, project saved, error banners appearing, form submission success/failure) are not announced to assistive technology. No `aria-live` regions, `role="alert"`, or `role="status"` are used anywhere in application code.
+  - Consequence: Screen-reader users are not informed when content generation completes, when errors occur, or when form actions succeed. They must manually search for changes they cannot see. Violates WCAG 4.1.3 (Status Messages).
+  - Lens(es): accessibility · confidence: factual · severity calibrated (No live regions for async status — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Add `role="status"` or `aria-live="polite"` to the container that holds loading/success/error states for generation, form submissions, and toast messages. Add `role="alert"` to error banners (ErrorBanner component). Ensure the toast library (sonner) has a live region wrapper.
+- **A11Y-004 — ToggleChip and SingleSelectRow lack pressed/checked state**  `components/ui/ToggleChip.tsx:19`
+  - Issue: Toggle buttons (ToggleChip, SingleSelectRow, PlatformSelect chips) communicate selected state only through colour. They lack `aria-pressed` (for toggles) or `role="radio"`/`aria-checked` (for single-select groups), so screen readers announce them all as plain buttons with no selection state.
+  - Consequence: Screen-reader users cannot determine which platforms, vocabulary items, or options are currently selected. Violates WCAG 4.1.2 (Name, Role, Value) and 1.3.1 (Info and Relationships).
+  - Lens(es): accessibility · confidence: factual · severity calibrated (ToggleChip lacks pressed/checked state — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Add `aria-pressed={active}` to ToggleChip. For SingleSelectRow, wrap buttons in a `role="radiogroup"` with `aria-label`, and give each button `role="radio"` with `aria-checked`. For PlatformSelect, add `aria-pressed` to each platform chip button.
+- **A11Y-005 — Decorative SVG icons missing aria-hidden**  `app/page.tsx:314`
+  - Issue: Numerous inline SVG icons on the landing page (pain point cards, how-it-works section, feature cards) and dashboard (trash icons, star icons, warning triangle in ErrorBanner) lack `aria-hidden="true"`. Some decorative SVGs in the landing page have no role or hidden attribute at all.
+  - Consequence: Screen readers may attempt to announce SVG path data or empty elements, creating noise and confusion. Violates WCAG 1.1.1 (Non-text Content) for decorative images.
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Add `aria-hidden="true"` to all decorative SVGs that are adjacent to text labels. For icon-only buttons that already have an `aria-label`, the SVG should have `aria-hidden="true"` (some like ThemeToggle and AutoplayVideoSection already do this correctly).
+- **A11Y-006 — Icon-only buttons lack accessible names**  `app/(dashboard)/dashboard/page.tsx:357`
+  - Issue: Several icon-only buttons use only `title` attributes (duplicate project, move to trash on dashboard) or have no accessible name at all (ErrorBanner dismiss button, BugReportModal close button). The `title` attribute is not reliably exposed by all screen readers as the accessible name.
+  - Consequence: Screen readers announce these buttons as empty or with generic labels like 'button', making it impossible for non-sighted users to understand their purpose. Violates WCAG 4.1.2 (Name, Role, Value).
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Replace `title` with `aria-label` on icon-only buttons (or add `aria-label` alongside `title`). Add `aria-label="Dismiss error"` to the ErrorBanner close button and `aria-label="Close"` to the BugReportModal close button.
+- **A11Y-007 — Dashboard nav lacks landmark label**  `app/(dashboard)/layout.tsx:45`
+  - Issue: The dashboard layout uses a `<nav>` element but does not give it an `aria-label` to distinguish it from the site nav. The SiteNav component also uses `<nav>` without an `aria-label`. When multiple `<nav>` landmarks exist on the same page, they must be labelled.
+  - Consequence: Screen readers list both navigation landmarks as 'navigation' with no way to distinguish between them. Violates WCAG 1.3.1 (Info and Relationships) best practice for multiple landmarks of the same type.
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Add `aria-label="Main navigation"` to SiteNav's `<nav>` and `aria-label="Dashboard navigation"` to the dashboard layout's `<nav>`.
+- **A11Y-008 — Mobile nav links hidden but still in tab order**  `components/site/SiteNav.tsx:34`
+  - Issue: The SiteNav component hides several links on mobile using `hidden md:block` via CSS (`navLinkClass`). These links become `display:none` on small screens, which does remove them from tab order. However, the 'Sign in' link (line 73) uses the same pattern — if these were done with visibility/opacity instead of display:none, they would remain focusable. Also, there is no mobile menu toggle, meaning on mobile the only navigation is 'Start free' — all other nav links (How it works, Features, Pricing, Blog, Sign in) are completely inaccessible.
+  - Consequence: Mobile users have no access to the primary navigation links. They can only access 'Start free' and the logo. The footer provides some alternative, but core navigation (How it works, Features, Pricing) is missing on mobile. Violates WCAG 2.4.5 (Multiple Ways).
+  - Lens(es): accessibility · confidence: reasoning
+  - Fix: Add a mobile hamburger menu button that toggles a slide-out or dropdown menu containing all nav links. Ensure the toggle button has an accessible label and the menu is keyboard-navigable.
+- **A11Y-009 — Waitlist email input has no visible or programmatic label**  `app/page.tsx:197`
+  - Issue: The waitlist email input in the landing page has only a `placeholder` attribute ('you@example.com') but no `<label>`, `aria-label`, or `aria-labelledby`. Placeholder text disappears on input and is not a substitute for a label.
+  - Consequence: Screen-reader users may hear only 'edit text' or the placeholder, which disappears once they start typing. Violates WCAG 1.3.1 (Info and Relationships) and 3.3.2 (Labels or Instructions).
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Add `aria-label="Email address"` to the input, or add a visually hidden `<label>` element associated via `htmlFor`/`id`.
+- **A11Y-010 — Error messages not programmatically associated with inputs**  `app/(auth)/login/page.tsx:85`
+  - Issue: Form error messages on login, signup, and reauth pages are rendered as standalone `<p>` elements. They are not linked to the relevant input via `aria-describedby` or `aria-errormessage`. The error text relies on visual proximity and colour alone.
+  - Consequence: Screen-reader users are not informed which field caused the error, or that an error has occurred at all, unless they navigate to the error paragraph manually. Violates WCAG 3.3.1 (Error Identification).
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Give each error `<p>` an `id` (e.g., `id="login-error"`) and add `aria-describedby="login-error"` to the relevant input. Also add `role="alert"` to the error paragraph so it is announced immediately when it appears.
+- **A11Y-011 — Custom Select dropdown missing keyboard arrow navigation**  `components/ui/Select.tsx:57`
+  - Issue: The custom Select component implements a listbox pattern with `role="listbox"` and `role="option"`, and supports Escape to close. However, it does not implement Up/Down arrow key navigation between options, Home/End, or type-ahead search, which are expected in the ARIA listbox pattern.
+  - Consequence: Keyboard-only users must tab through each option button rather than using arrow keys, which is the expected interaction for a listbox. This is inconsistent with native `<select>` behavior. Violates WCAG 2.1.1 (Keyboard) partially — the control works but does not follow the expected interaction pattern.
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Implement arrow key navigation within the listbox: maintain an active-descendant index, move it with ArrowUp/Down, select on Enter. Alternatively, replace with a native `<select>` element styled with CSS, which provides full keyboard support for free.
+- **A11Y-012 — Hover-only project action buttons unreachable by keyboard**  `app/(dashboard)/dashboard/page.tsx:356`
+  - Issue: The duplicate and trash buttons on project cards are hidden with `opacity-0 group-hover:opacity-100`. They only appear on mouse hover. While the buttons remain in the DOM and technically focusable, they are invisible when focused via keyboard, providing no visual feedback.
+  - Consequence: Keyboard users can tab to these buttons but cannot see them since they only appear on hover. They may not know the buttons exist. Violates WCAG 2.4.7 (Focus Visible) and 1.3.1 (Info and Relationships).
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Add `group-focus-within:opacity-100` alongside the hover variant so buttons become visible when any element inside the card receives keyboard focus. E.g.: `opacity-0 group-hover:opacity-100 group-focus-within:opacity-100`.
+- **A11Y-013 — Usage bar and status rely on colour alone**  `app/(dashboard)/dashboard/page.tsx:411`
+  - Issue: The usage progress bar in the dashboard uses colour changes (sage to rose to red) as the sole indicator of usage severity. The usage counter in the top nav similarly changes from grey to amber to red based on thresholds. No text label, icon, or pattern supplements the colour change.
+  - Consequence: Colour-blind users cannot distinguish between normal, warning, and critical usage states. Violates WCAG 1.4.1 (Use of Color).
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Add a text label next to the progress bar ('Used: 12/15') that already exists but is styled differently. Add an icon or text indicator for warning/critical states (e.g., a warning icon when over 80%, or text like 'Near limit').
+- **A11Y-014 — Potential low contrast on hint/faint text**  `app/globals.css:14`
+  - Issue: The colour token `--navy-hint: #8E9BAE` is used extensively for secondary text on the cream background (`--white: #FAF7F5`). This combination yields a contrast ratio of approximately 2.8:1, which fails WCAG AA for normal text (minimum 4.5:1). Similarly, `--navy-faint: #5E6D82` on `--white: #FAF7F5` is approximately 4.3:1, borderline failing for small text.
+  - Consequence: Users with low vision or in bright environments cannot read hint text (timestamps, 'Step X of Y', input placeholders, platform labels). Violates WCAG 1.4.3 (Contrast Minimum).
+  - Lens(es): accessibility · confidence: reasoning · severity calibrated (Low contrast on hint text — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Darken `--navy-hint` to at least #6B7A8C (approximately 4.5:1) for any text that conveys information. For truly decorative or redundant labels, the current value is acceptable. Audit all uses of `--navy-hint` and `--navy-faint` to ensure informational text meets 4.5:1.
+- **A11Y-015 — FAQ section not using semantic disclosure elements**  `app/page.tsx:913`
+  - Issue: The FAQ accordion on the landing page uses custom button/div toggling with state. It does not use `<details>`/`<summary>` or ARIA accordion attributes (`aria-expanded`, `aria-controls`) to communicate the expanded/collapsed state to assistive technology.
+  - Consequence: Screen-reader users cannot determine whether an FAQ item is expanded or collapsed. The button gives no indication that it controls a content panel. Violates WCAG 4.1.2 (Name, Role, Value).
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Add `aria-expanded={faqOpen === i}` to each FAQ toggle button. Add an `id` to the answer panel and `aria-controls` pointing to it on the button. Alternatively, use native `<details>`/`<summary>` elements.
+- **A11Y-017 — ReauthModal autofocus without managing focus return**  `components/ui/ReauthModal.tsx:58`
+  - Issue: The ReauthModal uses `autoFocus` on the password input to move focus into the modal when it appears, but it has no focus trap and does not return focus to the previously-focused element when the modal closes (since it closes by clearing sessionExpired state).
+  - Consequence: After re-authentication, focus is lost and may jump to the top of the page. Keyboard users lose their place. Violates WCAG 2.4.3 (Focus Order).
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Add `role="dialog"`, `aria-modal="true"`, a focus trap, and focus return logic. Store a ref to the previously focused element on mount and call `.focus()` on it when the modal unmounts.
+- **A11Y-018 — No automated accessibility testing in CI**  `package.json`
+  - Issue: The project has no automated accessibility testing tooling installed. There is no `jest-axe`, `@axe-core/react`, `axe-playwright`, or similar library in the dependency tree. No accessibility-focused test files exist.
+  - Consequence: Regressions in accessibility are not caught by CI. Issues like missing alt text, missing labels, and broken ARIA patterns can ship without detection. This makes all other findings more likely to regress after manual fixes.
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Install `jest-axe` (or `@axe-core/react` for runtime checks) and add axe assertions to existing component tests. At minimum, create a smoke test that renders key pages and runs `expect(await axe(container)).toHaveNoViolations()`. Add an axe Lighthouse CI check to the deployment pipeline.
+- **AI-001 — Upstash rate limiter has no explicit fail-open/fail-closed configuration**  `lib/rate-limit.ts:23`
+  - Issue: Upstash Ratelimit SDK defaults to fail-open when Redis is unreachable. No override configured.
+  - Consequence: If Upstash Redis goes down, all rate limits silently stop enforcing. Unlimited requests during outage.
+  - Lens(es): ai-saas-security · confidence: reasoning · severity calibrated (No global spend ceiling — code not re-read during verification stage. Capped pending verification.)
+  - Fix: For AI endpoints, wrap limit() in try-catch that defaults to { success: false } (fail-closed).
+- **AI-003 — fetch-website-voice and generate-pillar-structure lack per-user rate limits**  `app/api/fetch-website-voice/route.ts:67`
+  - Issue: Both have global IP rate limit but no per-user limit. A user can send 200 req/min to each AI endpoint.
+  - Consequence: Significantly more permissive than the 20/min per-user limit on generation routes.
+  - Lens(es): ai-saas-security · confidence: factual
+  - Fix: Add per-user rate limiter to both routes.
+- **AI-004 — No global daily spend ceiling for paid tiers**  `app/api/generate/route.ts:200`
+  - Issue: FREE_TIER_DAILY_CEILING_USD only applies when user.plan === 'free'. Paid tiers have no daily global spend ceiling.
+  - Consequence: Paid users could consume the entire Anthropic monthly budget. No circuit breaker for total platform spend.
+  - Lens(es): ai-saas-security · confidence: factual · severity calibrated (No global daily spend ceiling for paid tiers — not re-verified during adversarial stage. Capped pending verification.)
+  - Fix: Add a global daily spend ceiling that applies to ALL requests regardless of plan.
+- **AI-005 — generate-ad and generate-blog bypass the free-tier daily ceiling check**  `app/api/generate-ad/route.ts:24`
+  - Issue: The FREE_TIER_DAILY_CEILING kill switch only exists in /api/generate. Ad and blog routes do not track costs in daily stats.
+  - Consequence: Daily stats undercount actual Anthropic spend. Ceiling and alert thresholds are blind to ad/blog costs.
+  - Lens(es): ai-saas-security · confidence: factual
+  - Fix: Extract daily stats tracking into a shared function called from all AI routes.
+- **AI-007 — extract-voice has no prompt injection detection**  `app/api/extract-voice/route.ts:71`
+  - Issue: User-supplied content (up to 15K chars) passed to Anthropic without detectInjection() or XML isolation.
+  - Consequence: Attacker can inject prompt instructions to manipulate voice extraction output.
+  - Lens(es): ai-saas-security · confidence: factual · severity calibrated (extract-voice injection detection — code not re-read during verification stage. Capped pending verification.)
+  - Fix: Add detectInjection() check and XML isolation tags on content.
+- **AI-008 — fetch-website-voice has no injection detection on fetched HTML**  `app/api/fetch-website-voice/route.ts:131`
+  - Issue: Fetched page content passes to Anthropic without detectInjection() or XML isolation. Indirect injection vector.
+  - Consequence: Attacker can host a page with injection payloads that survive HTML extraction and manipulate voice profile.
+  - Lens(es): ai-saas-security · confidence: factual
+  - Fix: Add detectInjection() on extracted text and XML isolation tags.
+- **AI-010 — generate-pillar-structure passes unsanitized input without injection detection**  `app/api/generate-pillar-structure/route.ts:68`
+  - Issue: User fields (label, hint, projectName, etc.) passed to AI without detectInjection() or XML isolation. Creates persistent indirect injection vector.
+  - Consequence: Attacker-crafted pillar structure becomes part of every subsequent generation prompt.
+  - Lens(es): ai-saas-security · confidence: factual
+  - Fix: Add detectInjection() and XML isolation. Add containsOutputLeakage() on response.
+- **AI-011 — Three AI routes lack output leakage checks**  `app/api/extract-voice/route.ts:83`
+  - Issue: extract-voice, fetch-website-voice, and generate-pillar-structure return AI output without containsOutputLeakage() check.
+  - Consequence: Successful prompt injection could output system prompt content returned directly to client.
+  - Lens(es): ai-saas-security · confidence: factual · severity calibrated (Only 2 routes affected (extract-voice, generate-pillar-structure), not 3. generate-voice route does not exist. Reduced scope.)
+  - Fix: Add containsOutputLeakage() checks on AI response text in all three routes.
+- **AI-015 — No cost tracking for ad, blog, voice, or pillar generation**  `app/api/generate-ad/route.ts:283`
+  - Issue: Only /api/generate tracks costs in daily stats. Other AI routes do not aggregate costs.
+  - Consequence: Daily spend monitoring underestimates actual Anthropic spend. Ceilings and alerts are incomplete.
+  - Lens(es): ai-saas-security · confidence: factual · severity calibrated (No cost tracking for ad/blog/voice/pillar generation — not re-verified during adversarial stage. Capped pending verification.)
+  - Fix: Extract daily stats aggregation into shared function called from all AI routes.
+- **AI-020 — Blog outline step does not count against generation quota**  `app/api/generate-blog/route.ts:117`
+  - Issue: Outline step makes Anthropic Sonnet call without checkAndReserveUsage(). Unlimited outlines possible.
+  - Consequence: At 20 req/min rate limit, 40K tokens per minute in uncapped Sonnet costs.
+  - Lens(es): ai-saas-security + code-audit · confidence: factual · severity calibrated (Blog outline quota bypass — code not re-read during verification stage. Capped pending verification.)
+  - Fix: Split the 2-generation blog cost across both steps: outline costs 1 generation credit, draft costs 1 generation credit (total still 2 per blog post). In the outline step, call checkAndReserveUsage(userId, 1) before generating. In the draft step, change blogCost from planLimits.blogGenCost (2) to 1. This prevents outline spam while keeping the total cost per blog at 2 generations.
+- **AI-021 — No per-user daily dollar spend cap**  `lib/usage-admin.ts:1`
+  - Issue: Usage tracks generation count only, not dollar spend. Agency user can consume 30x more dollars per generation via blog vs tweet.
+  - Consequence: A single user could account for majority of total platform spend without any alert.
+  - Lens(es): ai-saas-security · confidence: reasoning
+  - Fix: Add per-user dollar spend tracking alongside generation count.
+- **AI-022 — No concurrent request limiting per user**  `app/api/generate/route.ts:49`
+  - Issue: No concurrent request limit. Rate limiter allows 20 req/60s but all 20 could be in-flight simultaneously.
+  - Consequence: 20 simultaneous requests × 10 platforms = 200 concurrent Opus calls could exhaust shared API key rate limit.
+  - Lens(es): ai-saas-security · confidence: reasoning
+  - Fix: Add concurrent request counter per user using Redis INCR/DECR.
+- **ANL-004 — No explicit activation event defined**  `app/api/generate/route.ts:268`
+  - Issue: No distinct activation or first_generation event that fires only once per user. generation.completed exists but requires compound filter for first-time analysis.
+  - Consequence: Single most important SaaS metric (activation rate) harder to track and dashboard.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: In generate route, check if generationsUsed was 0 before this request, if so fire user.activated event.
+- **ANL-005 — Inconsistent event naming conventions across client and server**  `app/(auth)/signup/page.tsx:89`
+  - Issue: Event names use at least three different conventions: flat lowercase (signup), snake_case (button_clicked), dot-namespaced (generation.started).
+  - Consequence: Fragmented naming makes PostHog event list harder to navigate and creates duplicate-meaning risk.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Standardise on dot-namespaced object.action for all custom events. Create lib/analytics-events.ts with all event names.
+- **ANL-007 — PII (email, name) sent in posthog.identify without consent gate**  `lib/auth-context.tsx:78`
+  - Issue: posthog.identify sends user email and name as person properties unconditionally. No consent check, no opt-out mechanism.
+  - Consequence: PII sent to third-party analytics without justification. Increases surface area for DSARs.
+  - Lens(es): analytics-and-instrumentation + data-privacy · confidence: reasoning
+  - Fix: Remove email and name from identify call properties. Use only userId.
+- **ANL-009 — Email verification step missing from signup funnel**  `app/(auth)/verify-email/page.tsx`
+  - Issue: Neither verify-email page nor complete-verification API emit any PostHog events. No email_verification events.
+  - Consequence: Signup-to-dashboard funnel has invisible step. 10-30% signup loss at verification is unmeasured.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Add email_verification.page_viewed, email_verification.resent, and email_verification.completed events.
+- **ANL-010 — Trial activation and expiry not tracked**  `app/api/trial/activate/route.ts`
+  - Issue: Trial activation and expiry endpoints have no PostHog instrumentation.
+  - Consequence: Cannot measure trial conversion rate, trial-to-activation time.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Add trial.activated, trial.expired, and trial.converted PostHog events.
+- **ANL-013 — No tracking plan or event catalog exists**  `instrumentation-client.ts`
+  - Issue: Events defined inline at each capture site with string literals. No centralised tracking plan or TypeScript constants.
+  - Consequence: Event names drift, properties inconsistent, no single source of truth for what is tracked.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Create lib/analytics-events.ts with const EVENTS object and TypeScript types for each event.
+- **COR-005 — generate-ad reserves N generations upfront but does not refund partial failures**  `app/api/generate-ad/route.ts:115`
+  - Issue: Full N-generation cost is charged even when only some platforms succeed. Refund only triggers when ALL platforms fail.
+  - Consequence: Users are overcharged on quota when some ad platforms fail.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Count successful platforms and refund the difference.
+- **COR-011 — Blog outline step does not count against usage quota**  `app/api/generate-blog/route.ts:117`
+  - Issue: The outline step calls Anthropic Sonnet but does not reserve or charge any usage quota. Users can spam unlimited outlines.
+  - Consequence: Unbounded Anthropic API cost from outline step without quota deduction.
+  - Lens(es): code-audit + ai-saas-security · confidence: factual
+  - Fix: Split the 2-generation blog cost across both steps: outline costs 1 generation credit, draft costs 1 generation credit (total still 2 per blog post). In the outline step, call checkAndReserveUsage(userId, 1) before generating. In the draft step, change blogCost from planLimits.blogGenCost (2) to 1. This prevents outline spam while keeping the total cost per blog at 2 generations.
+- **COR-012 — Webhook handler does not handle invoice.payment_failed event**  `app/api/stripe/webhook/route.ts:42`
+  - Issue: No handler for invoice.payment_failed. No proactive response to payment failures.
+  - Consequence: Users with failed payments keep paid access for weeks. No notification sent.
+  - Lens(es): code-audit + scaling-audit · confidence: factual
+  - Fix: Add invoice.payment_failed handler that sends email and optionally sets a flag.
+- **EMAIL-005 — No List-Unsubscribe header on marketing emails**  `lib/email.ts:34`
+  - Issue: sendEmail() does not set List-Unsubscribe or List-Unsubscribe-Post headers.
+  - Consequence: Missing headers reduce trust signals. Gmail displays unsubscribe button when header present.
+  - Lens(es): email-deliverability · confidence: factual
+  - Fix: Add List-Unsubscribe headers to Resend send call for promotional emails.
+- **EMAIL-006 — Transactional and marketing email share same sending identity**  `lib/email.ts:4`
+  - Issue: Both transactional and marketing emails send from splitpost.io with no subdomain separation.
+  - Consequence: Marketing reputation damage affects transactional deliverability (verification links, trial warnings).
+  - Lens(es): email-deliverability · confidence: reasoning
+  - Fix: Set up marketing subdomain (mail.splitpost.io) with own SPF/DKIM/DMARC.
+- **EMAIL-008 — No retry logic for transient send failures**  `lib/email.ts:33`
+  - Issue: sendEmail() makes single attempt. On transient failure, email is permanently lost.
+  - Consequence: Transient infrastructure failures silently drop emails including critical transactional messages.
+  - Lens(es): email-deliverability · confidence: factual
+  - Fix: Add retry with exponential backoff for 5xx/network errors.
+- **EMAIL-009 — Welcome email sent fire-and-forget without awaiting result**  `app/api/email/welcome/route.ts:14`
+  - Issue: Welcome email route calls sendEmail() without await. Response returned before send completes.
+  - Consequence: Send failures silently swallowed. Serverless function may terminate before promise resolves.
+  - Lens(es): email-deliverability · confidence: factual
+  - Fix: Add await and check result before returning success.
+- **EMAIL-010 — No physical address in marketing email footer**  `emails/components/Layout.tsx:78`
+  - Issue: Email footer contains no physical mailing address. CAN-SPAM requires valid physical postal address.
+  - Consequence: CAN-SPAM violation for US recipients. Spam filters may score lower.
+  - Lens(es): email-deliverability · confidence: factual
+  - Fix: Add physical mailing address to Layout footer for marketing emails.
+- **EMAIL-011 — SPF/DKIM/DMARC configuration not verifiable from code**  `lib/email.ts:4`
+  - Issue: DNS authentication records cannot be verified from repository.
+  - Consequence: If not configured, all email at risk of being junked.
+  - Lens(es): email-deliverability · confidence: reasoning
+  - Fix: Verify SPF, DKIM, DMARC via DNS lookup or Resend dashboard.
+- **FE-001 — Dashboard loadProjects has no error handling**  `app/(dashboard)/dashboard/page.tsx:59`
+  - Issue: The loadProjects callback calls three Firestore reads via Promise.all but has no try/catch. If any read fails (network error, permission denied), the promise rejects unhandled, loading stays true forever (infinite skeleton), and no error is shown to the user.
+  - Consequence: User sees a permanent loading skeleton with no way to retry or understand what went wrong. The dashboard becomes unusable until page refresh.
+  - Lens(es): frontend-robustness · confidence: factual · severity calibrated (Dashboard loadProjects error handling — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Wrap the Promise.all in a try/catch. In the catch, call setLoading(false) and set an error state so the user sees the ErrorBanner with a retry option.
+- **FE-002 — Trial activate and upgrade buttons lack loading guards**  `app/(dashboard)/dashboard/page.tsx:208`
+  - Issue: The 'Try Pro Free' button (handleTrialActivate) and 'Upgrade to Pro' button (handleUpgrade) are plain <button> elements with no disabled state or loading indicator during the async operation. Both buttons appear in multiple locations on the page (header area lines 208-220, usage widget lines 455-470). A user can click rapidly and fire multiple simultaneous requests.
+  - Consequence: Double-clicking 'Try Pro Free' could attempt to activate the trial twice. Double-clicking 'Upgrade' could create multiple Stripe checkout sessions. The UI gives no feedback that an action is in progress.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Add a loading state for trial activation and upgrade actions. Disable or show a spinner on the buttons while the request is in flight. Use the existing Button component with its loading prop.
+- **FE-003 — Google sign-in button has no loading state**  `app/(auth)/login/page.tsx:120`
+  - Issue: The 'Continue with Google' / 'Sign up with Google' buttons on both the login and signup pages have no loading or disabled state. The handleGoogle function performs reCAPTCHA verification and then Firebase auth, which can take several seconds, but the button remains fully clickable throughout.
+  - Consequence: Users can click the Google button multiple times during the auth flow, potentially triggering multiple popup windows or race conditions in the Firebase auth state. No visual feedback that authentication is in progress.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Add a separate loading state for Google auth (e.g., googleLoading), set it true at the start of handleGoogle and false in finally. Disable the Google button and show a spinner while loading.
+- **FE-004 — Roadmap vote is not truly optimistic and has no rollback**  `components/roadmap/RoadmapView.tsx:47`
+  - Issue: The handleVoteChange function awaits the server response (line 62: if (!res.ok) return) before updating local state (line 67). However, if the request fails (network error or non-ok), the function silently returns with no error shown to the user. The RoadmapItemCard calls onVoteChange synchronously inside a try/finally and immediately sets voting=false (line 57-59), so it does not await the async result either — creating a disconnect between UI state and actual server state.
+  - Consequence: If the vote API fails, the user receives no error feedback. The confirm modal closes, the voting spinner disappears, but the vote state silently did not change. The user thinks they voted but they did not.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Either make handleConfirm await onVoteChange and show an error toast on failure, or make it truly optimistic: update local state immediately before the fetch, then roll back on failure with an error toast.
+- **FE-005 — AI-generated HTML rendered via dangerouslySetInnerHTML without sanitization**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:2607`
+  - Issue: The BlogArticlePreview component renders AI-generated blog HTML directly using dangerouslySetInnerHTML={{ __html: article }} with no client-side sanitization (e.g., DOMPurify). While the server may strip injection vectors, the AI output could contain unexpected HTML that breaks layout or triggers script execution if the model is manipulated.
+  - Consequence: If the AI model outputs malicious or malformed HTML (e.g., unclosed tags, script tags, style overrides), it renders directly in the user's browser inside the dashboard. This could break the page layout or, in a worst case, execute scripts.
+  - Lens(es): frontend-robustness · confidence: reasoning
+  - Fix: Sanitize the HTML with DOMPurify before rendering: dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article) }}. Allow only safe tags (headings, paragraphs, lists, links, strong, em).
+- **FE-006 — No timeout or abort controller on long-running generation requests**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:705`
+  - Issue: The handleGenerate, handleGenerateAd, and handleGenerateBlogDraft functions all use plain fetch() with no AbortController or timeout. These AI generation requests can take 30-60+ seconds. If the server hangs or the connection drops without a clean error, the user is stuck in a permanent generating=true state with the loading animation running indefinitely and no way to cancel.
+  - Consequence: If a generation request hangs (e.g., Vercel timeout, network issue), the user sees an infinite loading spinner with no way to cancel or retry. The generate button stays disabled. The only recovery is a page refresh, which loses all form state not saved to sessionStorage.
+  - Lens(es): frontend-robustness · confidence: factual · severity calibrated (No timeout/abort on generation requests — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Add an AbortController with a reasonable timeout (e.g., 90 seconds). Provide a 'Cancel' button that calls controller.abort(). Handle the AbortError in the catch to clear the generating state gracefully.
+- **FE-008 — Project page initial load has no error state**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:170`
+  - Issue: The useEffect that loads the project (line 170-183) calls getProject(id) without a catch handler. If the Firestore read fails, the promise rejects unhandled. The project will remain null and loading will remain true, showing the skeleton forever. There is no error state or retry mechanism for the initial load.
+  - Consequence: If the project fails to load (network error, Firestore down, permissions), the user sees a permanent loading skeleton with no error message and no way to retry.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Add a .catch() handler that sets loading to false and displays an error state with a retry button.
+- **FE-012 — Voice page auto-save has no retry and swallows errors silently**  `app/(dashboard)/dashboard/projects/[id]/voice/page.tsx:81`
+  - Issue: The voice editor auto-saves on a debounce (every 1500ms after changes). If the save fails (line 99-101), it sets saveState to 'error' and shows a brief 'Save failed' text, but does not retry. If the user continues editing, the next debounce cycle will attempt to save again, but if the failure is persistent (network down), every save attempt fails silently while the user keeps editing, building up unsaved changes. There is no 'unsaved changes' warning on navigation.
+  - Consequence: A user could edit their entire voice profile over several minutes, see 'Save failed' briefly, continue editing, and then navigate away losing all changes. No beforeunload warning, no explicit retry button for the failed save.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Add a beforeunload warning when there are unsaved changes (saveState === 'error' or when debounced payload differs from last saved). Add an explicit retry affordance when save fails. Consider exponential backoff for auto-save retries.
+- **FE-013 — Onboarding Create Project button can be double-clicked**  `components/onboarding/OnboardingWizard.tsx:474`
+  - Issue: The 'Create project' button on the final onboarding step conditionally renders either a LoadingLogo (when saving=true) or the button (when saving=false). However, there is a race window: handleCreate sets saving=true on line 261, but because setState is async in React, a fast double-click can fire handleCreate twice before the re-render hides the button. There is no early return guard (e.g., if (saving) return) at the top of handleCreate.
+  - Consequence: A fast double-click could create two identical projects. The createProject call at line 287 uses a fresh uuid() each time, so two projects with different IDs but identical data would be created.
+  - Lens(es): frontend-robustness · confidence: reasoning
+  - Fix: Add an early return guard at the top of handleCreate: if (saving) return. Alternatively, also add disabled={saving} to the button as a belt-and-suspenders measure.
+- **FE-015 — History page initial load has no error handling**  `app/(dashboard)/dashboard/projects/[id]/history/page.tsx:55`
+  - Issue: The history page's useEffect (line 55-65) calls Promise.all([getProject, getGenerations]) without a catch handler. If either Firestore read fails, the promise rejects unhandled and loading stays true forever.
+  - Consequence: Identical to FE-001: permanent loading skeleton with no error feedback on the history page.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Add a .catch() that sets loading=false and shows an error state.
+- **MOB-002 — Footer social icons are 14x14px — far below 44px touch target minimum**  `components/site/SiteFooter.tsx:73`
+  - Issue: Social media icons (Reddit, Instagram, Mail) use `w-3.5 h-3.5` (14x14px) with no padding on the parent anchor to enlarge the touch target. The anchor elements have no explicit sizing or padding.
+  - Consequence: Mobile users cannot reliably tap these social links. The 14px target is roughly one-third of the recommended 44px minimum, making mis-taps and frustration extremely likely.
+  - Lens(es): mobile-and-responsive + accessibility · confidence: factual · severity calibrated (Footer social icons 14px — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Add `p-2.5` or `min-w-[44px] min-h-[44px] inline-flex items-center justify-center` to the social link anchor elements so the touch target reaches at least 44x44px while keeping the icon visually small.
+- **MOB-003 — Dashboard project card actions only visible on hover**  `app/(dashboard)/dashboard/page.tsx:356`
+  - Issue: Duplicate and trash buttons on project cards use `opacity-0 group-hover:opacity-100`, making them completely invisible on touch devices which have no hover state. There is no tap or long-press alternative to reveal them.
+  - Consequence: Mobile users cannot duplicate or trash projects from the dashboard card view because the action buttons are invisible and unreachable on touch devices.
+  - Lens(es): mobile-and-responsive · confidence: factual · severity calibrated (Dashboard card actions hover-only — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Make actions always visible on mobile: change to `opacity-100 md:opacity-0 md:group-hover:opacity-100` or add a three-dot overflow menu that is always tappable on mobile.
+- **MOB-004 — Ad result copy button only visible on hover**  `components/results/AdResultCard.tsx:74`
+  - Issue: The Copy button on ad results uses `opacity-0 group-hover:opacity-100`, hiding it entirely on touch devices with no alternative disclosure mechanism.
+  - Consequence: Mobile users cannot copy generated ad text because the Copy button never becomes visible on touch devices.
+  - Lens(es): mobile-and-responsive · confidence: factual · severity calibrated (Ad result copy button hover-only — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Make the copy button always visible on mobile: `opacity-100 md:opacity-0 md:group-hover:opacity-100`, or use a persistent icon button.
+- **MOB-005 — Branding panel contrast tooltip is hover-only**  `components/carousel/BrandingPanel.tsx:36`
+  - Issue: The contrast ratio tooltip uses `hidden group-hover:block` to show accessibility information about colour contrast. There is no tap or focus alternative to reveal this content on touch devices.
+  - Consequence: Mobile users in the carousel builder cannot see contrast ratio guidance, potentially leading to inaccessible carousel designs.
+  - Lens(es): mobile-and-responsive + accessibility · confidence: factual
+  - Fix: Replace hover tooltip with a tap-to-toggle popover or use `focus-within:block` alongside hover, e.g. `hidden group-hover:block group-focus-within:block`.
+- **MOB-006 — Dashboard card action buttons are 22px — below 44px touch minimum**  `app/(dashboard)/dashboard/page.tsx:364`
+  - Issue: Duplicate and trash icon buttons on project cards use `p-1.5` padding with 16x16px SVG icons, yielding an effective touch target of approximately 22x22px, well below the 44px minimum.
+  - Consequence: Even if the hover-visibility issue (MOB-003) is fixed, these buttons would still be too small to tap reliably on mobile, causing mis-taps and frustration.
+  - Lens(es): mobile-and-responsive + accessibility · confidence: factual · severity calibrated (Dashboard card buttons 22px — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Increase padding to `p-3` (yielding 40px) or `p-3.5` (yielding 44px), or add `min-w-[44px] min-h-[44px]` to the button element.
+- **MOB-007 — Landing demo carousel pagination buttons are 28px — below touch minimum**  `components/LandingDemo.tsx:289`
+  - Issue: Carousel prev/next buttons use `w-7 h-7` (28x28px), significantly below the 44px touch target minimum.
+  - Consequence: Mobile users viewing the landing page demo carousel will struggle to navigate slides, frequently mis-tapping the small pagination controls.
+  - Lens(es): mobile-and-responsive · confidence: factual
+  - Fix: Increase to `w-11 h-11` (44px) to meet the touch target minimum. Also consider adding swipe gesture support for slide navigation.
+- **MOB-008 — Login and signup forms missing autocomplete attributes**  `app/(auth)/login/page.tsx:89`
+  - Issue: Login email input lacks `autoComplete="email"`, login password lacks `autoComplete="current-password"`, signup name lacks `autoComplete="name"`, signup email lacks `autoComplete="email"`, and signup password lacks `autoComplete="new-password"`.
+  - Consequence: Mobile users must manually type their full email, name, and password on every visit instead of using browser autofill or password manager integration, which is especially painful on mobile keyboards.
+  - Lens(es): mobile-and-responsive · confidence: factual · severity calibrated (Missing autocomplete on auth forms — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Add `autoComplete="email"` to email inputs, `autoComplete="current-password"` to login password, `autoComplete="new-password"` to signup password, `autoComplete="name"` to name input.
+- **MOB-010 — Trigger selector pill buttons are undersized for touch**  `components/generator/TriggerSelector.tsx:117`
+  - Issue: Trigger option buttons use `px-2.5 py-1` with `text-overline` (small text), producing a touch target of roughly 24px height, well below the 44px minimum.
+  - Consequence: Mobile users selecting content triggers in the generation flow will frequently mis-tap the small pill buttons, especially when multiple triggers are close together with only `gap-1.5` spacing.
+  - Lens(es): mobile-and-responsive · confidence: factual
+  - Fix: Increase padding to `px-3 py-2.5` on mobile and increase gap to `gap-2`. Consider using `min-h-[44px]` on each button.
+- **MOB-011 — ToggleChip buttons below 44px touch target**  `components/ui/ToggleChip.tsx:11`
+  - Issue: ToggleChip uses `px-3.5 py-1.5` with `text-body-sm`, producing an effective height of approximately 32px. These chips are used throughout the onboarding wizard for selecting banned phrases, vocab patterns, and other multi-select options.
+  - Consequence: Mobile users in the onboarding flow will find it harder to accurately tap toggle chips, especially when many chips are presented in a wrap layout with tight spacing.
+  - Lens(es): mobile-and-responsive · confidence: factual
+  - Fix: Increase vertical padding to `py-2.5` on mobile to reach at least 44px height: `py-2.5 md:py-1.5`.
+- **MOB-012 — Project detail page nav links are undersized on mobile**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:841`
+  - Issue: The Articles and Edit Voice navigation links use `px-4 py-1.5` producing roughly 32px height buttons. The trash button uses `p-2` with an 18px icon yielding about 34px.
+  - Consequence: Mobile users navigating within a project will have difficulty tapping these compact navigation controls, especially the trash icon button.
+  - Lens(es): mobile-and-responsive · confidence: factual
+  - Fix: Increase to `py-2.5` on mobile for link buttons and `p-3` for the icon button to meet 44px minimum touch targets.
+- **MOB-013 — Button component sm size is only 32px tall**  `components/ui/button.tsx:44`
+  - Issue: The shared Button component's `sm` size variant uses `h-8` (32px), and the `md` variant uses `h-10` (40px). Both are below the 44px touch target minimum. The `icon` variant uses `h-9 w-9` (36px).
+  - Consequence: Any use of Button with size `sm` or `icon` across the app produces touch targets below the recommended minimum. The `md` size at 40px is close but still falls short.
+  - Lens(es): mobile-and-responsive · confidence: reasoning
+  - Fix: Add responsive sizing: `sm: 'h-8 md:h-8 max-md:h-11 ...'` or increase the base `sm` to `h-10` and `icon` to `h-11 w-11`. Alternatively, document that `sm` and `icon` should not be used for primary touch targets on mobile.
+- **MOB-014 — min-h-screen used instead of min-h-dvh for full-height layouts**  `app/(auth)/login/page.tsx:75`
+  - Issue: Multiple pages use `min-h-screen` (which maps to `100vh`) for full-height layouts. On mobile browsers, `100vh` includes the area behind the address bar, causing content to be partially hidden or the layout to jump when the browser chrome appears/disappears.
+  - Consequence: On mobile Safari and Chrome, the login/signup forms and onboarding wizard may have content cut off behind the browser's bottom toolbar, or the layout will shift as the user scrolls and the address bar collapses.
+  - Lens(es): mobile-and-responsive · confidence: reasoning
+  - Fix: Replace `min-h-screen` with `min-h-dvh` (dynamic viewport height) on layouts that use vertical centering or need to fill exactly the visible area. Tailwind v4 supports `min-h-dvh` natively.
+- **OPS-001 — Env var template missing three server-side secrets**  `.env.local.example:1`
+  - Issue: DEMO_HASH_SALT, RECAPTCHA_SECRET_KEY, and ANTHROPIC_API_BASE absent from .env.local.example.
+  - Consequence: Missing vars cause weakened demo isolation or failed recaptcha. Undocumented vars risk misconfigured deploy.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Add all three to .env.local.example with comments.
+- **OPS-002 — STRIPE_WEBHOOK_SECRET non-null assertion without guard**  `app/api/stripe/webhook/route.ts:33`
+  - Issue: process.env.STRIPE_WEBHOOK_SECRET! with no guard. If unset, opaque Stripe SDK error.
+  - Consequence: Misconfigured deploy silently breaks all webhook processing.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Add early guard checking env var.
+- **OPS-005 — No startup config validation — missing env vars fail at runtime**  `lib/firebase-admin.ts:14`
+  - Issue: Required env vars checked at first use, not startup. No central validation.
+  - Consequence: Deploy with missing var starts successfully then fails at runtime.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Create lib/env.ts with validated config object. Fail at startup.
+- **OPS-006 — No staging environment — deploys go straight to production**  `vercel.json:1`
+  - Issue: No staging config, no staging Firebase project or Stripe keys.
+  - Consequence: Code changes go directly to production. Bugs found by real users.
+  - Lens(es): release-and-ops · confidence: reasoning
+  - Fix: Create staging Firebase project and Stripe account. Scope Vercel env vars.
+- **OPS-008 — CI does not gate deploys — failing PRs can be merged and deployed**  `.github/workflows/test.yml:1`
+  - Issue: No evidence deploys are gated on CI success. Vercel deploys on every push by default.
+  - Consequence: PR with failing tests can be merged and immediately deployed.
+  - Lens(es): release-and-ops · confidence: reasoning · severity calibrated (CI exists and runs tests. Branch protection/deploy gating cannot be verified from repo alone. CI is present; gap is the gating mechanism.)
+  - Fix: Enable GitHub branch protection requiring CI checks.
+- **OPS-009 — E2E tests disabled in CI pipeline**  `.github/workflows/test.yml:47`
+  - Issue: E2E test job entirely commented out with TODO.
+  - Consequence: Critical user flows not tested in CI.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Enable E2E tests with required secrets.
+- **OPS-010 — No secret scanning in CI pipeline**  `.github/workflows/test.yml:1`
+  - Issue: No trufflehog/gitleaks/GitHub secret scanning step.
+  - Consequence: Committed secrets pass CI undetected.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Add trufflehog or gitleaks, or enable GitHub secret scanning.
+- **OPS-011 — Firestore rules and indexes have no automated deployment**  `firestore.rules:1`
+  - Issue: Version-controlled but no CI/CD step. Requires manual firebase deploy.
+  - Consequence: Production rules can drift from repo. Security rule changes require manual deploy.
+  - Lens(es): release-and-ops · confidence: factual · severity calibrated (Firestore rules are version-controlled. Manual deploy is standard for early-stage. Blast radius limited to authorization rules.)
+  - Fix: Add CI job for firebase deploy on merge to main.
+- **OPS-015 — Firestore schema changes not reversible — no migration tooling**  `firestore.rules:1`
+  - Issue: Rules expect fields old code may not provide after rollback. No coordination between deploys.
+  - Consequence: Rolling back code after rules change can break writes.
+  - Lens(es): release-and-ops · confidence: reasoning
+  - Fix: Follow expand-contract for rule changes. Add rules to CI.
+- **OPS-019 — No infrastructure-as-code or documented setup runbook**  `vercel.json:1`
+  - Issue: No Dockerfile, no Terraform/Pulumi, no written runbook. Dashboard-configured.
+  - Consequence: Recovery from total infrastructure loss takes hours to days.
+  - Lens(es): release-and-ops · confidence: reasoning
+  - Fix: Create brief setup runbook covering all services.
+- **OPS-020 — Resend API key used without null check — silent failure**  `lib/email.ts:9`
+  - Issue: new Resend(process.env.RESEND_API_KEY) with no null check. SDK accepts undefined.
+  - Consequence: All email operations silently fail if key unset.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Add guard or include in startup validation.
+- **PERF-002 — Google reCAPTCHA loaded globally on every page**  `app/layout.tsx:104`
+  - Issue: The reCAPTCHA script (https://www.google.com/recaptcha/api.js) is loaded via a <script> tag in the root layout's <head>, meaning it is downloaded and executed on every single page load across the entire app -- including dashboard pages, settings, blog posts, and static legal pages where it is never used. reCAPTCHA v3 is only needed on the demo form and possibly signup.
+  - Consequence: Every page load incurs ~150-200KB of additional JS download and execution from Google's reCAPTCHA library. This blocks the main thread during initial load and adds unnecessary third-party network requests on pages that never call reCAPTCHA.
+  - Lens(es): performance · confidence: factual · severity calibrated (reCAPTCHA loaded globally — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Remove the global reCAPTCHA script tag from app/layout.tsx. Instead, load it on-demand only when the demo or signup form is about to be used. Use next/script with strategy="lazyOnload" scoped to the pages that need it, or dynamically inject the script in getRecaptchaToken() if it hasn't been loaded yet.
+- **PERF-003 — Dashboard layout is a full client component preventing SSR**  `app/(dashboard)/layout.tsx:1`
+  - Issue: The entire dashboard layout (including nav, sidebar, and the auth guard) is a "use client" component. This forces all dashboard child pages to also be client-rendered even though they could potentially start server-rendering their shell. The auth check pattern (show loading spinner, then redirect if not authed) means every dashboard navigation shows a blank screen while Firebase Auth resolves.
+  - Consequence: Every dashboard page navigation shows a full-page loading spinner while auth state resolves, then while Firestore queries run. No content is server-rendered. Users see a blank white screen with a loading logo on every navigation.
+  - Lens(es): performance · confidence: reasoning
+  - Fix: Consider using Next.js middleware to validate Firebase auth tokens server-side and redirect unauthenticated users before the page loads. This would allow the dashboard layout shell (nav, sidebar) to be server-rendered. Alternatively, use React Suspense boundaries so the nav renders immediately while auth state resolves, rather than blocking the entire layout behind a loading spinner.
+- **PERF-004 — Usage check runs a Firestore transaction on every dashboard layout mount**  `app/(dashboard)/layout.tsx:19`
+  - Issue: The dashboard layout calls useUsage(user?.id) which triggers checkUsageLimit() -- a full Firestore runTransaction() call -- on every layout mount. This transaction reads the user document and conditionally writes (to reset billing period). This fires on every dashboard page navigation because the layout is a client component that remounts. The same data (generationsUsed, plan limits) is already available on the user object from auth-context.
+  - Consequence: Every dashboard page navigation triggers an unnecessary Firestore transaction (network round-trip to Firestore). This adds latency to the dashboard load and counts against Firestore read quotas. The usage data is redundant with what's already in the user object.
+  - Lens(es): performance · confidence: factual
+  - Fix: Derive the usage display in the dashboard layout from the user object already available via useAuth() (user.generationsUsed, user.plan, PLAN_LIMITS). Remove the separate useUsage hook from the layout. If a transactional check is needed, do it only on the generation form page before generating, not on every layout render.
+- **PERF-005 — JSZip imported statically in CarouselPreview client component**  `components/carousel/CarouselPreview.tsx:6`
+  - Issue: JSZip (~45KB minified+gzipped) is statically imported at the top of CarouselPreview.tsx. This means it is included in the client bundle for any page that renders CarouselPreview, even though ZIP download is a rarely-used action triggered by a button click. The library is only needed when the user clicks "Download ZIP".
+  - Consequence: ~45KB of unnecessary JavaScript is loaded and parsed on every page that shows carousel results, even though most users will use copy-paste rather than ZIP download.
+  - Lens(es): performance · confidence: factual
+  - Fix: Dynamic-import JSZip inside the downloadZip function: const JSZip = (await import('jszip')).default. This defers the ~45KB download until the user actually clicks the download button.
+- **PERF-007 — SiteNav uses useAuth forcing it to be a client component**  `components/site/SiteNav.tsx:6`
+  - Issue: SiteNav imports useAuth() solely to show "Dashboard" vs "Sign in / Start free" in the nav. This forces SiteNav to be a client component, which in turn forces every page that uses SiteNav (homepage, blog, about, roadmap, etc.) to include the Firebase Auth client SDK in its bundle and wait for auth state resolution before the nav fully renders. On public marketing pages, the auth check adds no value during the initial SSR pass.
+  - Consequence: The navigation bar on every public page is client-rendered rather than server-rendered. The Firebase client SDK dependency chain gets pulled into the client bundle for marketing pages. There's a brief flash where the nav buttons may change from 'Sign in' to 'Dashboard' after auth resolves.
+  - Lens(es): performance · confidence: factual
+  - Fix: Make SiteNav a server component that renders the default (logged-out) state. Extract the auth-conditional button into a tiny "use client" island component (e.g., <NavAuthButton />) that swaps in 'Dashboard' when auth resolves. This lets the nav shell server-render instantly on marketing pages.
+- **PERF-008 — Three Google Fonts loaded globally with multiple weights**  `app/layout.tsx:10`
+  - Issue: The root layout loads three Google Fonts: DM Serif Display (1 weight), Outfit (4 weights: 300, 400, 500, 600), and JetBrains Mono (2 weights: 400, 500). That's 7 font files loaded on every page. JetBrains Mono is a monospace font likely only used for code/UI labels, and DM Serif Display is a display font only used for headings. Both are loaded on every page including dashboard pages where they may see minimal use.
+  - Consequence: 7 font file downloads on initial page load. Each font file is typically 20-50KB, adding 150-350KB of font data. While next/font/google optimizes delivery, the sheer number of weights still impacts Time to First Byte and First Contentful Paint, especially on mobile.
+  - Lens(es): performance · confidence: reasoning
+  - Fix: Reduce Outfit weights from 4 to 2-3 (drop 300 or 500 if not meaningfully used). Consider whether JetBrains Mono 500 weight is distinct enough from 400 to justify the extra download. Use font-display: swap (already the next/font default) to ensure text is visible immediately.
+- **PERF-009 — Firebase client SDK loaded on all pages via AuthProvider in root layout**  `app/providers.tsx:4`
+  - Issue: The root layout wraps all pages in <Providers> which includes <AuthProvider>. AuthProvider imports firebase/auth (onAuthStateChanged, signInWithEmailAndPassword, etc.) and firebase/firestore via lib/db.ts. The Firebase client SDK is substantial (~80-100KB gzipped). This entire SDK is included in the client bundle for every page, including static marketing pages (terms, privacy, security, report) and blog posts where no auth functionality is needed.
+  - Consequence: Static informational pages (terms, privacy, security, about, blog posts) download and parse the full Firebase client SDK even though they never use auth or Firestore. This adds ~80-100KB to the initial bundle on pages that should be lightweight.
+  - Lens(es): performance · confidence: factual · severity calibrated (Firebase SDK loaded on all pages — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Split the provider tree. Create a separate layout group for marketing/static pages that doesn't include AuthProvider. Use (marketing) and (app) route groups: the marketing group gets a lightweight layout without Firebase, while the app/dashboard group keeps AuthProvider. Alternatively, lazy-load the Firebase SDK in AuthProvider so it's only initialized when auth state is actually needed.
+- **PERF-011 — Massive 2700-line single-file project page component**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:1`
+  - Issue: The project page is a single "use client" component spanning ~2745 lines with ~40 useState hooks, multiple generation modes (organic, ads, blog), blog outline editing, carousel preview, ad results, and keyboard shortcuts all in one file. This entire component tree is loaded as a single chunk regardless of which mode the user is in. The blog mode UI, ad mode UI, and organic mode UI are all bundled together.
+  - Consequence: Users who only use organic mode still download and parse all the blog generation UI, ad generation UI, blog outline editor, and schema panel code. The large component also means longer parse/compile time and more memory usage on mobile devices. Each keystroke in a textarea triggers re-renders of the entire 2700-line component tree.
+  - Lens(es): performance · confidence: factual
+  - Fix: Split into sub-components by generation mode: <OrganicModeForm />, <AdModeForm />, <BlogModeForm />. Use React.lazy() or next/dynamic for the ad and blog mode panels so they're only loaded when the user switches to those modes. Extract the results display into separate components. This would reduce the initial parse/compile cost and enable code-splitting by mode.
+- **PERF-012 — Dashboard page fires three parallel Firestore queries on every mount**  `app/(dashboard)/dashboard/page.tsx:60`
+  - Issue: The dashboard page fires getProjects, getTrashedProjects, and getRecentGenerations in a Promise.all on every mount. These are client-side Firestore SDK calls that each make a network request. Combined with the useUsage transaction from the layout and the onAuthStateChanged listener, a dashboard page load triggers 4-5 Firestore round-trips sequentially (auth resolves first, then these queries fire).
+  - Consequence: Dashboard page load requires auth resolution (~200-500ms) followed by 3 parallel Firestore queries (~200-500ms each). Total time to interactive is 400-1000ms+ just in Firestore operations, before any rendering occurs. This creates a visible loading skeleton duration.
+  - Lens(es): performance · confidence: factual
+  - Fix: Consider consolidating these into a single API route that returns all dashboard data in one request (projects, trashed, recent generations). This reduces 3 Firestore client calls to 1 server call. Server-side Firestore operations via Admin SDK are faster due to lower latency to Google's backend. Alternatively, cache project lists client-side and use stale-while-revalidate pattern.
+- **PERF-015 — No dynamic imports used anywhere in the app**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:1`
+  - Issue: A grep for next/dynamic and dynamic() across the entire codebase returns zero results. No component uses React.lazy() or next/dynamic for code-splitting. Heavy components like CarouselPreview (imports JSZip), ProductTour (imports driver.js), CommandPalette (imports cmdk), BrandingPanel, and the entire onboarding wizard with 10 step components are all statically imported.
+  - Consequence: The entire dashboard JavaScript bundle includes all feature code upfront: carousel rendering, ZIP download, product tour, command palette, all onboarding steps, all generation modes. There is no route-based or feature-based code splitting beyond what Next.js does automatically per page. This inflates the initial load for every dashboard page.
+  - Lens(es): performance · confidence: factual · severity calibrated (Zero dynamic imports — lens-agent finding, not adversarially verified. Capped pending verification.)
+  - Fix: Add dynamic imports for heavy, conditionally-rendered components: (1) next/dynamic for CarouselPreview, ProductTour, CommandPalette, BrandingPanel. (2) React.lazy for onboarding step components that render one at a time. (3) Dynamic import for JSZip inside the download handler. (4) Dynamic import for cmdk inside CommandPalette (only loaded when Cmd+K is pressed).
+- **PERF-016 — Project page saves to sessionStorage on every keystroke**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:249`
+  - Issue: The project page has a useEffect (line 249-311) that calls sessionStorage.setItem with JSON.stringify of 17 form fields on every state change. Since masterContent is one of the dependencies, every keystroke in the content textarea triggers a JSON.stringify of the entire form state and a synchronous sessionStorage write. For large master content (up to 50,000 characters on Agency plan), this could cause jank.
+  - Consequence: On every keystroke in the master content textarea, the browser synchronously serializes up to 50KB+ of form state to JSON and writes it to sessionStorage. This blocks the main thread and can cause input lag, especially on lower-end devices or with large content.
+  - Lens(es): performance · confidence: factual
+  - Fix: Debounce the sessionStorage write. Use a 500ms debounce timer so the save only happens after the user pauses typing. Alternatively, save on blur events for text fields and on change events for select/toggle fields. This prevents synchronous writes on every keystroke.
+- **PRIV-002 — Account deletion misses waitlist collection**  `app/api/account/delete/route.ts:46`
+  - Issue: Waitlist stores email addresses not removed by deletion cascade.
+  - Consequence: Orphaned PII persists after account deletion.
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Query waitlist by email and delete matching docs.
+- **PRIV-004 — Data export excludes trashed projects**  `app/api/account/export/route.ts:55`
+  - Issue: Line 55 filters out trashed projects. Trashed projects still contain user content.
+  - Consequence: Incomplete export violates GDPR Article 15.
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Remove filter or include trashed projects separately.
+- **PRIV-011 — No retention policy for articles, waitlist, bug reports, or stats**  `lib/types.ts:448`
+  - Issue: Articles, waitlist entries, bug reports, stats have no TTL mechanism.
+  - Consequence: Indefinite retention violates GDPR Article 5(1)(e).
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Add TTL policies for waitlist (90d), bug_reports (180d), articles (plan-based).
+- **PRIV-012 — PostHog identify() sends PII (email, name) to analytics**  `lib/auth-context.tsx:78`
+  - Issue: posthog.identify sends email and name on every login.
+  - Consequence: Over-collection. PostHog breach would expose identity-linked behaviour history.
+  - Lens(es): data-privacy + PRIV-008 · confidence: factual
+  - Fix: Remove email and name from identify(). UID is sufficient.
+- **PRIV-015 — Account deletion does not purge PostHog data**  `app/api/account/delete/route.ts:34`
+  - Issue: Deletion does not request PostHog data deletion. Full identified profile persists.
+  - Consequence: Incomplete deletion across processors. Violates GDPR Article 17(2).
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Call PostHog person deletion API.
+- **PRIV-017 — No audit logging of data access or export events**  `app/api/account/export/route.ts:9`
+  - Issue: Export and deletion log errors but not successes. No audit trail.
+  - Consequence: Cannot demonstrate GDPR accountability.
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Add structured audit logging for deletions, exports, unsubscribes.
+- **PRIV-018 — No documented breach notification process**  `app/privacy/page.tsx:109`
+  - Issue: No breach notification mechanism or documented process. GDPR requires 72-hour notification.
+  - Consequence: 72-hour window likely missed if breach occurs.
+  - Lens(es): data-privacy · confidence: reasoning
+  - Fix: Create documented breach response plan.
+- **PRIV-020 — Privacy policy does not disclose marketing email practices**  `app/privacy/page.tsx:47`
+  - Issue: Policy mentions service updates but not drip, re-engagement, trial, or bonus emails.
+  - Consequence: Violates GDPR Article 13 transparency.
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Add disclosure of promotional communications to section 3.
+- **SCALE-001 — No automated Firestore backup or PITR configuration**  `firebase.json:1`
+  - Issue: firebase.json configures only Firestore rules — no evidence of automated backups, PITR enablement, or backup verification.
+  - Consequence: Accidental collection deletion, data corruption, or rogue security rule change results in permanent irrecoverable data loss.
+  - Lens(es): scaling-audit · confidence: factual · severity calibrated (Firestore PITR enabled by default since late 2024. Absence from codebase does not prove missing. Verify in GCP Console. Infrastructure concern, not code-level critical.)
+  - Fix: Enable Firestore PITR (7-day window). Configure daily automated export to GCS bucket.
+- **SCALE-003 — Account deletion cascade is non-atomic — partial deletion leaves orphans**  `app/api/account/delete/route.ts:46`
+  - Issue: Account deletion iterates over 4 collections sequentially with no wrapping transaction. Timeout mid-way leaves orphaned data.
+  - Consequence: Partial account deletion leaves orphaned documents invisible to app but consuming storage.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Mark user as deletionInProgress first, perform deletions in retryable background process.
+- **SCALE-005 — Trial-expiry cron fetches ALL unconverted trial users with no pagination**  `app/api/cron/trial-expiry/route.ts:18`
+  - Issue: Queries all trial.converted == false users with no .limit(). Date filter happens in-memory.
+  - Consequence: At 10K unconverted users, reads 10K docs daily to find ~10 expiring. May exceed function timeout.
+  - Lens(es): scaling-audit · confidence: factual
+  - Fix: Add composite index on trial.converted + trial.expiresAt. Push date filter to Firestore.
+- **SCALE-008 — No application-level retry for two-pass pipeline — transient failures waste quota**  `lib/generation/pipeline.ts:105`
+  - Issue: No application-level retry for generate+validate pipeline. If validation fails after generation, entire platform marked failed.
+  - Consequence: Under Anthropic load spikes, transient errors cause partial generation failures.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Add per-platform retry with exponential backoff for transient Anthropic errors.
+- **SCALE-011 — Data export reads entire generations collection with no pagination**  `app/api/account/export/route.ts:33`
+  - Issue: Export reads ALL generation docs for a user with no limit. Agency users accumulate indefinitely.
+  - Consequence: Agency user with 1000+ generations creates response exceeding function memory.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Add pagination or background job with download link for full exports.
+- **SCALE-013 — Each generation invokes 2 Opus + 2 Sonnet calls — high per-unit API cost**  `lib/generation/pipeline.ts:105`
+  - Issue: Each platform generation requires Opus + Sonnet call. Agency users can trigger 200+ Opus calls/month.
+  - Consequence: At 100 Agency users: $2K-$8K/month in API costs. Business model concern.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Model per-generation cost at each tier. Add per-request cost cap with alerting.
+- **SCALE-016 — No health check endpoint for uptime monitoring**  `app/api:0`
+  - Issue: No /api/health endpoint. Cannot verify API and dependency connectivity externally.
+  - Consequence: Partial outages invisible until user reports.
+  - Lens(es): scaling-audit · confidence: factual
+  - Fix: Create app/api/health/route.ts with Firestore + Redis connectivity checks.
+- **SEC-003 — Email unsubscribe endpoint allows unauthenticated user data modification**  `app/api/email/unsubscribe/route.ts:4`
+  - Issue: The GET /api/email/unsubscribe endpoint takes a uid query parameter and directly updates that user's Firestore document to set emailPrefs.promotions: false. No authentication, no rate limiting, no HMAC signature.
+  - Consequence: An attacker can enumerate UIDs and mass-unsubscribe users from promotional emails. The endpoint writes to Firestore based on an untrusted parameter.
+  - Lens(es): code-audit + data-privacy · confidence: factual
+  - Fix: Add an HMAC signature to the unsubscribe URL and verify it before writing. Also add rate limiting.
+- **SEC-004 — Multiple AI-calling endpoints lack rate limiting**  `app/api/extract-voice/route.ts:58`
+  - Issue: The /api/extract-voice endpoint calls the Anthropic API (Sonnet) with up to 15,000 characters of user input but has no rate limiting at all. Similarly, /api/carousel/render does expensive server-side image rendering with no rate limiting.
+  - Consequence: Unbounded AI API cost exposure on extract-voice. A single authenticated user could incur significant Anthropic bills by spamming extract-voice requests.
+  - Lens(es): code-audit · confidence: factual · severity calibrated (Multiple AI-calling endpoints lack rate limiting — not re-verified during adversarial stage. Capped pending verification.)
+  - Fix: Add per-user rate limiting to all three endpoints.
+- **SEC-005 — Articles POST does not verify project ownership (IDOR)**  `app/api/articles/route.ts:30`
+  - Issue: The POST /api/articles endpoint accepts a projectId in the request body without verifying the project belongs to the authenticated user.
+  - Consequence: Cross-user data association. An attacker can create articles attached to another user's project ID.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Add a project ownership check matching the pattern used in generate routes.
+- **SEC-008 — Missing security headers (CSP, X-Frame-Options, HSTS, etc.)**  `next.config.ts:18`
+  - Issue: Only Cross-Origin-Opener-Policy and cache-control headers are set. Missing: CSP, X-Frame-Options, X-Content-Type-Options, HSTS, Referrer-Policy, Permissions-Policy.
+  - Consequence: App is vulnerable to clickjacking, MIME-type sniffing attacks, and lacks defense-in-depth headers.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Add standard security headers in next.config.ts headers().
+- **SEC-012 — SSRF protection does not cover all private IP ranges**  `lib/validate.ts:212`
+  - Issue: isValidArticleUrl does not block IPv6 private ranges, 0.0.0.0/8, 100.64.0.0/10, link-local, or DNS rebinding.
+  - Consequence: Sophisticated attacker could use non-covered ranges to hit internal services via server-side fetch.
+  - Lens(es): code-audit + ai-saas-security · confidence: reasoning
+  - Fix: Expand blocklist and consider DNS resolution-based checking.
+- **SEO-002 — JSON-LD structured data rendered client-side only**  `app/page.tsx:227`
+  - Issue: SoftwareApplication and FAQPage JSON-LD scripts rendered inside client component, not present in initial HTML.
+  - Consequence: Search engines may not discover structured data for rich results.
+  - Lens(es): seo-discoverability · confidence: reasoning · severity calibrated (JSON-LD rendered client-side — lens-agent finding, reasoning-typed. Capped pending verification.)
+  - Fix: Move JSON-LD scripts to a server component.
+- **SEO-003 — No robots.ts file exists**  `app/robots.ts`
+  - Issue: No app/robots.ts or public/robots.txt file. No robots.txt configuration for crawlers.
+  - Consequence: Search engines crawl every URL including auth pages and dashboard paths, wasting crawl budget.
+  - Lens(es): seo-discoverability · confidence: factual · severity calibrated (No robots.ts file — lens-agent finding. Capped pending verification.)
+  - Fix: Create app/robots.ts that allows public pages, disallows /dashboard/* and auth routes, and points to sitemap.
+- **SEO-004 — No noindex on dashboard or auth pages**  `app/(dashboard)/layout.tsx`
+  - Issue: Neither dashboard layout nor auth pages export metadata with robots: { index: false }.
+  - Consequence: Dashboard pages show as empty shells or redirect loops in search results.
+  - Lens(es): seo-discoverability · confidence: factual
+  - Fix: Add metadata with robots noindex to dashboard layout and auth pages.
+- **SEO-005 — Sitemap missing most public pages**  `app/sitemap.ts:12`
+  - Issue: Sitemap only includes /, /blog, and blog posts. Missing /about, /roadmap, /terms, /privacy, /security, /report, /acceptable-use.
+  - Consequence: Pages may be discovered more slowly or not at all.
+  - Lens(es): seo-discoverability · confidence: factual
+  - Fix: Add all public pages to sitemap return array.
+- **SEO-006 — No canonical URL on most pages**  `app/page.tsx`
+  - Issue: Only blog pages set canonical URL via alternates.canonical. Homepage and all other public pages have no canonical tag.
+  - Consequence: URL variants may be indexed as duplicates, splitting ranking signals.
+  - Lens(es): seo-discoverability · confidence: factual
+  - Fix: Add alternates: { canonical } to metadata export of every public page.
+- **SEO-008 — Blog posts missing Twitter Card metadata**  `app/blog/[slug]/page.tsx:23`
+  - Issue: generateMetadata sets openGraph but not twitter metadata. Root layout twitter defaults use generic product info.
+  - Consequence: Blog post shares on Twitter/X show generic SplitPost title instead of post-specific content.
+  - Lens(es): seo-discoverability · confidence: reasoning
+  - Fix: Add twitter metadata to generateMetadata return.
+- **SEO-010 — Blog fallback OG image path is wrong**  `lib/blog.ts:44`
+  - Issue: Blog posts without ogImage default to '/og-default.png' but actual file is at public/og/default.png ('/og/default.png').
+  - Consequence: Blog posts without explicit ogImage have broken OG image on social shares.
+  - Lens(es): seo-discoverability · confidence: factual
+  - Fix: Change fallback from '/og-default.png' to '/og/default.png'.
+- **TST-001 — No integration tests for generate-ad, generate-blog, or account deletion routes**  `tests/integration`
+  - Issue: Missing integration tests for high-risk routes: generate-ad, generate-blog, account/delete, account/export, referral/process, trial/activate.
+  - Consequence: Regressions in these routes will not be caught by CI.
+  - Lens(es): code-audit · confidence: factual · severity calibrated (Missing integration tests — code not re-read during verification stage. Capped pending verification.)
+  - Fix: Prioritize integration tests for account/delete, generate-ad, referral/process, account/export.
+- **TST-002 — No unit tests for containsOutputLeakage**  `tests/unit`
+  - Issue: The critical containsOutputLeakage security gate has no dedicated unit tests.
+  - Consequence: A regression in leakage detection could allow system prompt leakage to users.
+  - Lens(es): code-audit · confidence: factual · severity calibrated (No unit tests for containsOutputLeakage — not re-verified during adversarial stage. Capped pending verification.)
+  - Fix: Add tests/unit/validate.test.ts covering instant-fail and soft-match patterns.
+- **TST-004 — No tests for Firestore security rules**  `firestore.rules:1`
+  - Issue: No tests using Firebase Emulator or @firebase/rules-unit-testing to verify Firestore security rules.
+  - Consequence: Rule regressions would go undetected.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Add tests/integration/firestore-rules.test.ts.
+
+### Low (59)
+- **A11Y-016 — Onboarding progress bar segments not informative**  `components/onboarding/OnboardingWizard.tsx:411`
+  - Issue: The onboarding wizard progress indicator renders plain `<div>` elements with background colours but no semantic meaning. The 'Step X of Y' text exists but is not associated with the progress bar. No `role="progressbar"`, `aria-valuenow`, or `aria-label` is provided.
+  - Consequence: Screen-reader users get the 'Step X of Y' text, which is better than nothing, but the progress bar segments convey no information. Minor issue since the text fallback exists. Violates WCAG 1.3.1 (Info and Relationships) mildly.
+  - Lens(es): accessibility · confidence: factual
+  - Fix: Add `role="progressbar"`, `aria-valuenow={currentStepIndex + 1}`, `aria-valuemin={1}`, `aria-valuemax={totalSteps}`, and `aria-label="Onboarding progress"` to the progress bar container.
+- **AI-012 — Output leakage check 2-match threshold may miss single-pattern leaks**  `lib/validate.ts:197`
+  - Issue: containsOutputLeakage requires 2+ soft matches. Single structural header leaks pass the check.
+  - Consequence: Partial system prompt leaks would not be caught. Attacker could probe one piece at a time.
+  - Lens(es): ai-saas-security · confidence: reasoning
+  - Fix: Add per-user leakage counter across requests. Move most sensitive patterns to instant-fail list.
+- **AI-013 — Seven route files each instantiate separate Anthropic clients**  `app/api/generate/route.ts:21`
+  - Issue: No shared singleton. All routes use the same API key with no separation between high-cost and low-cost routes.
+  - Consequence: Single key compromise exposes all AI functionality. No ability to revoke per-feature.
+  - Lens(es): ai-saas-security · confidence: reasoning
+  - Fix: Create a shared lib/anthropic-client.ts singleton. Consider separate keys for demo vs authenticated.
+- **AI-014 — Demo route uses Sonnet for validation — expensive for unauthenticated traffic**  `app/api/demo/route.ts:205`
+  - Issue: Demo runs Haiku generation then Sonnet validation. IP rotation can bypass 2/day limit.
+  - Consequence: $4-10/day potential abuse cost with 100 rotating IPs, plus reCAPTCHA overhead.
+  - Lens(es): ai-saas-security · confidence: reasoning
+  - Fix: Use Haiku for demo validation or skip validation entirely for demo.
+- **AI-016 — Free-tier daily ceiling check fails open on Firestore read error**  `app/api/generate/route.ts:227`
+  - Issue: Stats read failure explicitly fails open per documented design choice.
+  - Consequence: During Firestore stats read failure, unlimited free-tier generations proceed with no ceiling.
+  - Lens(es): ai-saas-security + scaling-audit · confidence: factual
+  - Fix: Ensure logError triggers alerting. Consider secondary in-memory circuit breaker.
+- **AI-017 — landingUrl in generate-ad bypasses injection detection**  `app/api/generate-ad/route.ts:159`
+  - Issue: landingUrl is injected into AI prompt without detectInjection(). Only offerDetails is scanned.
+  - Consequence: Injection payloads can be placed in landingUrl to reach the AI prompt.
+  - Lens(es): ai-saas-security · confidence: factual
+  - Fix: Run detectInjection() on all user-supplied fields. Validate landingUrl as URL format.
+- **AI-018 — targetKeyword bypasses injection detection in ad and blog routes**  `app/api/generate-ad/route.ts:149`
+  - Issue: targetKeyword (200 chars) reaches AI prompt without detectInjection() scan.
+  - Consequence: 200-char injection payload could influence AI behavior through metadata field.
+  - Lens(es): ai-saas-security · confidence: factual
+  - Fix: Scan all user-supplied fields that reach AI prompts.
+- **AI-019 — Blog outline step returns AI output without leakage check**  `app/api/generate-blog/route.ts:128`
+  - Issue: Blog outline AI response is parsed and returned without containsOutputLeakage() check.
+  - Consequence: Successful injection during outline could leak system prompt in outline fields.
+  - Lens(es): ai-saas-security · confidence: factual
+  - Fix: Add containsOutputLeakage() on rawText before parsing and returning.
+- **AI-023 — Validation preamble stripping relies on fixed regex patterns**  `lib/parse.ts:16`
+  - Issue: stripValidationPreamble uses 8 fixed patterns. Novel validation reasoning formats would bypass.
+  - Consequence: Validation reasoning could leak into user-facing output.
+  - Lens(es): ai-saas-security · confidence: reasoning
+  - Fix: Consider sentinel token approach instead of pattern matching.
+- **AI-024 — ANTHROPIC_API_BASE override could redirect AI traffic**  `app/api/generate/route.ts:21`
+  - Issue: All Anthropic clients use process.env.ANTHROPIC_API_BASE. Compromised env var redirects all AI traffic + API key.
+  - Consequence: Attacker capturing all prompts, user content, voice profiles, and API key.
+  - Lens(es): ai-saas-security · confidence: reasoning
+  - Fix: Validate ANTHROPIC_API_BASE is either unset or matches https://api.anthropic.com in production.
+- **ANL-008 — No person property for plan tier prevents easy segmentation**  `lib/auth-context.tsx:78`
+  - Issue: posthog.identify sets email and name but not plan tier. Every server event passes planTier as event-level property, not persistent person property.
+  - Consequence: Segmenting any analysis by plan tier requires filtering specific events instead of using person property.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Use PostHog $set to persist plan as person property in stripe webhook and client identify.
+- **ANL-011 — No feature flag usage despite PostHog availability**  `instrumentation-client.ts`
+  - Issue: PostHog initialised but feature flags (isFeatureEnabled, useFeatureFlag) not used anywhere.
+  - Consequence: New features ship to 100% of users with no ability to canary, A/B test, or gradually roll out.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Start with one high-value feature flag for onboarding or pricing A/B testing.
+- **ANL-012 — Account deletion not tracked**  `app/api/account/delete/route.ts`
+  - Issue: Account deletion endpoint fires no PostHog event before deletion. PostHog person record becomes orphan.
+  - Consequence: Cannot measure account deletion rate or correlate deletion with usage patterns.
+  - Lens(es): analytics-and-instrumentation · confidence: factual
+  - Fix: Fire account.deleted event before any deletion logic.
+- **COR-003 — Account export uses POST method but docs say GET**  `app/api/account/export/route.ts:9`
+  - Issue: The handler exports a POST function but documentation says GET.
+  - Consequence: Client code relying on documented GET method will receive 405 errors.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Update documentation to say POST (safer choice).
+- **COR-007 — Launch promo date check is hardcoded and expired**  `app/api/stripe/webhook/route.ts:104`
+  - Issue: Hardcoded expiry new Date() < new Date('2026-05-29') is past. Dead code path.
+  - Consequence: Dead code. No functional impact.
+  - Lens(es): code-audit + release-and-ops · confidence: factual
+  - Fix: Remove the expired launch promo code block.
+- **COR-008 — Email welcome route does not await sendEmail**  `app/api/email/welcome/route.ts:14`
+  - Issue: sendEmail() is not awaited, causing unhandled promise rejections on failure and false success responses.
+  - Consequence: Caller always receives success even if email fails. Unhandled rejections could crash the function.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Add await before sendEmail(). Use apiError() for error responses.
+- **COR-010 — extract-voice writes undefined to voiceSources**  `app/api/extract-voice/route.ts:136`
+  - Issue: sourceText: sourceSnippets[field] ?? undefined can produce undefined values that violate the project's Firestore rule.
+  - Consequence: If client saves these to Firestore without filtering, a write error will occur.
+  - Lens(es): code-audit · confidence: reasoning
+  - Fix: Change to sourceSnippets[field] ?? null.
+- **COR-013 — Stripe subscription status endpoint defaults unknown price IDs to pro**  `app/api/stripe/subscription/route.ts:28`
+  - Issue: Unrecognized price IDs default to 'pro' instead of returning unknown.
+  - Consequence: New plan tiers would be misreported as pro.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Use planFromPriceId function for consistency.
+- **EMAIL-007 — No plain-text alternative for HTML emails**  `lib/email.ts:34`
+  - Issue: React email templates sent with only react parameter. No explicit plain-text alternative.
+  - Consequence: HTML-only email is minor spam signal. Some clients display poorly.
+  - Lens(es): email-deliverability · confidence: reasoning
+  - Fix: Confirm Resend auto-generates or explicitly pass text parameter.
+- **EMAIL-012 — Unsubscribe endpoint has no authentication or rate limiting**  `app/api/email/unsubscribe/route.ts:4`
+  - Issue: Unsubscribe endpoint accepts uid with no authentication, signature, or rate limiting.
+  - Consequence: Malicious actors could mass-unsubscribe users.
+  - Lens(es): email-deliverability · confidence: factual
+  - Fix: Generate signed unsubscribe URL using HMAC and verify in handler.
+- **EMAIL-013 — Reengagement cron has no guard against double-sending on re-run**  `app/api/cron/reengagement/route.ts:30`
+  - Issue: If cron interrupted after sending but before Firestore write, re-run sends duplicate emails.
+  - Consequence: Users could receive duplicate re-engagement emails.
+  - Lens(es): email-deliverability · confidence: reasoning
+  - Fix: Write startedAt before sending to make idempotent.
+- **FE-007 — navigator.clipboard.writeText calls have no error handling**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:770`
+  - Issue: All clipboard write operations across the app use navigator.clipboard.writeText() without try/catch or .catch(). This API requires a secure context and can throw in certain browsers (e.g., Firefox without focus, older Safari, non-HTTPS contexts) or when clipboard permissions are denied.
+  - Consequence: If clipboard access fails, the error is unhandled, the 'Copied' feedback never shows (or shows incorrectly), and the user gets no indication that the copy failed. In strict mode, this can cause uncaught promise rejections.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Wrap all clipboard.writeText calls in a try/catch (or use .catch()) and show a fallback message (e.g., toast with 'Copy failed - select and copy manually') on failure.
+- **FE-009 — Carousel template change is optimistic with no rollback**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:2108`
+  - Issue: handleTemplateChange (line 2108-2119) optimistically updates the local project state, then fires updateProject to Firestore. If the Firestore write fails, the catch only logs to console. The local state is never rolled back, so the user sees the new template selected but the server still has the old value. The next page load will show the old template.
+  - Consequence: Silent desync between displayed and persisted template selection. The user thinks they changed the template but next time they visit the page it reverts.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: In the catch block, revert the optimistic update: onProjectUpdate?.({ ...project, carouselBranding: previousBranding }) and show an error toast.
+- **FE-010 — Duplicate project button has no error handling**  `app/(dashboard)/dashboard/page.tsx:120`
+  - Issue: handleDuplicate (line 120-138) calls createProject but only checks if error is falsy. If createProject throws an exception (network error, Firestore failure), the catch is not handled. The duplicating state is cleared in finally, but no error is shown to the user. Additionally, there is no success feedback (no toast, no visual confirmation).
+  - Consequence: If project duplication fails due to a network error, the user gets no feedback. The button re-enables but the project was not created. No success confirmation either, so the user does not know if it worked.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Wrap in try/catch. Show a toast on success ('Project duplicated') and an error toast on failure. The createProject call returns a string error, but the function itself could also throw.
+- **FE-011 — No sub-page error boundary within the dashboard layout**  `app/(dashboard)/layout.tsx:16`
+  - Issue: The dashboard layout renders {children} directly with no ErrorBoundary wrapper. While Next.js has error.tsx at the app root level, the dashboard layout itself does not have a dedicated error.tsx. A render error in any dashboard child component (e.g., a null dereference on project data) will bubble up to the root error.tsx, which shows a generic 500 page and loses the dashboard navigation context.
+  - Consequence: A render error in any dashboard page replaces the entire screen with the generic error page (no nav, no sidebar). The user loses context and may not realize they can navigate back. A dedicated dashboard-level error boundary would keep the nav and show a contextual error.
+  - Lens(es): frontend-robustness · confidence: reasoning
+  - Fix: Add an app/(dashboard)/error.tsx that renders the error within the dashboard shell (keeping the nav bar), with a retry button and a link back to the dashboard.
+- **FE-014 — SaveToLibraryButton swallows fetch errors silently**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:2710`
+  - Issue: The SaveToLibraryButton's handleSave function (line 2710-2728) has no catch block for fetch errors and does not check the response for non-ok status (line 2722 only checks res.ok for the success path). If the fetch itself throws (network error) or returns a non-ok response, the error is swallowed. The button re-enables but shows neither success nor error feedback.
+  - Consequence: User clicks 'Save to Library', the request fails silently, and the button returns to its default state with no indication that the save failed. The user assumes it saved.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Add a try/catch, add an error state, and show an error message when the save fails. Also show an error when res.ok is false.
+- **FE-016 — handleTrashProject on project page shows no error on failure**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:120`
+  - Issue: handleTrashProject (line 120-136) checks if res.ok and redirects to dashboard. But if !res.ok, the function does nothing -- no error is shown, no error state is set. The user sees the modal close (via finally block) and remains on the project page with no feedback that the trash failed.
+  - Consequence: If trashing a project fails (server error, auth expired), the modal closes, the loading state clears, and the user has no idea it failed. They may try again or assume the project was trashed.
+  - Lens(es): frontend-robustness · confidence: factual
+  - Fix: Add an else branch that sets an error state (e.g., setError('Failed to move project to trash. Please try again.')) and do not close the modal on failure.
+- **FE-017 — Keyboard shortcut Cmd+Enter can trigger generation with stale closure**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:348`
+  - Issue: The keyboard shortcut handler (line 348-371) calls handleGenerate() directly but only lists [generating, masterContent, selectedPlatforms, generationMode] in its useEffect dependency array. The handleGenerate function itself captures pillarId, project, user, and other state via closure, but the keyboard handler's reference to handleGenerate is stale relative to changes in those values. Additionally, the eslint-disable comment on line 370 suppresses the exhaustive-deps warning.
+  - Consequence: If a user changes the pillar or other form state and immediately presses Cmd+Enter, the generation could fire with stale pillarId or other outdated state values. This is a subtle race condition that could send incorrect data to the API.
+  - Lens(es): frontend-robustness · confidence: reasoning
+  - Fix: Include handleGenerate (wrapped in useCallback) in the dependency array, or use a ref to always call the latest version of handleGenerate. Remove the eslint-disable.
+- **FE-018 — Master content character limit is client-side only with no server validation feedback**  `app/(dashboard)/dashboard/projects/[id]/page.tsx:1146`
+  - Issue: The master content textarea shows a character limit and disables the Generate button when over the limit (line 1397). However, the textarea itself has no maxLength attribute, so users can paste content exceeding the limit. The button is disabled but there is no explicit error message explaining why it is disabled. Additionally, if the server rejects the content for being too long, the error message from the server is generic.
+  - Consequence: User pastes a long article, sees the character count turn red and the button become disabled, but may not understand why the button is disabled (the 'over limit' text is small and inline). No explicit validation message near the button.
+  - Lens(es): frontend-robustness · confidence: reasoning
+  - Fix: Show an explicit validation error message near the generate button when content exceeds the limit (e.g., 'Content exceeds the character limit. Please shorten it to generate.'). Consider adding maxLength to the textarea as a hard stop.
+- **MOB-009 — Signup terms checkbox is 16x16px — hard to tap on mobile**  `app/(auth)/signup/page.tsx:210`
+  - Issue: The terms agreement checkbox uses `h-4 w-4` (16x16px) with no padding expansion. While the label is tappable (via the wrapping label element), the checkbox itself is very small for direct tapping.
+  - Consequence: Users attempting to directly tap the checkbox on mobile will often miss, though the tappable label text provides a reasonable workaround. The overall touch area could still be larger.
+  - Lens(es): mobile-and-responsive + accessibility · confidence: factual
+  - Fix: The label-wrapping helps, but increase checkbox to `h-5 w-5` and add `min-h-[44px]` to the parent label flex container for a more generous touch zone.
+- **MOB-015 — Login form inputs use py-2 — touch targets are approximately 36px**  `app/(auth)/login/page.tsx:95`
+  - Issue: Form inputs on login and signup pages use `px-3 py-2 text-sm`, producing input fields approximately 36px tall. While functional, these are below the recommended 44px touch target and make the field harder to tap to focus.
+  - Consequence: Mobile users may need to tap more precisely to focus input fields, and the text entry area feels cramped alongside the mobile keyboard.
+  - Lens(es): mobile-and-responsive · confidence: reasoning
+  - Fix: Increase to `py-3` on mobile for a more comfortable 44px+ input height: `py-3 md:py-2` or use a consistent `py-2.5` for approximately 40px.
+- **OPS-004 — ADMIN_UIDS parsed at module scope — cached for cold-start lifetime**  `app/api/admin/bonus/route.ts:8`
+  - Issue: Parsed into Set at module scope. Not re-read until function recycles.
+  - Consequence: Updating env var does not take effect until warm instances recycle.
+  - Lens(es): release-and-ops · confidence: reasoning
+  - Fix: Move parsing inside handler or document redeploy requirement.
+- **OPS-007 — Hardcoded production URL in metadata**  `app/layout.tsx:28`
+  - Issue: Production URL hardcoded rather than derived from NEXT_PUBLIC_APP_URL.
+  - Consequence: Preview deploys point metadata to production. Low practical impact for SEO.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Acceptable as-is.
+- **OPS-013 — No feature flag system for risky rollouts**  `package.json:1`
+  - Issue: No feature flags despite PostHog being integrated and supporting them.
+  - Consequence: Features cannot be shipped dark and enabled gradually.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Use PostHog feature flags for high-risk rollouts.
+- **OPS-017 — No Node.js version pinned in package.json engines**  `package.json:1`
+  - Issue: No engines field. CI pins Node 20 but project does not declare required version.
+  - Consequence: Different Node versions may produce different behavior.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: Add engines: { node: >=20 } to package.json.
+- **PERF-006 — driver.js and its CSS loaded eagerly in ProductTour**  `components/ui/ProductTour.tsx:4`
+  - Issue: driver.js (~15KB) and its CSS are statically imported in ProductTour.tsx which is rendered in every dashboard page via the dashboard layout. The product tour is only triggered by a specific button click and only runs once for new users, yet its code is downloaded and parsed on every dashboard page load.
+  - Consequence: ~15KB+ of JavaScript and CSS for the tour library is included in the dashboard bundle for every user on every page load, even though it's used by a tiny fraction of sessions.
+  - Lens(es): performance · confidence: factual
+  - Fix: Use next/dynamic to lazy-load the ProductTour component: const ProductTour = dynamic(() => import('./ProductTour'), { ssr: false }). Only render it when the tour should actually be shown (e.g., check a flag before mounting the component at all).
+- **PERF-010 — No static generation or ISR for blog index and static pages**  `app/blog/page.tsx:1`
+  - Issue: Blog index, terms, privacy, security, and report pages have no explicit revalidate or generateStaticParams configuration. While blog/[slug]/page.tsx does use generateStaticParams (good), none of these pages set export const revalidate or export const dynamic to explicitly opt into static generation. The blog index page calls getAllPosts() at render time but this reads from the filesystem, so it could be statically generated. The about page is "use client" when it could be a server component.
+  - Consequence: Without explicit static generation, these pages may be dynamically rendered on every request in production (depending on Next.js inference). Blog content changes infrequently, so SSG or ISR would serve cached HTML instantly instead of rendering on each request.
+  - Lens(es): performance · confidence: reasoning
+  - Fix: Add export const revalidate = 3600 (or appropriate interval) to blog/page.tsx for ISR. Blog [slug] pages already use generateStaticParams which is correct. For the about page, convert from "use client" to a server component since it has no interactivity. For terms/privacy/security/report pages, they should already be static (no dynamic data), but verify in the build output.
+- **PERF-013 — posthog-js imported in multiple client components**  `components/analytics-tracker.tsx:5`
+  - Issue: posthog-js (~30KB gzipped) is imported directly in 7 different files across the codebase. While Next.js/webpack should deduplicate the module, the direct imports spread posthog coupling throughout the codebase and make it harder to lazy-load or tree-shake. The instrumentation-client.ts correctly initializes it once, but individual components import and call posthog.capture() directly.
+  - Consequence: posthog-js ends up in the client bundle for any page that uses any of these components. The direct coupling makes it impossible to defer analytics loading without touching every file. Minor bundle impact due to deduplication, but the architecture prevents future optimization.
+  - Lens(es): performance · confidence: reasoning
+  - Fix: Create a thin analytics wrapper (lib/analytics.ts) that re-exports a capture function. This wrapper can handle the case where posthog isn't loaded yet (e.g., queue events). Individual components import from the wrapper instead of posthog-js directly. This enables future lazy-loading of the posthog library itself.
+- **PERF-014 — No Cache-Control headers for static marketing pages**  `next.config.ts:18`
+  - Issue: The next.config.ts headers() function only sets Cache-Control for API routes (no-store) and COOP for all routes. There are no caching headers configured for static assets, marketing pages, or fonts. While Vercel CDN adds its own caching layer, the lack of explicit s-maxage or stale-while-revalidate headers means the app relies entirely on Vercel's defaults rather than explicit control.
+  - Consequence: Without explicit cache headers, static marketing pages may be re-rendered more frequently than necessary. Blog posts and legal pages that rarely change could benefit from aggressive CDN caching.
+  - Lens(es): performance · confidence: reasoning
+  - Fix: Add explicit Cache-Control headers for static assets: source: '/_next/static/:path*' with 'public, max-age=31536000, immutable'. For marketing pages served via ISR, set appropriate s-maxage values. This ensures caching behavior is explicit rather than relying on platform defaults.
+- **PERF-017 — About page is a client component with no interactivity**  `app/about/AboutContent.tsx:1`
+  - Issue: AboutContent.tsx is marked "use client" but contains only static text content and one next/image. There are no event handlers, state, effects, or any interactive elements. The entire about page is purely informational prose that could be server-rendered HTML.
+  - Consequence: The about page ships its entire content as JavaScript that must be downloaded, parsed, and hydrated before text becomes visible. This delays LCP unnecessarily for a page that is 100% static content.
+  - Lens(es): performance · confidence: factual
+  - Fix: Make AboutContent a server component by removing "use client". Since SiteNav is a client component, it will remain a client boundary within the page, but all the static prose text will be server-rendered HTML. If SiteNav is the only reason for "use client", it's already imported as a component and will work as a client island within a server component parent.
+- **PERF-018 — Roadmap public page is entirely client-rendered**  `app/roadmap/RoadmapContent.tsx:1`
+  - Issue: The public roadmap page (app/roadmap/) uses a server component wrapper (page.tsx with metadata) that renders <RoadmapContent />, which is a "use client" component. However, the roadmap page contains a large amount of static text content (category descriptions, shipped features list, feature items) that could be server-rendered. The roadmap data is hardcoded in the component, not fetched dynamically.
+  - Consequence: The entire roadmap content (potentially several KB of feature descriptions) is shipped as JavaScript rather than pre-rendered HTML. Users see nothing until the JS bundle loads and executes.
+  - Lens(es): performance · confidence: factual
+  - Fix: Convert the static roadmap data and list rendering to a server component. Extract any interactive elements (vote buttons, modals) into client component islands.
+- **PRIV-013 — New-user alert emails PII in plaintext**  `app/api/cron/new-user-alert/route.ts:31`
+  - Issue: Daily summary emails new user email, name, plan, acquisition source to admin.
+  - Consequence: PII in plaintext email. Data-at-rest risk in inbox.
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Send aggregate counts or use admin dashboard instead.
+- **PRIV-016 — Account deletion does not delete Stripe customer object**  `app/api/account/delete/route.ts:37`
+  - Issue: Cancels subscription but does not delete Customer. Email and payment history persist.
+  - Consequence: Stripe retains PII for deleted user.
+  - Lens(es): data-privacy · confidence: reasoning
+  - Fix: Call stripe.customers.del() after cancelling.
+- **PRIV-019 — Privacy policy does not disclose email engagement tracking**  `app/privacy/page.tsx:48`
+  - Issue: Resend tracks opens/clicks by default. Not mentioned in policy.
+  - Consequence: Undisclosed tracking is transparency failure.
+  - Lens(es): data-privacy · confidence: reasoning
+  - Fix: Disable tracking or disclose in policy.
+- **PRIV-022 — Email error logs include recipient email address**  `lib/email.ts:46`
+  - Issue: sendEmail logs user email in error messages to Vercel logs.
+  - Consequence: PII in logs. Cannot selectively purge from Vercel.
+  - Lens(es): data-privacy · confidence: factual
+  - Fix: Hash or truncate email in logs. Use userId instead.
+- **PRIV-023 — Privacy policy does not name DPO or EU representative**  `app/privacy/page.tsx:143`
+  - Issue: Section 13 vague — does not name actual EU representative.
+  - Consequence: Technical GDPR violation if serving EU users without EU establishment.
+  - Lens(es): data-privacy · confidence: reasoning
+  - Fix: Appoint EU representative service.
+- **SCALE-006 — Cron jobs have no distributed lock — concurrent invocations cause duplicate emails**  `app/api/cron/reengagement/route.ts:8`
+  - Issue: Vercel cron jobs have no distributed locking. Trial-expiry cron has no sent-tracking field.
+  - Consequence: Users may receive duplicate trial-expiry emails if cron overlaps or is retried.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Add trialExpiryEmailSent boolean field. Wrap reengagement read-check-write in transaction.
+- **SCALE-010 — Fire-and-forget emails inside Firestore transactions create silent failures**  `lib/usage-admin.ts:89`
+  - Issue: Limit-reached emails sent via fire-and-forget inside transactions. limitReachedEmailSent set regardless of email delivery.
+  - Consequence: Users may never receive limit-reached email if Resend is temporarily down.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Move email sending outside the transaction.
+- **SCALE-012 — Roadmap vote endpoints read ALL roadmap items on every request**  `app/api/roadmap/vote/route.ts:77`
+  - Issue: After every vote, handler reads ALL roadmap_items for percentile computation.
+  - Consequence: Wasteful at scale but negligible with current small collection.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Cache percentile thresholds or precompute on documents.
+- **SCALE-017 — Stripe webhook uses console.log not structured logging**  `app/api/stripe/webhook/route.ts:22`
+  - Issue: 15+ console.log/console.error calls instead of structured logError. No error codes.
+  - Consequence: Webhook failures harder to filter and alert on.
+  - Lens(es): scaling-audit · confidence: factual
+  - Fix: Replace console calls with logError(). Add structured error codes.
+- **SCALE-018 — Generation route sequential Firestore reads add 160-400ms pre-LLM latency**  `app/api/generate/route.ts:90`
+  - Issue: 8 sequential network round-trips before first LLM call. Several parallelizable.
+  - Consequence: 160-400ms added latency. Low impact since LLM dominates.
+  - Lens(es): scaling-audit · confidence: reasoning
+  - Fix: Parallelize independent reads with Promise.all after auth.
+- **SCALE-020 — incrementUsage has TOCTOU race — exported but not used on critical path**  `lib/usage-admin.ts:258`
+  - Issue: Non-transactional read-then-write function still exported. Main path uses safe checkAndReserveUsage.
+  - Consequence: Code hygiene issue. Future dev might use it for quota enforcement.
+  - Lens(es): scaling-audit · confidence: factual
+  - Fix: Remove if unused, or wrap in transaction.
+- **SEC-006 — Stripe checkout session does not bind to existing Stripe customer**  `lib/stripe.ts:23`
+  - Issue: createCheckoutSession uses customer_email instead of customer (Stripe customer ID), creating duplicate Stripe customers on re-subscription.
+  - Consequence: Duplicate Stripe customers for the same user. Prior subscription disputes or refunds on the old customer would not correlate.
+  - Lens(es): code-audit · confidence: reasoning
+  - Fix: If the user already has a stripeCustomerId, pass customer: user.stripeCustomerId instead of customer_email.
+- **SEC-009 — Carousel render route returns errors without apiError format**  `app/api/carousel/render/route.ts:15`
+  - Issue: The carousel render route uses NextResponse.json instead of apiError() for all error responses.
+  - Consequence: Error responses lack the structured code field, making client-side error handling inconsistent.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Replace all NextResponse.json error calls with apiError().
+- **SEC-010 — Referral, admin/bonus, and articles endpoints lack rate limiting**  `app/api/referral/process/route.ts:11`
+  - Issue: Several authenticated endpoints have no rate limiting including /api/referral/process which writes to another user's document.
+  - Consequence: A malicious user could spam referral processing or create many Firestore documents.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Add rateLimiters.globalIp at minimum to all authenticated endpoints.
+- **SEC-011 — Stripe uses full secret key instead of restricted API key**  `lib/stripe.ts:8`
+  - Issue: The app uses a full sk_ secret key rather than a restricted rk_ API key.
+  - Consequence: If the secret key is compromised, attacker has full access to all Stripe API operations.
+  - Lens(es): code-audit · confidence: reasoning
+  - Fix: Create a restricted API key with only the needed permissions.
+- **SEO-007 — Most public pages have no meta description**  `app/terms/page.tsx:3`
+  - Issue: Terms, privacy, security, report, and acceptable-use pages export metadata with only title, no description.
+  - Consequence: Search results show generic product description as snippet, reducing click-through.
+  - Lens(es): seo-discoverability · confidence: factual
+  - Fix: Add description to each page metadata export.
+- **SEO-009 — About, roadmap, and legal pages have no OG or Twitter metadata**  `app/about/page.tsx:4`
+  - Issue: About, terms, privacy, security, report, acceptable-use pages export no openGraph or twitter metadata.
+  - Consequence: Sharing these pages on social media shows generic homepage preview card.
+  - Lens(es): seo-discoverability · confidence: factual
+  - Fix: Add openGraph and twitter metadata with page-specific titles and descriptions.
+- **TST-003 — Stripe webhook test mocks bypass signature verification**  `tests/integration/stripe-webhook.test.ts:22`
+  - Issue: The test mocks constructEvent with simple string equality instead of real HMAC verification.
+  - Consequence: Real signature verification logic is never exercised by tests.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Document the mock limitation. Consider a separate test with real Stripe test-mode webhook signing.
+
+### Info (7)
+- **AI-025 — Blog generation uses Opus at max_tokens: 8192 — highest single-request cost**  `app/api/generate-blog/route.ts:199`
+  - Issue: Single blog draft can consume ~16K output tokens across both passes. Output cost up to $0.61 per request.
+  - Consequence: 100 blog credits could accumulate $100+ in Anthropic costs. Not tracked in daily stats.
+  - Lens(es): ai-saas-security · confidence: reasoning
+  - Fix: Addressed by AI-005 and AI-021.
+- **COR-009 — Firestore rules user create allows fields not set by actual create-user route**  `firestore.rules:21`
+  - Issue: Rules hasOnly set does not include promoCode and firstBlogPost which the create-user route writes via Admin SDK.
+  - Consequence: No immediate impact (Admin SDK bypasses rules), but rules are misleading.
+  - Lens(es): code-audit · confidence: factual
+  - Fix: Add promoCode and firstBlogPost to the hasOnly list or document the intentional mismatch.
+- **OPS-003 — NEXT_PUBLIC_ vars correctly limited to non-secret values**  `lib/firebase.ts:6`
+  - Issue: Informational: all NEXT_PUBLIC_ vars are client-safe.
+  - Consequence: No negative consequence.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: No fix needed.
+- **OPS-014 — Vercel provides instant rollback — adequate for code-only changes**  `vercel.json:1`
+  - Issue: Informational: Vercel supports instant rollback to prior deploys.
+  - Consequence: No negative consequence.
+  - Lens(es): release-and-ops · confidence: reasoning
+  - Fix: No fix needed.
+- **OPS-016 — Lockfile committed and CI uses npm ci — reproducible builds**  `package-lock.json:1`
+  - Issue: Informational: correct practice.
+  - Consequence: No negative consequence.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: No fix needed.
+- **OPS-018 — Caret ranges with committed lockfile — expected practice**  `package.json:18`
+  - Issue: Informational: safe with committed lockfile.
+  - Consequence: No negative consequence.
+  - Lens(es): release-and-ops · confidence: factual
+  - Fix: No fix needed.
+- **SEO-012 — No structured data on about or roadmap pages**  `app/about/page.tsx`
+  - Issue: No JSON-LD or structured data markup on about or roadmap pages.
+  - Consequence: Missed opportunity for rich results. Low impact compared to crawlability issues.
+  - Lens(es): seo-discoverability · confidence: reasoning
+  - Fix: Consider adding Person/AboutPage schema to about page.
+
+## Design & copy quality (distinctiveness)
+_Product-credibility findings — anti-AI-slop visual design (`design-aesthetic`, from frontend-design) and user-facing copy (`content`, from anti-slop-writing) — kept separate from the readiness tiers above and capped at medium. They affect trust and conversion, not safety. Address after the readiness findings._
+
+- **[Copy] COPY-001 — Generic SaaS cliche in features heading**  `app/page.tsx:578`  _(severity: medium)_
+  - Issue: Features section heading reads "Everything you need, nothing you don't". Stock SaaS landing page phrase.
+  - Fix: Replace with heading reflecting actual feature set.
+- **[Copy] COPY-002 — Correctio pattern in interactive walkthrough section**  `app/page.tsx:753`  _(severity: low)_
+  - Issue: Walkthrough description reads "Hands-on, not a video." — correctio (not X, Y) pattern, the most common AI tell.
+  - Fix: Rewrite as direct positive claim: "Click through every step from voice rules to published content."
+- **[Copy] COPY-003 — Duplicate filler-phrase paragraph across three blog posts**  `content/blog/why-ai-social-media-posts-sound-same.mdx:63`  _(severity: medium)_
+  - Issue: Three blog posts contain near-identical paragraphs about filler phrases appearing over time. Relabelled repeat.
+  - Fix: Pick strongest version, rewrite other two to make distinct points.
+- **[Copy] COPY-004 — Throat-clearing subheading in audience language blog post**  `content/blog/audience-language-content-repurposing.mdx:29`  _(severity: medium)_
+  - Issue: H2 reads "Your Repurposed Content Is Failing at Audience Language. Here Is the Specific Reason" — second sentence is throat-clearing.
+  - Fix: Shorten to direct heading: "Your content uses your vocabulary, not your audience's"
+- **[Copy] COPY-005 — Same enforcement architecture explained five times across blog posts**  `content/blog/why-ai-social-media-posts-sound-same.mdx:49`  _(severity: medium)_
+  - Issue: Five blog posts contain structurally identical paragraphs explaining how SplitPost voice enforcement works. Relabelled repeat at article scale.
+  - Fix: Write one canonical explanation. Other articles link to it and contribute new angles.
+- **[Copy] COPY-006 — Onboarding subtitle uses vague warmth**  `components/onboarding/OnboardingWizard.tsx:78`  _(severity: low)_
+  - Issue: Voice identity step subtitle "Define the personality behind your content" — "personality" is vague warmth.
+  - Fix: Replace with: "Set tone, authority, formality, and person for your outputs."
+- **[Copy] COPY-007 — Exhaustive triple in about page AI slop section**  `app/about/AboutContent.tsx:62`  _(severity: low)_
+  - Issue: Three consecutive sentences hammer same point (AI output is generic) three ways. Relabelled repeat / exhaustive triple.
+  - Fix: Collapse to one sentence.
+- **[Copy] COPY-008 — Onboarding subtitle uses micro-rules invented label**  `components/onboarding/OnboardingWizard.tsx:82`  _(severity: low)_
+  - Issue: Language rules step subtitle "Set the micro-rules that make your writing distinctly yours" — invented compound label.
+  - Fix: Replace with: "Contractions, emoji, hashtags, and formatting preferences."
+- **[Copy] COPY-009 — Blog post descriptions use Here's how/why signposting**  `content/blog/repurpose-blog-content-social-media.mdx:3`  _(severity: low)_
+  - Issue: Two blog post meta descriptions use "Here's how" / "Here's why" openers. Signposting wastes characters.
+  - Fix: Rewrite to lead with the point directly.
+- **[Copy] COPY-010 — Dev log blog post repeats its thesis in consecutive paragraphs**  `content/blog/dev-log-content-repurposing.mdx:23`  _(severity: medium)_
+  - Issue: Opening two paragraphs say the same thing twice — same claim (you have content, lack conversion step) stated twice with different vocabulary.
+  - Fix: Cut paragraph 2 entirely or merge specific details into paragraph 1.
+- **[Copy] COPY-011 — Landing page pain points heading inflates stakes**  `app/page.tsx:307`  _(severity: low)_
+  - Issue: "The problems no AI tool has fixed yet" — absolute claim that invites skepticism. Competitors partially address voice consistency.
+  - Fix: Rewrite to be precise: "Three problems every content tool leaves to you"
+- **[Copy] COPY-012 — About page uses dramatic section titles as rhetorical escalation**  `app/about/AboutContent.tsx:53`  _(severity: low)_
+  - Issue: Section titles follow dramatic countdown pattern. Punchy fragment titles read as staged.
+  - Fix: Make titles descriptive instead of dramatic.
+- **[Copy] COPY-013 — Audience language blog post heading uses listicle pattern**  `content/blog/audience-language-content-repurposing.mdx:53`  _(severity: low)_
+  - Issue: "Where the Exact Language Already Exists (And You Are Not Looking There)" — parenthetical reveal, YouTube-title pattern.
+  - Fix: Drop parenthetical: "Where the exact language already exists"
+
+## Reconciliation
+raw 249 = reported 234 + merged 14 + dropped 1  _(verified by audit-check.mjs)_
+
+**Dropped as false positives:**
+- SEC-002: Carousel files are NOT written to public/. Render route returns base64 inline. Download/image routes read from tmpdir. No temp files in public/.
+
+## What could not be assessed
+- **10 source file(s) not examined.**
+- **Live/runtime state** (deployed env vars, infra state, runtime behaviour) is not determinable from the repository.
+

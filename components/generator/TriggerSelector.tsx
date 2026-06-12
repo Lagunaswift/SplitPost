@@ -114,7 +114,7 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
                           key={trigger.id}
                           type="button"
                           onClick={() => handleTriggerClick(cat.id, trigger.id)}
-                          className={`px-2.5 py-1 rounded-md text-overline border transition-all ${
+                          className={`px-2.5 py-1 min-h-[44px] rounded-md text-overline border transition-all ${
                             value?.triggerId === trigger.id
                               ? "border-[var(--rose)] bg-[var(--rose-light)] text-[var(--rose-deep)]"
                               : "border-[var(--border)] text-[var(--navy-hint)] hover:border-[var(--navy-faint)]"
@@ -147,7 +147,7 @@ export function TriggerSelector({ value, onChange }: TriggerSelectorProps) {
                     key={phase.id}
                     type="button"
                     onClick={() => handlePhaseClick(phase.id)}
-                    className={`px-2.5 py-1 rounded-md text-overline border transition-all ${
+                    className={`px-2.5 py-1 min-h-[44px] rounded-md text-overline border transition-all ${
                       value.awarenessPhase === phase.id
                         ? "border-[var(--sage)] bg-[var(--sage-light)] text-[var(--sage-deep)]"
                         : "border-[var(--border)] text-[var(--navy-hint)] hover:border-[var(--navy-faint)]"

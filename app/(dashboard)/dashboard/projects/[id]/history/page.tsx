@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import { getProject, getGenerations, toggleGenerationStar, type HistoryEntry } from "@/lib/db";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HistoryPageSkeleton } from "@/components/ui/skeleton";
@@ -32,6 +33,7 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
   const [project, setProject] = useState<Project | null>(null);
   const [generations, setGenerations] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedGen, setSelectedGen] = useState<HistoryEntry | null>(null);
   const [showStarredOnly, setShowStarredOnly] = useState(false);
   const [carouselImages, setCarouselImages] = useState<Array<{ slideIndex: number; type: string; role?: string; dataUrl: string }> | null>(null);
@@ -54,12 +56,16 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
 
   useEffect(() => {
     if (!user) return;
+    setLoadError(null);
     Promise.all([
       getProject(id),
       getGenerations(user.id, id),
     ]).then(([p, gens]) => {
       setProject(p);
       setGenerations(gens);
+      setLoading(false);
+    }).catch(() => {
+      setLoadError("Could not load generation history. Please try again.");
       setLoading(false);
     });
   }, [user, id]);
@@ -167,6 +173,20 @@ export default function HistoryPage(props: { params: Promise<{ id: string }> }) 
 
   if (loading) {
     return <HistoryPageSkeleton />;
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-20 text-center">
+        <p className="text-sm text-[var(--navy-soft)]">{loadError}</p>
+        <button
+          onClick={() => { setLoading(true); setLoadError(null); }}
+          className="rounded-full bg-[var(--navy)] px-5 py-2 text-sm text-white hover:opacity-90 transition-opacity"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
 
   if (!project) {
@@ -689,7 +709,7 @@ function BlogDetailView({ blog }: { blog: BlogGeneration }) {
             {isHtml ? (
               <div
                 className="prose prose-sm max-w-none text-[var(--navy-soft)] [&_h1]:text-[var(--navy)] [&_h1]:text-h3 [&_h1]:font-display [&_h2]:text-[var(--navy)] [&_h2]:text-h5 [&_h3]:text-[var(--navy)] [&_h3]:text-h6 [&_strong]:text-[var(--navy)] [&_a]:text-[var(--rose)] [&_a]:underline"
-                dangerouslySetInnerHTML={{ __html: fullHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(fullHtml) }}
               />
             ) : (
               <pre className="whitespace-pre-wrap font-sans text-body-sm text-[var(--navy-soft)]">{blog.draft}</pre>

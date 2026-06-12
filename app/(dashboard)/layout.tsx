@@ -3,15 +3,18 @@
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
 import { getDisplayPlan, isTrialActive } from "@/lib/plan-resolver";
 import { useUsage } from "@/hooks/useUsage";
-import { CommandPalette } from "@/components/ui/CommandPalette";
 import { ReauthModal } from "@/components/ui/ReauthModal";
-import { ProductTour, TourTriggerButton } from "@/components/ui/ProductTour";
+
+const CommandPalette = dynamic(() => import("@/components/ui/CommandPalette").then((m) => m.CommandPalette), { ssr: false });
+const ProductTour = dynamic(() => import("@/components/ui/ProductTour").then((m) => m.ProductTour), { ssr: false });
+const TourTriggerButton = dynamic(() => import("@/components/ui/ProductTour").then((m) => m.TourTriggerButton), { ssr: false });
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, emailVerified, signOut } = useAuth();
@@ -42,7 +45,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-[var(--white-deep)]">
-      <nav className="border-b border-[var(--border)] bg-[var(--white)]">
+      <nav aria-label="Dashboard navigation" className="border-b border-[var(--border)] bg-[var(--white)]">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/dashboard" data-tour="logo" className="flex items-center gap-2 text-[var(--navy)]">
             <LogoSvg width={80} height={28} />

@@ -89,14 +89,14 @@ export default function VerifyEmailPage() {
 
   if (authLoading || completing) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--white-deep)]">
+      <div className="flex min-h-dvh items-center justify-center bg-[var(--white-deep)]">
         <p className="text-sm text-[var(--navy-faint)]">Loading...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--white-deep)] px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-[var(--white-deep)] px-4">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <div className="flex justify-center">
@@ -124,8 +124,8 @@ export default function VerifyEmailPage() {
             Check your spam folder if you don&apos;t see it within a couple of minutes.
           </p>
 
-          {error && <p className="text-sm text-[var(--rose-deep)]">{error}</p>}
-          {resent && <p className="text-sm text-[var(--sage)]">Verification email resent.</p>}
+          {error && <p role="alert" className="text-sm text-[var(--rose-deep)]">{error}</p>}
+          {resent && <p role="status" className="text-sm text-[var(--sage)]">Verification email resent.</p>}
 
           <button
             onClick={handleResend}

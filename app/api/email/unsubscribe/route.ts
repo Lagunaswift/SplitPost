@@ -1,19 +1,50 @@
 import { NextRequest } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { cancelScheduledEmail, verifyUnsubscribe } from "@/lib/email";
+import { rateLimiters, safeLimit, getClientIp } from "@/lib/rate-limit";
+
+async function unsubscribeUser(uid: string): Promise<void> {
+  const db = getAdminDb();
+  const userRef = db.collection("users").doc(uid);
+
+  await userRef.update({
+    "emailPrefs.promotions": false,
+  });
+
+  const snap = await userRef.get();
+  const data = snap.data();
+  if (data) {
+    const dripIds = Object.values(data.dripSequence?.scheduledEmailIds || {}) as string[];
+    const reengIds = Object.values(data.reengagement?.scheduledEmailIds || {}) as string[];
+    await Promise.allSettled([...dripIds, ...reengIds].map((id) => cancelScheduledEmail(id)));
+
+    await userRef.update({
+      "dripSequence.cancelledAt": new Date().toISOString(),
+    });
+  }
+}
 
 export async function GET(request: NextRequest) {
   const uid = request.nextUrl.searchParams.get("uid");
   const type = request.nextUrl.searchParams.get("type");
+  const sig = request.nextUrl.searchParams.get("sig");
 
   if (!uid || type !== "promotions") {
     return new Response("Invalid request.", { status: 400 });
   }
 
+  if (!sig || !verifyUnsubscribe(uid, sig)) {
+    return new Response("Invalid or expired link.", { status: 403 });
+  }
+
+  const ip = getClientIp(request);
+  const { success } = await safeLimit(rateLimiters.unsubscribe, `${ip}:${uid}`);
+  if (!success) {
+    return new Response("Too many requests. Try again later.", { status: 429 });
+  }
+
   try {
-    const db = getAdminDb();
-    await db.collection("users").doc(uid).update({
-      "emailPrefs.promotions": false,
-    });
+    await unsubscribeUser(uid);
 
     return new Response(
       `<!DOCTYPE html>
@@ -29,6 +60,33 @@ export async function GET(request: NextRequest) {
       </body></html>`,
       { headers: { "Content-Type": "text/html" }, status: 200 }
     );
+  } catch {
+    return new Response("Something went wrong.", { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const uid = request.nextUrl.searchParams.get("uid");
+  const type = request.nextUrl.searchParams.get("type");
+  const sig = request.nextUrl.searchParams.get("sig");
+
+  if (!uid || type !== "promotions") {
+    return new Response("Invalid request.", { status: 400 });
+  }
+
+  if (!sig || !verifyUnsubscribe(uid, sig)) {
+    return new Response("Invalid or expired link.", { status: 403 });
+  }
+
+  const ip = getClientIp(request);
+  const { success } = await safeLimit(rateLimiters.unsubscribe, `${ip}:${uid}`);
+  if (!success) {
+    return new Response("Too many requests. Try again later.", { status: 429 });
+  }
+
+  try {
+    await unsubscribeUser(uid);
+    return new Response(null, { status: 200 });
   } catch {
     return new Response("Something went wrong.", { status: 500 });
   }

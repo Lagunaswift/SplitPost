@@ -2,11 +2,13 @@ import { Layout, Heading, Paragraph, Button } from "./components/Layout";
 
 interface Drip4FreeTierProps {
   name?: string;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function Drip4FreeTier({ name: _name }: Drip4FreeTierProps) {
+export function Drip4FreeTier({ name: _name, userId, unsubscribeSig }: Drip4FreeTierProps) {
   return (
-    <Layout preview="Here's what I'd do with the first one.">
+    <Layout preview="Here's what I'd do with the first one." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>3 free generations</Heading>
 
       <Paragraph>

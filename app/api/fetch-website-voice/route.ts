@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { isValidArticleUrl } from "@/lib/validate";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { isValidArticleUrl, detectInjection, containsOutputLeakage } from "@/lib/validate";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
-import { logError } from "@/lib/logger";
+import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { VoiceSources } from "@/lib/types";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" } });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" }, timeout: 60_000 });
 
 const WEBSITE_VOICE_PROMPT = `You are a brand voice analyst. You will receive the text content of a website homepage. Analyse the copy and extract a voice profile.
 
@@ -66,11 +66,14 @@ function extractTextFromHtml(html: string): string {
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
+
+  const userLimit = await safeLimit(rateLimiters.fetchWebsiteVoice, userId);
+  if (!userLimit.success) return rateLimitExceededResponse(userLimit.reset);
 
   let url: string;
   try {
@@ -126,6 +129,19 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Not enough readable text found on that page to analyse.", code: "WEBSITE.NO_TEXT", status: 422 });
   }
 
+  const injection = detectInjection(pageText);
+  if (injection.matched) {
+    logSecurityEvent("security.injection_blocked", {
+      route: "fetch-website-voice",
+      ruleId: injection.patternId,
+      inputHash: hashInput(pageText.slice(0, 500)),
+      inputLength: pageText.length,
+      userId,
+      ip,
+    });
+    return apiError({ error: "The page content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
+  }
+
   let extracted: Record<string, unknown>;
   try {
     const response = await anthropic.messages.create({
@@ -141,6 +157,18 @@ export async function POST(request: NextRequest) {
     });
 
     const text = response.content[0].type === "text" ? response.content[0].text : "";
+
+    const leakage = containsOutputLeakage(text);
+    if (leakage.leaked) {
+      logSecurityEvent("security.output_leakage_blocked", {
+        route: "fetch-website-voice",
+        userId,
+        ip,
+        matches: leakage.matches.join(", "),
+      });
+      return apiError({ error: "Voice extraction produced invalid output. Please try again.", code: "WEBSITE.LEAKAGE", status: 502 });
+    }
+
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON in response");
     extracted = JSON.parse(jsonMatch[0]);

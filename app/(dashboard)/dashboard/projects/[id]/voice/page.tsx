@@ -39,6 +39,7 @@ export default function VoiceEditorPage() {
   const [saveError, setSaveError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
   const initialLoadDone = useRef(false);
+  const saveRetries = useRef(0);
 
   // Custom inputs
   const [customBan, setCustomBan] = useState("");
@@ -96,6 +97,7 @@ export default function VoiceEditorPage() {
       });
       setSaveState("saved");
       setLastSavedAt(new Date());
+      saveRetries.current = 0;
     } catch {
       setSaveState("error");
       setSaveError({ error: "Failed to save voice settings. Please try again.", code: "UNKNOWN" });
@@ -109,6 +111,18 @@ export default function VoiceEditorPage() {
     performSave();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedPayload]);
+
+  useEffect(() => {
+    if (saveState !== "error") return;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    if (saveRetries.current < 2) {
+      saveRetries.current++;
+      retryTimer = setTimeout(() => performSave(), 3000);
+    }
+    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", handler);
+    return () => { if (retryTimer) clearTimeout(retryTimer); window.removeEventListener("beforeunload", handler); };
+  }, [saveState, performSave]);
 
   // "Saved X ago" display
   const [savedAgoText, setSavedAgoText] = useState("");

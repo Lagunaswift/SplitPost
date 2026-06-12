@@ -71,7 +71,7 @@ export function AdResultCard({ result }: AdResultCardProps) {
                         </span>
                         <button
                           onClick={() => handleCopy(text, copyKey)}
-                          className="text-overline text-[var(--navy-hint)] opacity-0 group-hover:opacity-100 transition-opacity hover:text-[var(--navy)]"
+                          className="text-overline text-[var(--navy-hint)] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:text-[var(--navy)]"
                         >
                           {copiedIndex === copyKey ? "Copied" : "Copy"}
                         </button>
@@ -90,7 +90,7 @@ export function AdResultCard({ result }: AdResultCardProps) {
           </p>
         )}
 
-        {result.violations && result.violations.length >= 0 && (
+        {result.violations && result.violations.length > 0 && (
           <VoiceCheckPanel violations={result.violations} />
         )}
       </div>

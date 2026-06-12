@@ -12,19 +12,20 @@ import { detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { GenerateAdRequestSchema, parseRequestBody } from "@/lib/schemas";
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { calculateCost } from "@/lib/pricing";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { Timestamp } from "firebase-admin/firestore";
+import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import type { AdResult, Generation } from "@/lib/types";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" } });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" }, timeout: 120_000 });
 
 const DEBUG_RAW = process.env.DEBUG_RAW_OUTPUT === "true";
 
 export async function POST(request: NextRequest) {
   // 1. Global IP rate limit
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   // 2. Auth
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
   if (!userId) return unauthorisedResponse();
 
   // 3. Per-user rate limit
-  const userLimit = await rateLimiters.generate.limit(userId);
+  const userLimit = await safeLimit(rateLimiters.generate, userId);
   if (!userLimit.success) return rateLimitExceededResponse(userLimit.reset);
 
   // 4. Parse and validate body (Zod schema; plan-tier checks happen after user load)
@@ -109,6 +110,32 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // 6b. Free-tier daily spend ceiling (applies to trial users with plan="free")
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const adminDb = getAdminDb();
+  const statsRef = adminDb.collection("stats").doc(`daily_${todayKey}`);
+
+  if (user.plan === "free") {
+    const ceilingUsd = parseFloat(process.env.FREE_TIER_DAILY_CEILING_USD ?? "95");
+    try {
+      const statsSnap = await statsRef.get();
+      if (statsSnap.exists) {
+        const currentFreeCost = typeof statsSnap.data()?.free_tier_cost_usd === "number" ? statsSnap.data()!.free_tier_cost_usd : 0;
+        if (Number.isFinite(ceilingUsd) && currentFreeCost >= ceilingUsd) {
+          logError("generate-ad", "RATE_LIMIT.FREE_TIER_CEILING", new Error("free tier daily ceiling reached"), { userId, currentFreeCost, ceilingUsd });
+          return apiError({
+            error: "We're seeing high demand right now. Free generations will be available again tomorrow. Upgrade to Pro for uninterrupted access.",
+            code: "RATE_LIMIT.FREE_TIER_CEILING",
+            status: 429,
+            detail: "high_demand",
+          });
+        }
+      }
+    } catch (err) {
+      logError("generate-ad", "STATS.READ_FAILED", err, { userId });
+    }
+  }
+
   // 7. Atomic usage reservation — each ad platform counts as 1 generation.
   // Read and increment happen in a single Firestore transaction to prevent
   // concurrent requests from collectively exceeding the user's limit.
@@ -133,6 +160,7 @@ export async function POST(request: NextRequest) {
 
   // 9. Generate per ad platform
   const results: AdResult[] = [];
+  let totalCostUsd = 0;
 
   for (const adPlatformId of adPlatformIds) {
     const adPlatform = AD_PLATFORMS.find((p) => p.id === adPlatformId);
@@ -198,6 +226,9 @@ export async function POST(request: NextRequest) {
 
       const rawValidated =
         valResponse.content[0].type === "text" ? valResponse.content[0].text : generatedContent;
+
+      totalCostUsd += calculateCost("claude-opus-4-6", genResponse.usage);
+      totalCostUsd += calculateCost("claude-sonnet-4-6", valResponse.usage);
 
       if (DEBUG_RAW) {
         console.log(JSON.stringify({
@@ -268,12 +299,12 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 10. Quota was reserved up front. Refund the reservation if every platform
-  // failed to produce variants so the user isn't charged for nothing.
-  const hasAnyContent = results.some((r) => r.variants.length > 0);
-  if (!hasAnyContent) {
+  // 10. Refund unused quota — only charge for platforms that produced output
+  const successCount = results.filter((r) => r.variants.length > 0).length;
+  const refundCount = cost - successCount;
+  if (refundCount > 0) {
     try {
-      await refundUsage(userId, cost);
+      await refundUsage(userId, refundCount);
     } catch (refundErr) {
       logError("generate-ad", "QUOTA.REFUND_FAILED", refundErr, { userId });
     }
@@ -308,7 +339,26 @@ export async function POST(request: NextRequest) {
     const adminDb = getAdminDb();
     await adminDb.collection("generations").doc(generationId).set(generationDoc);
   } catch (err) {
-    console.error("[generate-ad] Failed to save generation history:", err);
+    logError("generate-ad", "HISTORY.WRITE_FAILED", err, { userId, projectId });
+  }
+
+  try {
+    const tierIsFree = user.plan === "free";
+    await statsRef.set(
+      {
+        date: todayKey,
+        ad_generations: FieldValue.increment(adPlatformIds.length),
+        total_cost_usd: FieldValue.increment(totalCostUsd),
+        ...(tierIsFree
+          ? { free_tier_cost_usd: FieldValue.increment(totalCostUsd) }
+          : { paid_tier_cost_usd: FieldValue.increment(totalCostUsd) }),
+        updated_at: FieldValue.serverTimestamp(),
+        expiresAt: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
+      },
+      { merge: true },
+    );
+  } catch (err) {
+    logError("generate-ad", "STATS.WRITE_FAILED", err, { userId, totalCostUsd });
   }
 
   return Response.json({ results });

@@ -5,11 +5,11 @@ import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
 import { sendEmail, DEFAULT_FROM } from "@/lib/email";
 import { VerifyEmail } from "@/emails/VerifyEmail";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   const userId = await verifyAuthToken(request);

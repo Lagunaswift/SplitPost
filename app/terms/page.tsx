@@ -2,6 +2,15 @@ import Link from "next/link";
 
 export const metadata = {
   title: "Terms of Service : SplitPost",
+  description: "Terms of service for SplitPost, the voice-enforced content repurposing platform. Covers account usage, billing, intellectual property, and data handling.",
+  alternates: { canonical: "/terms" },
+  openGraph: {
+    title: "Terms of Service : SplitPost",
+    description: "Terms of service for SplitPost, the voice-enforced content repurposing platform.",
+    url: "https://splitpost.io/terms",
+    siteName: "SplitPost",
+    type: "website",
+  },
 };
 
 export default function TermsPage() {

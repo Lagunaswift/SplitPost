@@ -43,7 +43,7 @@ export function UpgradeButton() {
       <Button variant="outline" onClick={() => handleUpgrade("agency")} disabled={loading}>
         Agency
       </Button>
-      {error && <p className="mt-1.5 text-caption text-error">{error}</p>}
+      {error && <p role="alert" className="mt-1.5 text-caption text-error">{error}</p>}
     </div>
   );
 }

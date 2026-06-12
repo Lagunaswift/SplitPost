@@ -5,14 +5,16 @@ interface LimitReachedEmailProps {
   plan: "free" | "pro" | "agency";
   used: number;
   limit: number;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function LimitReachedEmail({ name, plan = "free", used: _used = 3, limit = 3 }: LimitReachedEmailProps) {
+export function LimitReachedEmail({ name, plan = "free", used: _used = 3, limit = 3, userId, unsubscribeSig }: LimitReachedEmailProps) {
   const upgradeTarget = plan === "free" ? "Pro" : "Agency";
   const upgradePrice = plan === "free" ? "15" : "59";
 
   return (
-    <Layout preview={`You've used all ${limit} generations this month`}>
+    <Layout preview={`You've used all ${limit} generations this month`} promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>Generation limit reached</Heading>
       <Paragraph>
         {name ? `${name}, you` : "You"} used all {limit} generations this month on

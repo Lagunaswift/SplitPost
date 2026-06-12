@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 export const metadata: Metadata = {
   title: "Blog : SplitPost",
   description: "Practical guides on content repurposing, brand voice, and social media strategy.",
-  alternates: { canonical: "https://splitpost.io/blog" },
+  alternates: { canonical: "/blog" },
 };
 
 export default function BlogIndex() {

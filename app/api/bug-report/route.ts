@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAuthToken } from "@/lib/auth-server";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { isValidString } from "@/lib/validate";
 import { apiError } from "@/lib/api-error";
+import { logError } from "@/lib/logger";
 import { getAdminDb } from "@/lib/firebase-admin";
 
 export async function POST(request: NextRequest) {
   // 1. Rate limit — tight, IP-based (prevent spam)
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.bugReport.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.bugReport, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   // 2. Optional auth — bug reports work for unauthenticated users too
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, reportId: reportRef.id });
   } catch (error) {
-    console.error("[bug-report] Write error:", error instanceof Error ? error.message : "unknown");
+    logError("bug-report", "BUG_REPORT.WRITE_FAILED", error);
     return apiError({ error: "Could not submit report. Please try again.", code: "UNKNOWN", status: 500 });
   }
 }

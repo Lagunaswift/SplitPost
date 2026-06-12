@@ -97,7 +97,7 @@ export function DeleteAccountButton() {
           Cancel
         </Button>
       </div>
-      {error && <p className="mt-2 text-caption text-error">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-caption text-error">{error}</p>}
     </div>
   );
 }

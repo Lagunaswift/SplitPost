@@ -28,7 +28,7 @@ function MailIcon({ className }: { className?: string }) {
 
 const navLink = "font-mono text-overline uppercase tracking-[2.5px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
 const legalLink = "font-mono text-overline text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
-const socialLink = "text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
+const socialLink = "inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-[var(--navy-soft)] hover:text-[var(--navy)] transition-colors";
 
 export function SiteFooter() {
   return (

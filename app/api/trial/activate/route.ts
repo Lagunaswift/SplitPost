@@ -3,6 +3,7 @@ import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser } from "@/lib/db-admin";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { apiError, apiSuccess } from "@/lib/api-error";
+import { getPostHogServer } from "@/lib/posthog-server";
 
 export async function POST(request: NextRequest) {
   const userId = await verifyAuthToken(request);
@@ -33,6 +34,12 @@ export async function POST(request: NextRequest) {
       generationsCap: 5,
       converted: false,
     },
+  });
+
+  getPostHogServer()?.capture({
+    distinctId: userId,
+    event: "trial.activated",
+    properties: { plan: "pro", expiresAt: expiresAt.toISOString() },
   });
 
   // Send trial activation email (fire-and-forget — trial is already active)

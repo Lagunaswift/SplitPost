@@ -8,7 +8,7 @@ import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { detectInjection } from "@/lib/validate";
 import { GenerateRequestSchema, parseRequestBody } from "@/lib/schemas";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { getAdminDb } from "@/lib/firebase-admin";
@@ -18,7 +18,7 @@ import { Resend } from "resend";
 import { generateForPlatform } from "@/lib/generation/pipeline";
 import { getPostHogServer } from "@/lib/posthog-server";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" } });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true", "anthropic-beta": "prompt-caching-2024-07-31" }, timeout: 120_000 });
 
 const MAX_MASTER_CONTENT_DEFAULT = 10_000;
 const DEBUG_RAW = process.env.DEBUG_RAW_OUTPUT === "true";
@@ -49,7 +49,7 @@ async function withConcurrency<T>(
 export async function POST(request: NextRequest) {
   // 1. Global IP rate limit
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   // 2. Auth verification — userId comes from token, never from body
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
   if (!userId) return unauthorisedResponse();
 
   // 3. Per-user rate limit
-  const userLimit = await rateLimiters.generate.limit(userId);
+  const userLimit = await safeLimit(rateLimiters.generate, userId);
   if (!userLimit.success) return rateLimitExceededResponse(userLimit.reset);
 
   // 4. Parse and validate body (Zod schema; plan-tier checks happen after user load)
@@ -86,8 +86,13 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
   }
 
-  // 6. Load user and enforce plan limits
-  const user = await getUser(userId);
+  // 6. Load user and project in parallel (SCALE-018) — both only need IDs
+  // already available from auth token and parsed body. Await user first for
+  // plan-tier checks; project resolves in the background.
+  const userPromise = getUser(userId);
+  const projectPromise = getProject(projectId);
+
+  const user = await userPromise;
   if (!user) {
     return apiError({ error: "Account not found.", code: "USER.NOT_FOUND", status: 404 });
   }
@@ -140,7 +145,7 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (err) {
-      console.error("[generate] Retry validation failed:", err);
+      logError("generate", "RETRY.VALIDATION_FAILED", err, { userId });
     }
   }
 
@@ -157,8 +162,8 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 8. Load and authorise project (server-side ownership check)
-  const project = await getProject(projectId);
+  // 8. Authorise project (already fetched in parallel with user in step 6)
+  const project = await projectPromise;
   if (!project || project.userId !== userId) {
     return apiError({ error: "Project not found.", code: "PROJECT.NOT_FOUND", status: 404 });
   }
@@ -239,13 +244,14 @@ export async function POST(request: NextRequest) {
   // same generationsUsed value to collectively push past the user's limit.
   // Retries skip reservation (the original generation already paid) and are bounded
   // separately by retryCount on the generation document.
+  const isFirstGeneration = !isValidRetry && (user.generationsUsed ?? 0) === 0;
   let reservedQuota = false;
   if (isValidRetry) {
     if (retryGenerationRef) {
       try {
         await retryGenerationRef.update({ retryCount: FieldValue.increment(1) });
       } catch (err) {
-        console.error("[generate] Failed to increment retryCount:", err);
+        logError("generate", "RETRY.INCREMENT_FAILED", err, { userId });
       }
     }
   } else {
@@ -379,7 +385,7 @@ export async function POST(request: NextRequest) {
         // Cost capture — Haiku Leonardo prompt pass
         costAccumulator.haikuCostUsd += calculateCost("claude-haiku-4-5", leoResponse.usage);
       } catch (err) {
-        console.error("[generate] Leonardo prompt generation failed:", err instanceof Error ? err.message : "unknown");
+        logError("generate", "LEONARDO.PROMPT_FAILED", err, { userId, projectId });
       }
     }
 
@@ -400,7 +406,7 @@ export async function POST(request: NextRequest) {
           !userData?.dripSequence?.drip4Replaced &&
           userData?.generationsUsed === 1
         ) {
-          const { cancelScheduledEmail, sendEmail: sendDripEmail, DRIP_FROM } = await import("@/lib/email");
+          const { cancelScheduledEmail, sendEmail: sendDripEmail, DRIP_FROM, signUnsubscribe } = await import("@/lib/email");
           await cancelScheduledEmail(userData.dripSequence.scheduledEmailIds.drip4);
 
           const signupTime = new Date(userData.dripSequence.scheduledAt).getTime();
@@ -416,6 +422,8 @@ export async function POST(request: NextRequest) {
               react: Drip4FirstGen({
                 name: userData.name || undefined,
                 remaining: currentUsage.limit - currentUsage.used,
+                userId,
+                unsubscribeSig: signUnsubscribe(userId),
               }),
               from: DRIP_FROM,
               scheduledAt: new Date(replacementTime).toISOString(),
@@ -494,7 +502,7 @@ export async function POST(request: NextRequest) {
         const adminDb = getAdminDb();
         await adminDb.collection("generations").doc(generationId).set(generationDoc);
       } catch (err) {
-        console.error("[generate] Failed to save generation history:", err);
+        logError("generate", "HISTORY.WRITE_FAILED", err, { userId, projectId });
       }
 
       // 13. Update daily stats aggregate — atomic increment, never blocks the response.
@@ -517,6 +525,7 @@ export async function POST(request: NextRequest) {
                   paid_generations: FieldValue.increment(1),
                 }),
             updated_at: FieldValue.serverTimestamp(),
+            expiresAt: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
           },
           { merge: true },
         );
@@ -564,6 +573,14 @@ export async function POST(request: NextRequest) {
       event: "generation.completed",
       properties: { platforms: results.filter((r) => !r.error).map((r) => r.platform), durationMs: Date.now() - generationStartTime },
     });
+
+    if (isFirstGeneration) {
+      getPostHogServer()?.capture({
+        distinctId: userId,
+        event: "user.activated",
+        properties: { planTier: user.plan },
+      });
+    }
 
     // Return all results (including error placeholders) so the UI shows partial output
     const failedCount = failedPlatformIds.length;

@@ -1,0 +1,547 @@
+[
+  {
+    "id": "FE-001",
+    "lens": "frontend-robustness",
+    "pass": "Async states (loading/success/error/empty)",
+    "title": "Dashboard loadProjects has no error handling",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 59,
+      "others": []
+    },
+    "issue": "The loadProjects callback calls three Firestore reads via Promise.all but has no try/catch. If any read fails (network error, permission denied), the promise rejects unhandled, loading stays true forever (infinite skeleton), and no error is shown to the user.",
+    "consequence": "User sees a permanent loading skeleton with no way to retry or understand what went wrong. The dashboard becomes unusable until page refresh.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "loadProjects at line 59 has no try/catch; setLoading(false) is only called in the happy path at line 69.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Wrap the Promise.all in a try/catch. In the catch, call setLoading(false) and set an error state so the user sees the ErrorBanner with a retry option.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-002",
+    "lens": "frontend-robustness",
+    "pass": "Form submission (double-submit guards)",
+    "title": "Trial activate and upgrade buttons lack loading guards",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 208,
+      "others": [
+        {
+          "file": "app/(dashboard)/dashboard/page.tsx",
+          "line": 215
+        }
+      ]
+    },
+    "issue": "The 'Try Pro Free' button (handleTrialActivate) and 'Upgrade to Pro' button (handleUpgrade) are plain <button> elements with no disabled state or loading indicator during the async operation. Both buttons appear in multiple locations on the page (header area lines 208-220, usage widget lines 455-470). A user can click rapidly and fire multiple simultaneous requests.",
+    "consequence": "Double-clicking 'Try Pro Free' could attempt to activate the trial twice. Double-clicking 'Upgrade' could create multiple Stripe checkout sessions. The UI gives no feedback that an action is in progress.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Neither handleTrialActivate nor handleUpgrade set any loading state that disables their buttons. The buttons use raw onClick with no disabled prop.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a loading state for trial activation and upgrade actions. Disable or show a spinner on the buttons while the request is in flight. Use the existing Button component with its loading prop.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-003",
+    "lens": "frontend-robustness",
+    "pass": "Form submission (double-submit guards)",
+    "title": "Google sign-in button has no loading state",
+    "category": "frontend",
+    "location": {
+      "file": "app/(auth)/login/page.tsx",
+      "line": 120,
+      "others": [
+        {
+          "file": "app/(auth)/signup/page.tsx",
+          "line": 229
+        }
+      ]
+    },
+    "issue": "The 'Continue with Google' / 'Sign up with Google' buttons on both the login and signup pages have no loading or disabled state. The handleGoogle function performs reCAPTCHA verification and then Firebase auth, which can take several seconds, but the button remains fully clickable throughout.",
+    "consequence": "Users can click the Google button multiple times during the auth flow, potentially triggering multiple popup windows or race conditions in the Firebase auth state. No visual feedback that authentication is in progress.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "handleGoogle at login line 50 and signup line 117 set no loading state. The button has no disabled prop.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a separate loading state for Google auth (e.g., googleLoading), set it true at the start of handleGoogle and false in finally. Disable the Google button and show a spinner while loading.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-004",
+    "lens": "frontend-robustness",
+    "pass": "Optimistic updates & races",
+    "title": "Roadmap vote is not truly optimistic and has no rollback",
+    "category": "frontend",
+    "location": {
+      "file": "components/roadmap/RoadmapView.tsx",
+      "line": 47,
+      "others": []
+    },
+    "issue": "The handleVoteChange function awaits the server response (line 62: if (!res.ok) return) before updating local state (line 67). However, if the request fails (network error or non-ok), the function silently returns with no error shown to the user. The RoadmapItemCard calls onVoteChange synchronously inside a try/finally and immediately sets voting=false (line 57-59), so it does not await the async result either — creating a disconnect between UI state and actual server state.",
+    "consequence": "If the vote API fails, the user receives no error feedback. The confirm modal closes, the voting spinner disappears, but the vote state silently did not change. The user thinks they voted but they did not.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "RoadmapItemCard.handleConfirm (line 45-61) calls onVoteChange but does not await it — the finally block runs immediately. RoadmapView.handleVoteChange (line 47-83) returns silently on failure.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Either make handleConfirm await onVoteChange and show an error toast on failure, or make it truly optimistic: update local state immediately before the fetch, then roll back on failure with an error toast.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-005",
+    "lens": "frontend-robustness",
+    "pass": "Edge inputs & defensive rendering",
+    "title": "AI-generated HTML rendered via dangerouslySetInnerHTML without sanitization",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 2607,
+      "others": [
+        {
+          "file": "app/(dashboard)/dashboard/projects/[id]/history/page.tsx",
+          "line": 692
+        }
+      ]
+    },
+    "issue": "The BlogArticlePreview component renders AI-generated blog HTML directly using dangerouslySetInnerHTML={{ __html: article }} with no client-side sanitization (e.g., DOMPurify). While the server may strip injection vectors, the AI output could contain unexpected HTML that breaks layout or triggers script execution if the model is manipulated.",
+    "consequence": "If the AI model outputs malicious or malformed HTML (e.g., unclosed tags, script tags, style overrides), it renders directly in the user's browser inside the dashboard. This could break the page layout or, in a worst case, execute scripts.",
+    "severity": "medium",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 2607 in project page and line 692 in history page both use dangerouslySetInnerHTML with AI output. No DOMPurify or sanitize-html import found in either file.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Sanitize the HTML with DOMPurify before rendering: dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article) }}. Allow only safe tags (headings, paragraphs, lists, links, strong, em).",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-006",
+    "lens": "frontend-robustness",
+    "pass": "Slow/failed request handling",
+    "title": "No timeout or abort controller on long-running generation requests",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 705,
+      "others": [
+        {
+          "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+          "line": 437
+        },
+        {
+          "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+          "line": 542
+        }
+      ]
+    },
+    "issue": "The handleGenerate, handleGenerateAd, and handleGenerateBlogDraft functions all use plain fetch() with no AbortController or timeout. These AI generation requests can take 30-60+ seconds. If the server hangs or the connection drops without a clean error, the user is stuck in a permanent generating=true state with the loading animation running indefinitely and no way to cancel.",
+    "consequence": "If a generation request hangs (e.g., Vercel timeout, network issue), the user sees an infinite loading spinner with no way to cancel or retry. The generate button stays disabled. The only recovery is a page refresh, which loses all form state not saved to sessionStorage.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "All three generate handlers use plain fetch() with no AbortController, timeout, or cancel mechanism. The generating state is only cleared in the finally block which requires the fetch to resolve or reject.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add an AbortController with a reasonable timeout (e.g., 90 seconds). Provide a 'Cancel' button that calls controller.abort(). Handle the AbortError in the catch to clear the generating state gracefully.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-007",
+    "lens": "frontend-robustness",
+    "pass": "Edge inputs & defensive rendering",
+    "title": "navigator.clipboard.writeText calls have no error handling",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 770,
+      "others": [
+        {
+          "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+          "line": 634
+        },
+        {
+          "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+          "line": 2220
+        },
+        {
+          "file": "components/results/LeonardoPrompt.tsx",
+          "line": 15
+        },
+        {
+          "file": "components/results/AdResultCard.tsx",
+          "line": 15
+        }
+      ]
+    },
+    "issue": "All clipboard write operations across the app use navigator.clipboard.writeText() without try/catch or .catch(). This API requires a secure context and can throw in certain browsers (e.g., Firefox without focus, older Safari, non-HTTPS contexts) or when clipboard permissions are denied.",
+    "consequence": "If clipboard access fails, the error is unhandled, the 'Copied' feedback never shows (or shows incorrectly), and the user gets no indication that the copy failed. In strict mode, this can cause uncaught promise rejections.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Every navigator.clipboard.writeText call found in the codebase (15+ instances) is called synchronously without await or .catch(). The return value (a Promise) is ignored.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Wrap all clipboard.writeText calls in a try/catch (or use .catch()) and show a fallback message (e.g., toast with 'Copy failed - select and copy manually') on failure.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-008",
+    "lens": "frontend-robustness",
+    "pass": "Async states (loading/success/error/empty)",
+    "title": "Project page initial load has no error state",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 170,
+      "others": []
+    },
+    "issue": "The useEffect that loads the project (line 170-183) calls getProject(id) without a catch handler. If the Firestore read fails, the promise rejects unhandled. The project will remain null and loading will remain true, showing the skeleton forever. There is no error state or retry mechanism for the initial load.",
+    "consequence": "If the project fails to load (network error, Firestore down, permissions), the user sees a permanent loading skeleton with no error message and no way to retry.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 172: getProject(id).then() with no .catch(). setLoading(false) is only called inside the .then() callback.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a .catch() handler that sets loading to false and displays an error state with a retry button.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-009",
+    "lens": "frontend-robustness",
+    "pass": "Optimistic updates & races",
+    "title": "Carousel template change is optimistic with no rollback",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 2108,
+      "others": []
+    },
+    "issue": "handleTemplateChange (line 2108-2119) optimistically updates the local project state, then fires updateProject to Firestore. If the Firestore write fails, the catch only logs to console. The local state is never rolled back, so the user sees the new template selected but the server still has the old value. The next page load will show the old template.",
+    "consequence": "Silent desync between displayed and persisted template selection. The user thinks they changed the template but next time they visit the page it reverts.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 2117: catch(err) only calls console.error. No state rollback.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "In the catch block, revert the optimistic update: onProjectUpdate?.({ ...project, carouselBranding: previousBranding }) and show an error toast.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-010",
+    "lens": "frontend-robustness",
+    "pass": "Form submission (double-submit guards)",
+    "title": "Duplicate project button has no error handling",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 120,
+      "others": []
+    },
+    "issue": "handleDuplicate (line 120-138) calls createProject but only checks if error is falsy. If createProject throws an exception (network error, Firestore failure), the catch is not handled. The duplicating state is cleared in finally, but no error is shown to the user. Additionally, there is no success feedback (no toast, no visual confirmation).",
+    "consequence": "If project duplication fails due to a network error, the user gets no feedback. The button re-enables but the project was not created. No success confirmation either, so the user does not know if it worked.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 133: only checks if (!error) to reload projects. No try/catch around createProject itself (which could throw). No toast or confirmation on success.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Wrap in try/catch. Show a toast on success ('Project duplicated') and an error toast on failure. The createProject call returns a string error, but the function itself could also throw.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-011",
+    "lens": "frontend-robustness",
+    "pass": "Edge inputs & defensive rendering",
+    "title": "No sub-page error boundary within the dashboard layout",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/layout.tsx",
+      "line": 16,
+      "others": []
+    },
+    "issue": "The dashboard layout renders {children} directly with no ErrorBoundary wrapper. While Next.js has error.tsx at the app root level, the dashboard layout itself does not have a dedicated error.tsx. A render error in any dashboard child component (e.g., a null dereference on project data) will bubble up to the root error.tsx, which shows a generic 500 page and loses the dashboard navigation context.",
+    "consequence": "A render error in any dashboard page replaces the entire screen with the generic error page (no nav, no sidebar). The user loses context and may not realize they can navigate back. A dedicated dashboard-level error boundary would keep the nav and show a contextual error.",
+    "severity": "low",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "No error.tsx file exists in app/(dashboard)/ directory. The Glob results show error.tsx only at the app root level.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add an app/(dashboard)/error.tsx that renders the error within the dashboard shell (keeping the nav bar), with a retry button and a link back to the dashboard.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-012",
+    "lens": "frontend-robustness",
+    "pass": "Slow/failed request handling",
+    "title": "Voice page auto-save has no retry and swallows errors silently",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/voice/page.tsx",
+      "line": 81,
+      "others": []
+    },
+    "issue": "The voice editor auto-saves on a debounce (every 1500ms after changes). If the save fails (line 99-101), it sets saveState to 'error' and shows a brief 'Save failed' text, but does not retry. If the user continues editing, the next debounce cycle will attempt to save again, but if the failure is persistent (network down), every save attempt fails silently while the user keeps editing, building up unsaved changes. There is no 'unsaved changes' warning on navigation.",
+    "consequence": "A user could edit their entire voice profile over several minutes, see 'Save failed' briefly, continue editing, and then navigate away losing all changes. No beforeunload warning, no explicit retry button for the failed save.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "performSave at line 81 catches errors and sets saveState='error', but no retry logic. No beforeunload listener. The manual Save button at line 793 calls handleSave which just calls performSave.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a beforeunload warning when there are unsaved changes (saveState === 'error' or when debounced payload differs from last saved). Add an explicit retry affordance when save fails. Consider exponential backoff for auto-save retries.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-013",
+    "lens": "frontend-robustness",
+    "pass": "Form submission (double-submit guards)",
+    "title": "Onboarding Create Project button can be double-clicked",
+    "category": "frontend",
+    "location": {
+      "file": "components/onboarding/OnboardingWizard.tsx",
+      "line": 474,
+      "others": []
+    },
+    "issue": "The 'Create project' button on the final onboarding step conditionally renders either a LoadingLogo (when saving=true) or the button (when saving=false). However, there is a race window: handleCreate sets saving=true on line 261, but because setState is async in React, a fast double-click can fire handleCreate twice before the re-render hides the button. There is no early return guard (e.g., if (saving) return) at the top of handleCreate.",
+    "consequence": "A fast double-click could create two identical projects. The createProject call at line 287 uses a fresh uuid() each time, so two projects with different IDs but identical data would be created.",
+    "severity": "medium",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "handleCreate at line 259 has no early-return guard for saving state. The button visibility relies on React re-render to swap to LoadingLogo, which is not synchronous.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add an early return guard at the top of handleCreate: if (saving) return. Alternatively, also add disabled={saving} to the button as a belt-and-suspenders measure.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-014",
+    "lens": "frontend-robustness",
+    "pass": "Async states (loading/success/error/empty)",
+    "title": "SaveToLibraryButton swallows fetch errors silently",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 2710,
+      "others": []
+    },
+    "issue": "The SaveToLibraryButton's handleSave function (line 2710-2728) has no catch block for fetch errors and does not check the response for non-ok status (line 2722 only checks res.ok for the success path). If the fetch itself throws (network error) or returns a non-ok response, the error is swallowed. The button re-enables but shows neither success nor error feedback.",
+    "consequence": "User clicks 'Save to Library', the request fails silently, and the button returns to its default state with no indication that the save failed. The user assumes it saved.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "handleSave at line 2710: no try/catch, no error state. The finally at line 2727 just sets saving=false regardless of outcome.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a try/catch, add an error state, and show an error message when the save fails. Also show an error when res.ok is false.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-015",
+    "lens": "frontend-robustness",
+    "pass": "Async states (loading/success/error/empty)",
+    "title": "History page initial load has no error handling",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/history/page.tsx",
+      "line": 55,
+      "others": []
+    },
+    "issue": "The history page's useEffect (line 55-65) calls Promise.all([getProject, getGenerations]) without a catch handler. If either Firestore read fails, the promise rejects unhandled and loading stays true forever.",
+    "consequence": "Identical to FE-001: permanent loading skeleton with no error feedback on the history page.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 57-64: Promise.all().then() with no .catch(). setLoading(false) only inside the .then().",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a .catch() that sets loading=false and shows an error state.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-016",
+    "lens": "frontend-robustness",
+    "pass": "Slow/failed request handling",
+    "title": "handleTrashProject on project page shows no error on failure",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 120,
+      "others": []
+    },
+    "issue": "handleTrashProject (line 120-136) checks if res.ok and redirects to dashboard. But if !res.ok, the function does nothing -- no error is shown, no error state is set. The user sees the modal close (via finally block) and remains on the project page with no feedback that the trash failed.",
+    "consequence": "If trashing a project fails (server error, auth expired), the modal closes, the loading state clears, and the user has no idea it failed. They may try again or assume the project was trashed.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 131: if (res.ok) router.push('/dashboard') -- no else branch. Line 132-135: finally clears state without error handling.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add an else branch that sets an error state (e.g., setError('Failed to move project to trash. Please try again.')) and do not close the modal on failure.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-017",
+    "lens": "frontend-robustness",
+    "pass": "Optimistic updates & races",
+    "title": "Keyboard shortcut Cmd+Enter can trigger generation with stale closure",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 348,
+      "others": []
+    },
+    "issue": "The keyboard shortcut handler (line 348-371) calls handleGenerate() directly but only lists [generating, masterContent, selectedPlatforms, generationMode] in its useEffect dependency array. The handleGenerate function itself captures pillarId, project, user, and other state via closure, but the keyboard handler's reference to handleGenerate is stale relative to changes in those values. Additionally, the eslint-disable comment on line 370 suppresses the exhaustive-deps warning.",
+    "consequence": "If a user changes the pillar or other form state and immediately presses Cmd+Enter, the generation could fire with stale pillarId or other outdated state values. This is a subtle race condition that could send incorrect data to the API.",
+    "severity": "low",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 370: eslint-disable-next-line react-hooks/exhaustive-deps. handleGenerate is not in the dep array and captures pillarId, project, user from closure.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Include handleGenerate (wrapped in useCallback) in the dependency array, or use a ref to always call the latest version of handleGenerate. Remove the eslint-disable.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "FE-018",
+    "lens": "frontend-robustness",
+    "pass": "Client-server validation sync",
+    "title": "Master content character limit is client-side only with no server validation feedback",
+    "category": "frontend",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 1146,
+      "others": []
+    },
+    "issue": "The master content textarea shows a character limit and disables the Generate button when over the limit (line 1397). However, the textarea itself has no maxLength attribute, so users can paste content exceeding the limit. The button is disabled but there is no explicit error message explaining why it is disabled. Additionally, if the server rejects the content for being too long, the error message from the server is generic.",
+    "consequence": "User pastes a long article, sees the character count turn red and the button become disabled, but may not understand why the button is disabled (the 'over limit' text is small and inline). No explicit validation message near the button.",
+    "severity": "low",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 1146-1165: character count display is below the textarea. Line 1393-1398: button disabled condition includes masterContent.length > limit, but no explicit error message is shown near the button.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Show an explicit validation error message near the generate button when content exceeds the limit (e.g., 'Content exceeds the character limit. Please shorten it to generate.'). Consider adding maxLength to the textarea as a hard stop.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  }
+]

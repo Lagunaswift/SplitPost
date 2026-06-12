@@ -3,9 +3,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken } from "@/lib/auth-server";
 import { VoiceSources } from "@/lib/types";
 import { apiError } from "@/lib/api-error";
-import { logError } from "@/lib/logger";
+import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
+import { detectInjection, containsOutputLeakage } from "@/lib/validate";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" } });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" }, timeout: 60_000 });
 
 const EXTRACTION_PROMPT = `You are a voice profile extractor. Analyse the writing samples provided and extract a structured voice profile.
 
@@ -56,16 +58,36 @@ Analyse:
 Be specific. Base everything on evidence from the text, not assumptions. The sourceSnippets field is critical — it shows the user exactly what text led to each inference.`;
 
 export async function POST(req: NextRequest) {
+  const ip = getClientIp(req);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
+  if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
+
   try {
     const authenticatedUid = await verifyAuthToken(req);
     if (!authenticatedUid) {
       return apiError({ error: "Please sign in to continue.", code: "AUTH.MISSING", status: 401 });
     }
 
+    const userLimit = await safeLimit(rateLimiters.extractVoice, authenticatedUid);
+    if (!userLimit.success) return rateLimitExceededResponse(userLimit.reset);
+
     const { content } = await req.json();
 
     if (!content || typeof content !== "string" || content.trim().length < 50) {
       return apiError({ error: "Please provide at least 50 characters of content to analyse.", code: "INPUT.VALIDATION", status: 400 });
+    }
+
+    const injection = detectInjection(content);
+    if (injection.matched) {
+      logSecurityEvent("security.injection_blocked", {
+        route: "extract-voice",
+        ruleId: injection.patternId,
+        inputHash: hashInput(content),
+        inputLength: content.length,
+        userId: authenticatedUid,
+        ip,
+      });
+      return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
     }
 
     const response = await anthropic.messages.create({
@@ -81,6 +103,17 @@ export async function POST(req: NextRequest) {
     });
 
     const text = response.content[0].type === "text" ? response.content[0].text : "";
+
+    const leakage = containsOutputLeakage(text);
+    if (leakage.leaked) {
+      logSecurityEvent("security.output_leakage_blocked", {
+        route: "extract-voice",
+        userId: authenticatedUid,
+        ip,
+        matches: leakage.matches.join(", "),
+      });
+      return apiError({ error: "Voice extraction produced invalid output. Please try again.", code: "VOICE.LEAKAGE", status: 502 });
+    }
 
     // Parse JSON from response
     const jsonMatch = text.match(/\{[\s\S]*\}/);
@@ -131,7 +164,7 @@ export async function POST(req: NextRequest) {
       if (voice[field] && typeof voice[field] === "string") {
         voiceSources[field] = {
           origin: "extraction",
-          sourceText: sourceSnippets[field] ?? undefined,
+          ...(sourceSnippets[field] ? { sourceText: sourceSnippets[field] } : {}),
           fetchedAt,
         };
       }
@@ -156,7 +189,7 @@ export async function POST(req: NextRequest) {
       if (Array.isArray(voice[field]) && (voice[field] as unknown[]).length > 0) {
         voiceSources[field] = {
           origin: "extraction",
-          sourceText: sourceSnippets[field] ?? undefined,
+          ...(sourceSnippets[field] ? { sourceText: sourceSnippets[field] } : {}),
           fetchedAt,
         };
       }

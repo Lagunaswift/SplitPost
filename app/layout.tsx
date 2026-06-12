@@ -5,6 +5,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { Analytics } from "@vercel/analytics/next"
 import { AnalyticsTracker } from "@/components/analytics-tracker";
+import { CookieConsent } from "@/components/CookieConsent";
 import { escapeJsonLd } from "@/lib/json-ld";
 
 const dmSerif = DM_Serif_Display({
@@ -81,6 +82,9 @@ export const metadata: Metadata = {
       },
     ],
   },
+  alternates: {
+    canonical: "./",
+  },
   twitter: {
     card: "summary_large_image",
     title: "SplitPost: Your words, not the AI's",
@@ -101,7 +105,6 @@ export default function RootLayout({
       className={`${dmSerif.variable} ${outfit.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
-        <script src="https://www.google.com/recaptcha/api.js?render=6LcycZ8sAAAAAPyxs_ZmkboamgqO7yfj1g3UDeyG" async defer />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: escapeJsonLd(organisationSchema) }}
@@ -112,11 +115,15 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-[var(--navy)] focus:px-4 focus:py-2 focus:text-white focus:text-sm focus:shadow-lg">
+          Skip to content
+        </a>
         <Script id="reddit-pixel" strategy="afterInteractive">
           {`!function(w,d){if(!w.rdt){var p=w.rdt=function(){p.sendEvent?p.sendEvent.apply(p,arguments):p.callQueue.push(arguments)};p.callQueue=[];var t=d.createElement("script");t.src="https://www.redditstatic.com/ads/pixel.js",t.async=!0;var s=d.getElementsByTagName("script")[0];s.parentNode.insertBefore(t,s)}}(window,document);rdt('init','a2_iwpe1wab7q0z');rdt('track','PageVisit');`}
         </Script>
-        <Providers>{children}</Providers>
+        <Providers><div id="main-content">{children}</div></Providers>
         <AnalyticsTracker />
+        <CookieConsent />
         <Analytics />
       </body>
     </html>

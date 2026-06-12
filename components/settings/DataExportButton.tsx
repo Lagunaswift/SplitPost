@@ -44,7 +44,7 @@ export function DataExportButton() {
       <Button variant="outline" onClick={handleExport} loading={loading} loadingText="Preparing export...">
         Export all data
       </Button>
-      {error && <p className="mt-1.5 text-caption text-error">{error}</p>}
+      {error && <p role="alert" className="mt-1.5 text-caption text-error">{error}</p>}
       <p className="mt-1.5 text-overline text-[var(--navy-hint)]">
         Downloads a JSON file with your projects, voice profiles, generation history, and articles. Limited to once per hour.
       </p>

@@ -36,7 +36,7 @@ export function ManageSubscriptionButton() {
       <Button variant="outline" onClick={handleClick} loading={loading} loadingText="Opening...">
         Manage subscription
       </Button>
-      {error && <p className="mt-1.5 text-caption text-error">{error}</p>}
+      {error && <p role="alert" className="mt-1.5 text-caption text-error">{error}</p>}
       <p className="mt-1.5 text-overline text-[var(--navy-hint)]">
         Change plan, update payment method, cancel, or view invoices.
       </p>

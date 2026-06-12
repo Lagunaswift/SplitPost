@@ -9,17 +9,34 @@ declare global {
   }
 }
 
-export function getRecaptchaToken(action: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!window.grecaptcha) {
-      reject(new Error("reCAPTCHA not loaded"));
-      return;
-    }
-    window.grecaptcha.ready(() => {
-      window.grecaptcha
-        .execute(SITE_KEY, { action })
-        .then(resolve)
-        .catch(reject);
-    });
+let loadPromise: Promise<void> | null = null;
+
+function ensureLoaded(): Promise<void> {
+  if (window.grecaptcha) return Promise.resolve();
+  if (loadPromise) return loadPromise;
+
+  loadPromise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = `https://www.google.com/recaptcha/api.js?render=${SITE_KEY}`;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load reCAPTCHA"));
+    document.head.appendChild(script);
   });
+
+  return loadPromise;
+}
+
+export function getRecaptchaToken(action: string): Promise<string> {
+  return ensureLoaded().then(
+    () =>
+      new Promise((resolve, reject) => {
+        window.grecaptcha.ready(() => {
+          window.grecaptcha
+            .execute(SITE_KEY, { action })
+            .then(resolve)
+            .catch(reject);
+        });
+      })
+  );
 }

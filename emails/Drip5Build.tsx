@@ -2,11 +2,13 @@ import { Layout, Heading, Paragraph, Button } from "./components/Layout";
 
 interface Drip5BuildProps {
   name?: string;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function Drip5Build({ name: _name }: Drip5BuildProps) {
+export function Drip5Build({ name: _name, userId, unsubscribeSig }: Drip5BuildProps) {
   return (
-    <Layout preview="Why I built this and what's coming next.">
+    <Layout preview="Why I built this and what's coming next." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>6 weeks, no funding</Heading>
 
       <Paragraph>

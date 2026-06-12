@@ -41,7 +41,7 @@ export function getAllPosts(): BlogPost[] {
         publishedAt: data.publishedAt,
         updatedAt: data.updatedAt || data.publishedAt,
         tags: data.tags || [],
-        ogImage: data.ogImage || "/og-default.png",
+        ogImage: data.ogImage || "/og/default.png",
         readingTime: stats.text,
         content,
         faqSchema: data.faqSchema || [],

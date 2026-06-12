@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element */
 // Preview thumbnails are rendered from in-memory data URLs; next/image is not applicable.
 import { useState } from "react";
-import JSZip from "jszip";
 
 interface CarouselImage {
   slideIndex: number;
@@ -34,6 +33,7 @@ function slugify(s: string) {
 
 async function downloadZip(images: CarouselImage[], projectName?: string, pillarLabel?: string) {
   const prefix = projectName ? `${slugify(projectName)}_` : "";
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   for (const img of images) {
     zip.file(

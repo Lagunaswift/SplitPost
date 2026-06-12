@@ -5,11 +5,13 @@ interface TrialExpiringEmailProps {
   name?: string;
   generationsUsed: number;
   generationsCap: number;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function TrialExpiringEmail({ name, generationsUsed = 3, generationsCap = 5 }: TrialExpiringEmailProps) {
+export function TrialExpiringEmail({ name, generationsUsed = 3, generationsCap = 5, userId, unsubscribeSig }: TrialExpiringEmailProps) {
   return (
-    <Layout preview="Your Pro trial ends tomorrow">
+    <Layout preview="Your Pro trial ends tomorrow" promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Badge color={ROSE}>Trial ends tomorrow</Badge>
       <Heading>Your Pro trial expires in 24 hours</Heading>
       <Paragraph>

@@ -6,9 +6,10 @@ interface BonusGrantedEmailProps {
   count: number;
   reason: string;
   expiryDate?: string;
+  unsubscribeSig?: string;
 }
 
-export function BonusGrantedEmail({ name, userId = "preview", count = 5, reason = "holiday_christmas", expiryDate }: BonusGrantedEmailProps) {
+export function BonusGrantedEmail({ name, userId = "preview", count = 5, reason = "holiday_christmas", expiryDate, unsubscribeSig }: BonusGrantedEmailProps) {
   const reasonText: Record<string, string> = {
     holiday_christmas: "Happy holidays from SplitPost.",
     blackfriday: "Black Friday bonus.",
@@ -18,7 +19,7 @@ export function BonusGrantedEmail({ name, userId = "preview", count = 5, reason 
   };
 
   return (
-    <Layout preview={`+${count} bonus generations added`} promotional={true} userId={userId}>
+    <Layout preview={`+${count} bonus generations added`} promotional={true} userId={userId} unsubscribeSig={unsubscribeSig}>
       <Badge>+{count} generations</Badge>
       <Heading>{count} bonus generations added</Heading>
       <Paragraph>

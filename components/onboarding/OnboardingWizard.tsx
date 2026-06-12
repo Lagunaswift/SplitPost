@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { v4 as uuid } from "uuid";
 import { useAuth } from "@/lib/auth-context";
 import { createProject } from "@/lib/db";
+import posthog from "posthog-js";
 import { Voice, Pillar, PlatformConfig, Project, SentencePattern, VoiceSources, getDefaultVoice } from "@/lib/types";
 import { ProjectBasics } from "@/components/onboarding/steps/ProjectBasics";
 import { PathSelect } from "@/components/onboarding/steps/PathSelect";
@@ -257,7 +258,7 @@ export function OnboardingWizard() {
   };
 
   const handleCreate = async () => {
-    if (!user) return;
+    if (!user || saving) return;
     setSaving(true);
     setSaveError(null);
 
@@ -290,6 +291,10 @@ export function OnboardingWizard() {
       setSaving(false);
       return;
     }
+    posthog.capture("onboarding.completed", {
+      platformCount: state.platforms.length,
+      pillarCount: cleanedPillars.length,
+    });
     try {
       localStorage.setItem("splitpost-tour-ready", "true");
     } catch {}
@@ -409,7 +414,14 @@ export function OnboardingWizard() {
       {/* Progress bar */}
       <div className="sticky top-0 z-10 bg-[var(--white)] border-b border-[var(--border-light)]">
         <div className="max-w-2xl mx-auto px-6 py-4">
-          <div className="flex gap-1.5 mb-2">
+          <div
+            className="flex gap-1.5 mb-2"
+            role="progressbar"
+            aria-valuenow={state.currentStepIndex + 1}
+            aria-valuemin={1}
+            aria-valuemax={totalSteps}
+            aria-label={`Step ${state.currentStepIndex + 1} of ${totalSteps}: ${meta.title}`}
+          >
             {steps.map((_, i) => (
               <div
                 key={i}
@@ -432,7 +444,7 @@ export function OnboardingWizard() {
       </div>
 
       {/* Main content */}
-      <div className="flex-1 max-w-2xl mx-auto w-full px-6 py-8 pb-32">
+      <div className="flex-1 max-w-2xl mx-auto w-full px-6 py-8 pb-32" aria-live="polite">
         <h2 className="font-display text-h3 text-[var(--navy)] mb-1">
           {meta.title}
         </h2>
@@ -474,10 +486,10 @@ export function OnboardingWizard() {
               <button
                 type="button"
                 onClick={handleCreate}
-                disabled={!state.projectName.trim()}
+                disabled={!state.projectName.trim() || saving}
                 className="px-6 py-2.5 rounded-xl bg-[var(--sage)] text-white text-h6 hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Create project
+                {saving ? "Creating..." : "Create project"}
               </button>
             )
           ) : currentStep === "b-paste" ? (

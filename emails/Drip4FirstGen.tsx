@@ -3,11 +3,13 @@ import { Layout, Heading, Paragraph, Button } from "./components/Layout";
 interface Drip4FirstGenProps {
   name?: string;
   remaining: number;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function Drip4FirstGen({ name, remaining }: Drip4FirstGenProps) {
+export function Drip4FirstGen({ name, remaining, userId, unsubscribeSig }: Drip4FirstGenProps) {
   return (
-    <Layout preview="You've run your first generation. Here's what I'd try next.">
+    <Layout preview="You've run your first generation. Here's what I'd try next." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>{name ? `${name}, what to try next` : "What to try next"}</Heading>
 
       <Paragraph>

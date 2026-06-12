@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
 import { verifyRecaptcha } from "@/lib/recaptcha";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const globalLimit = await rateLimiters.globalIp.limit(ip);
+  const globalLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!globalLimit.success) return rateLimitExceededResponse(globalLimit.reset);
 
   let token: string;

@@ -29,9 +29,10 @@ interface LayoutProps {
   children: React.ReactNode;
   promotional?: boolean;
   userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function Layout({ preview, children, promotional, userId }: LayoutProps) {
+export function Layout({ preview, children, promotional, userId, unsubscribeSig }: LayoutProps) {
   return (
     <Html>
       <Head>
@@ -100,12 +101,22 @@ export function Layout({ preview, children, promotional, userId }: LayoutProps) 
               {promotional && userId && (
                 <>
                   {" · "}
-                  <Link href={`https://splitpost.io/api/email/unsubscribe?uid=${userId}&type=promotions`} style={{ color: NAVY_HINT, textDecoration: "underline" }}>
+                  <Link href={`https://splitpost.io/api/email/unsubscribe?uid=${userId}&type=promotions${unsubscribeSig ? `&sig=${unsubscribeSig}` : ""}`} style={{ color: NAVY_HINT, textDecoration: "underline" }}>
                     Unsubscribe from promotional emails
                   </Link>
                 </>
               )}
             </Text>
+            {promotional && (
+              <Text style={{
+                fontSize: "11px",
+                color: NAVY_HINT,
+                margin: "8px 0 0 0",
+                lineHeight: "16px",
+              }}>
+                SplitPost · 27 Old Gloucester Street · London WC1N 3AX · United Kingdom
+              </Text>
+            )}
           </Section>
         </Container>
       </Body>

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 interface BugReportModalProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export function BugReportModal({
   projectId,
 }: BugReportModalProps) {
   const { user, getIdToken } = useAuth();
+  const trapRef = useFocusTrap<HTMLDivElement>(isOpen);
   const [userMessage, setUserMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [reportId, setReportId] = useState("");
@@ -119,15 +121,19 @@ export function BugReportModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
       onClick={handleClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bug-report-title"
     >
       <div
+        ref={trapRef}
         className="w-full max-w-md mx-4 rounded-2xl bg-[var(--card-bg,#fff)] border border-[var(--border)] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6">
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
-            <h3 className="font-display text-lg text-[var(--navy)]">
+            <h3 id="bug-report-title" className="font-display text-lg text-[var(--navy)]">
               Report an issue
             </h3>
             <button

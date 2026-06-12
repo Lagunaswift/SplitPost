@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useCallback } from "react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 interface VoteConfirmModalProps {
   isOpen: boolean;
@@ -11,6 +12,7 @@ interface VoteConfirmModalProps {
 }
 
 export function VoteConfirmModal({ isOpen, variant, onConfirm, onCancel, loading }: VoteConfirmModalProps) {
+  const trapRef = useFocusTrap<HTMLDivElement>(isOpen);
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel();
@@ -30,12 +32,13 @@ export function VoteConfirmModal({ isOpen, variant, onConfirm, onCancel, loading
   const isUpvote = variant === "upvote";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onCancel}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onCancel} role="dialog" aria-modal="true" aria-labelledby="vote-confirm-title">
       <div
+        ref={trapRef}
         className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] border border-[var(--border)] p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="font-display text-lg text-[var(--navy)]">
+        <h3 id="vote-confirm-title" className="font-display text-lg text-[var(--navy)]">
           {isUpvote ? "Upvote this feature?" : "Remove your upvote?"}
         </h3>
         <p className="mt-2 text-sm text-[var(--navy-faint)]">

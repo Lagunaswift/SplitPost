@@ -1,8 +1,13 @@
 import { Layout, Heading, Paragraph, Button } from "./components/Layout";
 
-export function Reeng2Speed() {
+interface Reeng2SpeedProps {
+  userId?: string;
+  unsubscribeSig?: string;
+}
+
+export function Reeng2Speed({ userId, unsubscribeSig }: Reeng2SpeedProps = {}) {
   return (
-    <Layout preview="30 seconds of input, output for 2 platforms.">
+    <Layout preview="30 seconds of input, output for 2 platforms." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>What 1 generation takes</Heading>
 
       <Paragraph>

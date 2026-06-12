@@ -1,0 +1,485 @@
+[
+  {
+    "id": "MOB-001",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "No mobile navigation menu — nav links hidden with no hamburger fallback",
+    "category": "mobile",
+    "location": {
+      "file": "components/site/SiteNav.tsx",
+      "line": 34,
+      "others": []
+    },
+    "issue": "All navigation links (How it works, Features, Pricing, Blog, Sign in) use class `hidden md:block`, making them invisible below the md breakpoint (768px). There is no hamburger menu, drawer, or any alternative mobile navigation pattern.",
+    "consequence": "Mobile users on the public marketing site cannot navigate to any section except the homepage and the single visible CTA button. They cannot reach Pricing, Features, Blog, or Sign in without manually editing the URL.",
+    "severity": "critical",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "SiteNav.tsx line 34: navLinkClass = \"hidden md:block ...\"; no hamburger/drawer component exists in the file or referenced elsewhere.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add a mobile hamburger menu that opens a slide-out drawer or dropdown containing the hidden navigation links. Toggle visibility with a button that is always visible on mobile. Use the existing nav links as the menu content.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-002",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "Footer social icons are 14x14px — far below 44px touch target minimum",
+    "category": "mobile",
+    "location": {
+      "file": "components/site/SiteFooter.tsx",
+      "line": 73,
+      "others": [
+        {
+          "file": "components/site/SiteFooter.tsx",
+          "line": 76
+        },
+        {
+          "file": "components/site/SiteFooter.tsx",
+          "line": 79
+        }
+      ]
+    },
+    "issue": "Social media icons (Reddit, Instagram, Mail) use `w-3.5 h-3.5` (14x14px) with no padding on the parent anchor to enlarge the touch target. The anchor elements have no explicit sizing or padding.",
+    "consequence": "Mobile users cannot reliably tap these social links. The 14px target is roughly one-third of the recommended 44px minimum, making mis-taps and frustration extremely likely.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "SiteFooter.tsx lines 72-80: anchor tags contain only the icon SVG with class `w-3.5 h-3.5`, parent anchor has class `socialLink` which adds no padding.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `p-2.5` or `min-w-[44px] min-h-[44px] inline-flex items-center justify-center` to the social link anchor elements so the touch target reaches at least 44x44px while keeping the icon visually small.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": [
+        "accessibility"
+      ]
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-003",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "Dashboard project card actions only visible on hover",
+    "category": "mobile",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 356,
+      "others": []
+    },
+    "issue": "Duplicate and trash buttons on project cards use `opacity-0 group-hover:opacity-100`, making them completely invisible on touch devices which have no hover state. There is no tap or long-press alternative to reveal them.",
+    "consequence": "Mobile users cannot duplicate or trash projects from the dashboard card view because the action buttons are invisible and unreachable on touch devices.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "dashboard/page.tsx line 356: `opacity-0 group-hover:opacity-100 transition-all` on the action button container.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Make actions always visible on mobile: change to `opacity-100 md:opacity-0 md:group-hover:opacity-100` or add a three-dot overflow menu that is always tappable on mobile.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-004",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "Ad result copy button only visible on hover",
+    "category": "mobile",
+    "location": {
+      "file": "components/results/AdResultCard.tsx",
+      "line": 74,
+      "others": []
+    },
+    "issue": "The Copy button on ad results uses `opacity-0 group-hover:opacity-100`, hiding it entirely on touch devices with no alternative disclosure mechanism.",
+    "consequence": "Mobile users cannot copy generated ad text because the Copy button never becomes visible on touch devices.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "AdResultCard.tsx line 74: class includes `opacity-0 group-hover:opacity-100 transition-opacity`.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Make the copy button always visible on mobile: `opacity-100 md:opacity-0 md:group-hover:opacity-100`, or use a persistent icon button.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-005",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "Branding panel contrast tooltip is hover-only",
+    "category": "mobile",
+    "location": {
+      "file": "components/carousel/BrandingPanel.tsx",
+      "line": 36,
+      "others": []
+    },
+    "issue": "The contrast ratio tooltip uses `hidden group-hover:block` to show accessibility information about colour contrast. There is no tap or focus alternative to reveal this content on touch devices.",
+    "consequence": "Mobile users in the carousel builder cannot see contrast ratio guidance, potentially leading to inaccessible carousel designs.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "BrandingPanel.tsx line 36: `hidden group-hover:block` on tooltip div.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Replace hover tooltip with a tap-to-toggle popover or use `focus-within:block` alongside hover, e.g. `hidden group-hover:block group-focus-within:block`.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": [
+        "accessibility"
+      ]
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-006",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "Dashboard card action buttons are 22px — below 44px touch minimum",
+    "category": "mobile",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 364,
+      "others": [
+        {
+          "file": "app/(dashboard)/dashboard/page.tsx",
+          "line": 372
+        }
+      ]
+    },
+    "issue": "Duplicate and trash icon buttons on project cards use `p-1.5` padding with 16x16px SVG icons, yielding an effective touch target of approximately 22x22px, well below the 44px minimum.",
+    "consequence": "Even if the hover-visibility issue (MOB-003) is fixed, these buttons would still be too small to tap reliably on mobile, causing mis-taps and frustration.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "dashboard/page.tsx line 364: `rounded-full p-1.5` with 16px SVG = 16 + 6 + 6 = 28px at best.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Increase padding to `p-3` (yielding 40px) or `p-3.5` (yielding 44px), or add `min-w-[44px] min-h-[44px]` to the button element.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": [
+        "accessibility"
+      ]
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-007",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "Landing demo carousel pagination buttons are 28px — below touch minimum",
+    "category": "mobile",
+    "location": {
+      "file": "components/LandingDemo.tsx",
+      "line": 289,
+      "others": [
+        {
+          "file": "components/LandingDemo.tsx",
+          "line": 300
+        }
+      ]
+    },
+    "issue": "Carousel prev/next buttons use `w-7 h-7` (28x28px), significantly below the 44px touch target minimum.",
+    "consequence": "Mobile users viewing the landing page demo carousel will struggle to navigate slides, frequently mis-tapping the small pagination controls.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "LandingDemo.tsx line 289: `w-7 h-7 rounded-full border` on prev/next buttons.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Increase to `w-11 h-11` (44px) to meet the touch target minimum. Also consider adding swipe gesture support for slide navigation.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-008",
+    "lens": "mobile-and-responsive",
+    "pass": "mobile-input",
+    "title": "Login and signup forms missing autocomplete attributes",
+    "category": "mobile",
+    "location": {
+      "file": "app/(auth)/login/page.tsx",
+      "line": 89,
+      "others": [
+        {
+          "file": "app/(auth)/login/page.tsx",
+          "line": 101
+        },
+        {
+          "file": "app/(auth)/signup/page.tsx",
+          "line": 189
+        },
+        {
+          "file": "app/(auth)/signup/page.tsx",
+          "line": 195
+        },
+        {
+          "file": "app/(auth)/signup/page.tsx",
+          "line": 201
+        }
+      ]
+    },
+    "issue": "Login email input lacks `autoComplete=\"email\"`, login password lacks `autoComplete=\"current-password\"`, signup name lacks `autoComplete=\"name\"`, signup email lacks `autoComplete=\"email\"`, and signup password lacks `autoComplete=\"new-password\"`.",
+    "consequence": "Mobile users must manually type their full email, name, and password on every visit instead of using browser autofill or password manager integration, which is especially painful on mobile keyboards.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Grep for autoComplete in auth pages returns no matches. ReauthModal correctly uses autoComplete but login/signup do not.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add `autoComplete=\"email\"` to email inputs, `autoComplete=\"current-password\"` to login password, `autoComplete=\"new-password\"` to signup password, `autoComplete=\"name\"` to name input.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-009",
+    "lens": "mobile-and-responsive",
+    "pass": "mobile-input",
+    "title": "Signup terms checkbox is 16x16px — hard to tap on mobile",
+    "category": "mobile",
+    "location": {
+      "file": "app/(auth)/signup/page.tsx",
+      "line": 210,
+      "others": []
+    },
+    "issue": "The terms agreement checkbox uses `h-4 w-4` (16x16px) with no padding expansion. While the label is tappable (via the wrapping label element), the checkbox itself is very small for direct tapping.",
+    "consequence": "Users attempting to directly tap the checkbox on mobile will often miss, though the tappable label text provides a reasonable workaround. The overall touch area could still be larger.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "signup/page.tsx line 210: `h-4 w-4 rounded` on checkbox input, wrapped in a label element.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "The label-wrapping helps, but increase checkbox to `h-5 w-5` and add `min-h-[44px]` to the parent label flex container for a more generous touch zone.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": [
+        "accessibility"
+      ]
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-010",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "Trigger selector pill buttons are undersized for touch",
+    "category": "mobile",
+    "location": {
+      "file": "components/generator/TriggerSelector.tsx",
+      "line": 117,
+      "others": []
+    },
+    "issue": "Trigger option buttons use `px-2.5 py-1` with `text-overline` (small text), producing a touch target of roughly 24px height, well below the 44px minimum.",
+    "consequence": "Mobile users selecting content triggers in the generation flow will frequently mis-tap the small pill buttons, especially when multiple triggers are close together with only `gap-1.5` spacing.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "TriggerSelector.tsx line 117: `px-2.5 py-1 rounded-md text-overline` with gap-1.5 between items.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Increase padding to `px-3 py-2.5` on mobile and increase gap to `gap-2`. Consider using `min-h-[44px]` on each button.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-011",
+    "lens": "mobile-and-responsive",
+    "pass": "touch-and-interaction",
+    "title": "ToggleChip buttons below 44px touch target",
+    "category": "mobile",
+    "location": {
+      "file": "components/ui/ToggleChip.tsx",
+      "line": 11,
+      "others": []
+    },
+    "issue": "ToggleChip uses `px-3.5 py-1.5` with `text-body-sm`, producing an effective height of approximately 32px. These chips are used throughout the onboarding wizard for selecting banned phrases, vocab patterns, and other multi-select options.",
+    "consequence": "Mobile users in the onboarding flow will find it harder to accurately tap toggle chips, especially when many chips are presented in a wrap layout with tight spacing.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "ToggleChip.tsx line 11: base = `px-3.5 py-1.5 rounded-full text-body-sm`.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Increase vertical padding to `py-2.5` on mobile to reach at least 44px height: `py-2.5 md:py-1.5`.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-012",
+    "lens": "mobile-and-responsive",
+    "pass": "responsive-layout",
+    "title": "Project detail page nav links are undersized on mobile",
+    "category": "mobile",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 841,
+      "others": [
+        {
+          "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+          "line": 848
+        }
+      ]
+    },
+    "issue": "The Articles and Edit Voice navigation links use `px-4 py-1.5` producing roughly 32px height buttons. The trash button uses `p-2` with an 18px icon yielding about 34px.",
+    "consequence": "Mobile users navigating within a project will have difficulty tapping these compact navigation controls, especially the trash icon button.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "projects/[id]/page.tsx line 841: `px-4 py-1.5 text-body-sm` on nav links; line 854: `p-2` with 18px icon on trash button.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Increase to `py-2.5` on mobile for link buttons and `p-3` for the icon button to meet 44px minimum touch targets.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-013",
+    "lens": "mobile-and-responsive",
+    "pass": "responsive-layout",
+    "title": "Button component sm size is only 32px tall",
+    "category": "mobile",
+    "location": {
+      "file": "components/ui/button.tsx",
+      "line": 44,
+      "others": []
+    },
+    "issue": "The shared Button component's `sm` size variant uses `h-8` (32px), and the `md` variant uses `h-10` (40px). Both are below the 44px touch target minimum. The `icon` variant uses `h-9 w-9` (36px).",
+    "consequence": "Any use of Button with size `sm` or `icon` across the app produces touch targets below the recommended minimum. The `md` size at 40px is close but still falls short.",
+    "severity": "medium",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "button.tsx lines 44-47: sm = h-8, md = h-10, lg = h-12, icon = h-9 w-9.",
+      "verifier_disagreed": false,
+      "note": "lg size at h-12 (48px) is fine. The concern is sm and icon variants when used as primary actions on mobile."
+    },
+    "fix": "Add responsive sizing: `sm: 'h-8 md:h-8 max-md:h-11 ...'` or increase the base `sm` to `h-10` and `icon` to `h-11 w-11`. Alternatively, document that `sm` and `icon` should not be used for primary touch targets on mobile.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-014",
+    "lens": "mobile-and-responsive",
+    "pass": "viewport-and-rendering",
+    "title": "min-h-screen used instead of min-h-dvh for full-height layouts",
+    "category": "frontend",
+    "location": {
+      "file": "app/(auth)/login/page.tsx",
+      "line": 75,
+      "others": [
+        {
+          "file": "app/(auth)/signup/page.tsx",
+          "line": null
+        },
+        {
+          "file": "components/onboarding/OnboardingWizard.tsx",
+          "line": 408
+        }
+      ]
+    },
+    "issue": "Multiple pages use `min-h-screen` (which maps to `100vh`) for full-height layouts. On mobile browsers, `100vh` includes the area behind the address bar, causing content to be partially hidden or the layout to jump when the browser chrome appears/disappears.",
+    "consequence": "On mobile Safari and Chrome, the login/signup forms and onboarding wizard may have content cut off behind the browser's bottom toolbar, or the layout will shift as the user scrolls and the address bar collapses.",
+    "severity": "medium",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "15+ files use min-h-screen. The most impactful are auth pages and the onboarding wizard where fixed-height centering is used.",
+      "verifier_disagreed": false,
+      "note": "The severity depends on the specific mobile browser; modern browsers handle this better, but it is still a known issue on iOS Safari."
+    },
+    "fix": "Replace `min-h-screen` with `min-h-dvh` (dynamic viewport height) on layouts that use vertical centering or need to fill exactly the visible area. Tailwind v4 supports `min-h-dvh` natively.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "MOB-015",
+    "lens": "mobile-and-responsive",
+    "pass": "mobile-input",
+    "title": "Login form inputs use py-2 — touch targets are approximately 36px",
+    "category": "mobile",
+    "location": {
+      "file": "app/(auth)/login/page.tsx",
+      "line": 95,
+      "others": [
+        {
+          "file": "app/(auth)/signup/page.tsx",
+          "line": 190
+        }
+      ]
+    },
+    "issue": "Form inputs on login and signup pages use `px-3 py-2 text-sm`, producing input fields approximately 36px tall. While functional, these are below the recommended 44px touch target and make the field harder to tap to focus.",
+    "consequence": "Mobile users may need to tap more precisely to focus input fields, and the text entry area feels cramped alongside the mobile keyboard.",
+    "severity": "low",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "login/page.tsx line 95 and signup/page.tsx line 190: `px-3 py-2 text-sm` on input elements.",
+      "verifier_disagreed": false,
+      "note": "Inputs are generally tappable even at this size since they span full width, but the height is still below guidelines."
+    },
+    "fix": "Increase to `py-3` on mobile for a more comfortable 44px+ input height: `py-3 md:py-2` or use a consistent `py-2.5` for approximately 40px.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  }
+]

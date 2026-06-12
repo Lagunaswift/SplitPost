@@ -2,20 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { createCheckoutSession } from "@/lib/stripe";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser } from "@/lib/db-admin";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
 import { getPostHogServer } from "@/lib/posthog-server";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
 
-  const checkoutLimit = await rateLimiters.stripeCheckout.limit(userId);
+  const checkoutLimit = await safeLimit(rateLimiters.stripeCheckout, userId);
   if (!checkoutLimit.success) return rateLimitExceededResponse(checkoutLimit.reset);
 
   let plan: string = "pro";

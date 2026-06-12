@@ -1,0 +1,24 @@
+{
+  "scope": { "app": "example" },
+  "coverage": { "files_total": 80 },
+  "reconciliation": { "raw": 2, "reported": 1, "merged": 0, "dropped": 0 },
+  "dropped": [],
+  "findings": [
+    {
+      "id": "SEC-001",
+      "lens": "code-audit",
+      "pass": "security",
+      "title": "Webhook secret only optional in env schema",
+      "category": "security",
+      "location": { "file": "src/env.ts", "line": 18, "others": [] },
+      "issue": "STRIPE_WEBHOOK_SECRET is .optional() so the app boots without it and skips signature verification.",
+      "consequence": "Forged webhook calls could grant subscriptions.",
+      "severity": "high",
+      "confidence_type": "reasoning",
+      "verification": { "status": "unverified", "evidence": "", "verifier_disagreed": false, "note": "This needs direct code verification. Keeping as high pending verification." },
+      "fix": "Make the secret required; fail boot if missing.",
+      "dedup": { "merged_from": [], "also_seen_by_lenses": [] },
+      "added_post_verification": false
+    }
+  ]
+}

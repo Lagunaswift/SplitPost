@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import crypto from "crypto";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { isValidString, detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
@@ -10,7 +10,7 @@ import { assembleDemoValidationPrompt } from "@/lib/demo-voice";
 import { stripValidationPreamble } from "@/lib/parse";
 import { splitViolations } from "@/lib/section-tokenizer";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" } });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" }, timeout: 120_000 });
 
 const SYSTEM_PROMPT = `You produce social media content. Professional, formal tone. ALWAYS use expanded forms — write "do not" instead of "don't", "it is" instead of "it's", "you are" instead of "you're", "can not" instead of "can't". Never contract. Open the LinkedIn post and Instagram caption with a rhetorical question directed at the reader. No emoji. No exclamation marks.
 
@@ -116,13 +116,13 @@ function parseResponse(text: string) {
 export async function POST(request: NextRequest) {
   // 1. Global IP rate limit
   const ip = getClientIp(request);
-  const globalLimit = await rateLimiters.globalIp.limit(ip);
+  const globalLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!globalLimit.success) return rateLimitExceededResponse(globalLimit.reset);
 
   // 2. Demo-specific rate limit (2 per 24h per IP hash) — fail CLOSED
   if (process.env.NODE_ENV !== "development") {
     const ipHash = hashIp(ip);
-    const demoLimit = await rateLimiters.demo.limit(ipHash);
+    const demoLimit = await safeLimit(rateLimiters.demo, ipHash);
     if (!demoLimit.success) {
       return apiError({
         error: "You have used your free preview. Create a free account to generate 3 more with your own voice rules.",

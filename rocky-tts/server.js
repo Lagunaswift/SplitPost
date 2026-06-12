@@ -15,7 +15,7 @@ const PCM_CHANNELS = 1;
 
 // Acting directions for Rocky. Octave 1 only (Octave 2 rejects `description`).
 // Kept under 100 chars per Hume's guidance for acting directions.
-const ROCKY_DESCRIPTION = "Alien engineer. Broken English. Deliberate. Warm but strange.";
+const ROCKY_DESCRIPTION = "Short, clipped phrases. Quick bursts then stop. Plain and direct. Warm, a little curious.";
 const ROCKY_SPEED = Number(process.env.ROCKY_SPEED) || 1.25; // tune via .env
 
 // Hume allows up to 5000 chars per utterance. We keep under that and split long

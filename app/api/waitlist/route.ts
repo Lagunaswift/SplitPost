@@ -1,13 +1,13 @@
 import { NextRequest } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { apiError, apiSuccess } from "@/lib/api-error";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const { success, reset } = await rateLimiters.waitlist.limit(ip);
+  const { success, reset } = await safeLimit(rateLimiters.waitlist, ip);
   if (!success) return rateLimitExceededResponse(reset);
 
   let body: Record<string, unknown>;

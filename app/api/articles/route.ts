@@ -30,6 +30,12 @@ export async function POST(request: NextRequest) {
   if (!projectId || typeof projectId !== "string") {
     return apiError({ error: "projectId is required.", code: "INPUT.VALIDATION", status: 400 });
   }
+
+  const projectSnap = await getAdminDb().collection("projects").doc(projectId as string).get();
+  if (!projectSnap.exists || projectSnap.data()?.userId !== userId) {
+    return apiError({ error: "Project not found.", code: "PROJECT.NOT_FOUND", status: 404 });
+  }
+
   if (!content || typeof content !== "string" || content.trim().length < 10) {
     return apiError({ error: "Content must be at least 10 characters.", code: "INPUT.VALIDATION", status: 400 });
   }

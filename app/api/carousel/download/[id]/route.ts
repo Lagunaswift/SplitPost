@@ -9,6 +9,11 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id: batchId } = await params;
+
+  if (!/^[a-zA-Z0-9_-]+$/.test(batchId)) {
+    return NextResponse.json({ error: "Invalid batch id" }, { status: 400 });
+  }
+
   const batchDir = join(tmpdir(), "carousel", batchId);
 
   try {

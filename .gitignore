@@ -37,6 +37,11 @@ yarn-error.log*
 .env*
 !.env.test.e2e.example
 
+# rocky-tts
+/rocky-tts/node_modules
+/rocky-tts/hook-log.jsonl
+/rocky-tts/.env
+
 # vercel
 .vercel
 

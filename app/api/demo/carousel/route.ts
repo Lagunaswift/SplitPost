@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { renderCarousel } from "@/lib/carousel-renderer";
 import { DEMO_CAROUSEL_BRANDING } from "@/lib/demo-voice";
@@ -12,7 +12,7 @@ interface InputSlide {
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const globalLimit = await rateLimiters.globalIp.limit(ip);
+  const globalLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!globalLimit.success) return rateLimitExceededResponse(globalLimit.reset);
 
   let slides: InputSlide[];

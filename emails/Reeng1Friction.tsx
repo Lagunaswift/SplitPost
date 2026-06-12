@@ -2,11 +2,13 @@ import { Layout, Heading, Paragraph, Button } from "./components/Layout";
 
 interface Reeng1FrictionProps {
   name?: string;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function Reeng1Friction({ name: _name }: Reeng1FrictionProps) {
+export function Reeng1Friction({ name: _name, userId, unsubscribeSig }: Reeng1FrictionProps) {
   return (
-    <Layout preview="No setup needed to test the output.">
+    <Layout preview="No setup needed to test the output." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>Still have 3 free generations</Heading>
 
       <Paragraph>

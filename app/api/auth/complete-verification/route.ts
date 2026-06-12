@@ -3,11 +3,12 @@ import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { getPostHogServer } from "@/lib/posthog-server";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   const userId = await verifyAuthToken(request);
@@ -38,6 +39,11 @@ export async function POST(request: NextRequest) {
     logError("auth/complete-verification", "VERIFY.UPDATE_FAILED", err, { userId });
     return apiError({ error: "Could not update verification status.", code: "VERIFY.UPDATE_FAILED", status: 500 });
   }
+
+  getPostHogServer()?.capture({
+    distinctId: userId,
+    event: "email_verification.completed",
+  });
 
   if (!userData.dripSequence?.scheduledAt) {
     try {

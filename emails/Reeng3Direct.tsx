@@ -2,11 +2,13 @@ import { Layout, Heading, Paragraph } from "./components/Layout";
 
 interface Reeng3DirectProps {
   name?: string;
+  userId?: string;
+  unsubscribeSig?: string;
 }
 
-export function Reeng3Direct({ name: _name }: Reeng3DirectProps) {
+export function Reeng3Direct({ name: _name, userId, unsubscribeSig }: Reeng3DirectProps) {
   return (
-    <Layout preview="If something stopped you, I'd like to know.">
+    <Layout preview="If something stopped you, I'd like to know." promotional userId={userId} unsubscribeSig={unsubscribeSig}>
       <Heading>Is something broken?</Heading>
 
       <Paragraph>

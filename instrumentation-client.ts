@@ -10,13 +10,14 @@ const shouldInit =
   process.env.NEXT_PUBLIC_POSTHOG_DEV === "1";
 
 if (shouldInit) {
+  const consentGiven =
+    typeof window !== "undefined" &&
+    localStorage.getItem("analytics_consent") === "granted";
+
   posthog.init(process.env.NEXT_PUBLIC_POSTHOG_TOKEN!, {
     api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     defaults: "2026-01-30",
-    // Autocapture clicks only on the landing page ("/"). Every other route
-    // drops $autocapture events before they're sent. Our own custom events
-    // (button_clicked, form_submitted, etc.) are unaffected — they do not
-    // use the $autocapture event name.
+    opt_out_capturing_by_default: !consentGiven,
     before_send: (event) => {
       if (!event) return event;
       if (

@@ -1,0 +1,529 @@
+[
+  {
+    "id": "PERF-001",
+    "lens": "performance",
+    "pass": "Rendering path",
+    "title": "Landing page is entirely client-rendered",
+    "category": "performance",
+    "location": {
+      "file": "app/page.tsx",
+      "line": 1,
+      "others": []
+    },
+    "issue": "The homepage (app/page.tsx) is marked \"use client\" and renders ~960 lines of static marketing content (hero, features, pricing, FAQ, testimonials) entirely on the client side. This means the browser downloads the JS bundle, parses it, executes React hydration, and only then paints the full page content. None of this content is dynamic on first render (currency toggle and FAQ accordion are interactive but minor).",
+    "consequence": "Largest Contentful Paint (LCP) is delayed because the entire page body is invisible until the JS bundle loads and executes. Search engine crawlers that don't execute JS see an empty page initially. The full React component tree (~40KB+ of JSX) ships as JavaScript instead of pre-rendered HTML.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 1 of app/page.tsx is \"use client\". The page contains only static marketing sections with minimal interactivity (FAQ accordion, currency toggle, waitlist form).",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Convert app/page.tsx to a server component. Extract the three interactive elements (currency toggle, FAQ accordion, waitlist form) into small \"use client\" islands. The ~95% static content (hero, features, pain points, how-it-works, testimonials, pricing table text) can be server-rendered HTML. This would give immediate first paint of the entire marketing page.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-002",
+    "lens": "performance",
+    "pass": "Bundle size",
+    "title": "Google reCAPTCHA loaded globally on every page",
+    "category": "performance",
+    "location": {
+      "file": "app/layout.tsx",
+      "line": 104,
+      "others": []
+    },
+    "issue": "The reCAPTCHA script (https://www.google.com/recaptcha/api.js) is loaded via a <script> tag in the root layout's <head>, meaning it is downloaded and executed on every single page load across the entire app -- including dashboard pages, settings, blog posts, and static legal pages where it is never used. reCAPTCHA v3 is only needed on the demo form and possibly signup.",
+    "consequence": "Every page load incurs ~150-200KB of additional JS download and execution from Google's reCAPTCHA library. This blocks the main thread during initial load and adds unnecessary third-party network requests on pages that never call reCAPTCHA.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 104 of app/layout.tsx: <script src=\"https://www.google.com/recaptcha/api.js?render=...\" async defer />. reCAPTCHA is only used in the demo form (LandingDemo.tsx) and potentially signup.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Remove the global reCAPTCHA script tag from app/layout.tsx. Instead, load it on-demand only when the demo or signup form is about to be used. Use next/script with strategy=\"lazyOnload\" scoped to the pages that need it, or dynamically inject the script in getRecaptchaToken() if it hasn't been loaded yet.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-003",
+    "lens": "performance",
+    "pass": "Rendering path",
+    "title": "Dashboard layout is a full client component preventing SSR",
+    "category": "performance",
+    "location": {
+      "file": "app/(dashboard)/layout.tsx",
+      "line": 1,
+      "others": []
+    },
+    "issue": "The entire dashboard layout (including nav, sidebar, and the auth guard) is a \"use client\" component. This forces all dashboard child pages to also be client-rendered even though they could potentially start server-rendering their shell. The auth check pattern (show loading spinner, then redirect if not authed) means every dashboard navigation shows a blank screen while Firebase Auth resolves.",
+    "consequence": "Every dashboard page navigation shows a full-page loading spinner while auth state resolves, then while Firestore queries run. No content is server-rendered. Users see a blank white screen with a loading logo on every navigation.",
+    "severity": "medium",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "app/(dashboard)/layout.tsx line 1: \"use client\". Lines 33-39 show loading state renders a full-page spinner. All child content waits for auth resolution.",
+      "verifier_disagreed": false,
+      "note": "Given the app uses Firebase Auth client-side, a full SSR solution would require middleware or server-side auth. The finding is valid but the fix is architecturally constrained."
+    },
+    "fix": "Consider using Next.js middleware to validate Firebase auth tokens server-side and redirect unauthenticated users before the page loads. This would allow the dashboard layout shell (nav, sidebar) to be server-rendered. Alternatively, use React Suspense boundaries so the nav renders immediately while auth state resolves, rather than blocking the entire layout behind a loading spinner.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-004",
+    "lens": "performance",
+    "pass": "Network & requests",
+    "title": "Usage check runs a Firestore transaction on every dashboard layout mount",
+    "category": "performance",
+    "location": {
+      "file": "app/(dashboard)/layout.tsx",
+      "line": 19,
+      "others": [
+        "hooks/useUsage.ts",
+        "lib/usage.ts"
+      ]
+    },
+    "issue": "The dashboard layout calls useUsage(user?.id) which triggers checkUsageLimit() -- a full Firestore runTransaction() call -- on every layout mount. This transaction reads the user document and conditionally writes (to reset billing period). This fires on every dashboard page navigation because the layout is a client component that remounts. The same data (generationsUsed, plan limits) is already available on the user object from auth-context.",
+    "consequence": "Every dashboard page navigation triggers an unnecessary Firestore transaction (network round-trip to Firestore). This adds latency to the dashboard load and counts against Firestore read quotas. The usage data is redundant with what's already in the user object.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "layout.tsx line 19: useUsage(user?.id). useUsage.ts calls checkUsageLimit which runs runTransaction in lib/usage.ts. The dashboard page.tsx also independently calls checkUsageLimit at line 182.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Derive the usage display in the dashboard layout from the user object already available via useAuth() (user.generationsUsed, user.plan, PLAN_LIMITS). Remove the separate useUsage hook from the layout. If a transactional check is needed, do it only on the generation form page before generating, not on every layout render.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-005",
+    "lens": "performance",
+    "pass": "Bundle size",
+    "title": "JSZip imported statically in CarouselPreview client component",
+    "category": "performance",
+    "location": {
+      "file": "components/carousel/CarouselPreview.tsx",
+      "line": 6,
+      "others": []
+    },
+    "issue": "JSZip (~45KB minified+gzipped) is statically imported at the top of CarouselPreview.tsx. This means it is included in the client bundle for any page that renders CarouselPreview, even though ZIP download is a rarely-used action triggered by a button click. The library is only needed when the user clicks \"Download ZIP\".",
+    "consequence": "~45KB of unnecessary JavaScript is loaded and parsed on every page that shows carousel results, even though most users will use copy-paste rather than ZIP download.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Line 6 of CarouselPreview.tsx: import JSZip from \"jszip\". The downloadZip function is only called on a button click event.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Dynamic-import JSZip inside the downloadZip function: const JSZip = (await import('jszip')).default. This defers the ~45KB download until the user actually clicks the download button.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-006",
+    "lens": "performance",
+    "pass": "Bundle size",
+    "title": "driver.js and its CSS loaded eagerly in ProductTour",
+    "category": "performance",
+    "location": {
+      "file": "components/ui/ProductTour.tsx",
+      "line": 4,
+      "others": []
+    },
+    "issue": "driver.js (~15KB) and its CSS are statically imported in ProductTour.tsx which is rendered in every dashboard page via the dashboard layout. The product tour is only triggered by a specific button click and only runs once for new users, yet its code is downloaded and parsed on every dashboard page load.",
+    "consequence": "~15KB+ of JavaScript and CSS for the tour library is included in the dashboard bundle for every user on every page load, even though it's used by a tiny fraction of sessions.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "ProductTour.tsx lines 4-5: import { driver } from 'driver.js'; import 'driver.js/dist/driver.css'. Component is rendered in dashboard layout line 99.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Use next/dynamic to lazy-load the ProductTour component: const ProductTour = dynamic(() => import('./ProductTour'), { ssr: false }). Only render it when the tour should actually be shown (e.g., check a flag before mounting the component at all).",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-007",
+    "lens": "performance",
+    "pass": "Rendering path",
+    "title": "SiteNav uses useAuth forcing it to be a client component",
+    "category": "performance",
+    "location": {
+      "file": "components/site/SiteNav.tsx",
+      "line": 6,
+      "others": []
+    },
+    "issue": "SiteNav imports useAuth() solely to show \"Dashboard\" vs \"Sign in / Start free\" in the nav. This forces SiteNav to be a client component, which in turn forces every page that uses SiteNav (homepage, blog, about, roadmap, etc.) to include the Firebase Auth client SDK in its bundle and wait for auth state resolution before the nav fully renders. On public marketing pages, the auth check adds no value during the initial SSR pass.",
+    "consequence": "The navigation bar on every public page is client-rendered rather than server-rendered. The Firebase client SDK dependency chain gets pulled into the client bundle for marketing pages. There's a brief flash where the nav buttons may change from 'Sign in' to 'Dashboard' after auth resolves.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "SiteNav.tsx line 6: import { useAuth } from '@/lib/auth-context'. Line 13: const { user, loading } = useAuth(). The component uses 'use client' on line 1.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Make SiteNav a server component that renders the default (logged-out) state. Extract the auth-conditional button into a tiny \"use client\" island component (e.g., <NavAuthButton />) that swaps in 'Dashboard' when auth resolves. This lets the nav shell server-render instantly on marketing pages.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-008",
+    "lens": "performance",
+    "pass": "Assets & media",
+    "title": "Three Google Fonts loaded globally with multiple weights",
+    "category": "performance",
+    "location": {
+      "file": "app/layout.tsx",
+      "line": 10,
+      "others": []
+    },
+    "issue": "The root layout loads three Google Fonts: DM Serif Display (1 weight), Outfit (4 weights: 300, 400, 500, 600), and JetBrains Mono (2 weights: 400, 500). That's 7 font files loaded on every page. JetBrains Mono is a monospace font likely only used for code/UI labels, and DM Serif Display is a display font only used for headings. Both are loaded on every page including dashboard pages where they may see minimal use.",
+    "consequence": "7 font file downloads on initial page load. Each font file is typically 20-50KB, adding 150-350KB of font data. While next/font/google optimizes delivery, the sheer number of weights still impacts Time to First Byte and First Contentful Paint, especially on mobile.",
+    "severity": "medium",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "app/layout.tsx lines 10-26: three font declarations with 7 total weight variants. next/font/google does self-host and subset, but still downloads all declared weights.",
+      "verifier_disagreed": false,
+      "note": "next/font/google handles preloading and self-hosting well, so the actual impact is less than raw Google Fonts. Still, 7 font files is more than ideal."
+    },
+    "fix": "Reduce Outfit weights from 4 to 2-3 (drop 300 or 500 if not meaningfully used). Consider whether JetBrains Mono 500 weight is distinct enough from 400 to justify the extra download. Use font-display: swap (already the next/font default) to ensure text is visible immediately.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-009",
+    "lens": "performance",
+    "pass": "Bundle size",
+    "title": "Firebase client SDK loaded on all pages via AuthProvider in root layout",
+    "category": "performance",
+    "location": {
+      "file": "app/providers.tsx",
+      "line": 4,
+      "others": [
+        "lib/auth-context.tsx",
+        "lib/firebase.ts"
+      ]
+    },
+    "issue": "The root layout wraps all pages in <Providers> which includes <AuthProvider>. AuthProvider imports firebase/auth (onAuthStateChanged, signInWithEmailAndPassword, etc.) and firebase/firestore via lib/db.ts. The Firebase client SDK is substantial (~80-100KB gzipped). This entire SDK is included in the client bundle for every page, including static marketing pages (terms, privacy, security, report) and blog posts where no auth functionality is needed.",
+    "consequence": "Static informational pages (terms, privacy, security, about, blog posts) download and parse the full Firebase client SDK even though they never use auth or Firestore. This adds ~80-100KB to the initial bundle on pages that should be lightweight.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "app/providers.tsx wraps children in AuthProvider. AuthProvider (lib/auth-context.tsx) imports from firebase/auth and lib/db.ts (which imports firebase/firestore). Root layout.tsx line 118 renders <Providers>.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Split the provider tree. Create a separate layout group for marketing/static pages that doesn't include AuthProvider. Use (marketing) and (app) route groups: the marketing group gets a lightweight layout without Firebase, while the app/dashboard group keeps AuthProvider. Alternatively, lazy-load the Firebase SDK in AuthProvider so it's only initialized when auth state is actually needed.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-010",
+    "lens": "performance",
+    "pass": "Caching",
+    "title": "No static generation or ISR for blog index and static pages",
+    "category": "performance",
+    "location": {
+      "file": "app/blog/page.tsx",
+      "line": 1,
+      "others": [
+        "app/terms/page.tsx",
+        "app/privacy/page.tsx",
+        "app/security/page.tsx",
+        "app/about/AboutContent.tsx"
+      ]
+    },
+    "issue": "Blog index, terms, privacy, security, and report pages have no explicit revalidate or generateStaticParams configuration. While blog/[slug]/page.tsx does use generateStaticParams (good), none of these pages set export const revalidate or export const dynamic to explicitly opt into static generation. The blog index page calls getAllPosts() at render time but this reads from the filesystem, so it could be statically generated. The about page is \"use client\" when it could be a server component.",
+    "consequence": "Without explicit static generation, these pages may be dynamically rendered on every request in production (depending on Next.js inference). Blog content changes infrequently, so SSG or ISR would serve cached HTML instantly instead of rendering on each request.",
+    "severity": "low",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "No export const revalidate or export const dynamic found in any page files (grep returned no matches). Blog index reads from filesystem via getAllPosts(). About page is \"use client\".",
+      "verifier_disagreed": false,
+      "note": "Next.js may auto-detect these as static since they don't use cookies/headers, but explicit opt-in is safer."
+    },
+    "fix": "Add export const revalidate = 3600 (or appropriate interval) to blog/page.tsx for ISR. Blog [slug] pages already use generateStaticParams which is correct. For the about page, convert from \"use client\" to a server component since it has no interactivity. For terms/privacy/security/report pages, they should already be static (no dynamic data), but verify in the build output.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-011",
+    "lens": "performance",
+    "pass": "Rendering path",
+    "title": "Massive 2700-line single-file project page component",
+    "category": "performance",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 1,
+      "others": []
+    },
+    "issue": "The project page is a single \"use client\" component spanning ~2745 lines with ~40 useState hooks, multiple generation modes (organic, ads, blog), blog outline editing, carousel preview, ad results, and keyboard shortcuts all in one file. This entire component tree is loaded as a single chunk regardless of which mode the user is in. The blog mode UI, ad mode UI, and organic mode UI are all bundled together.",
+    "consequence": "Users who only use organic mode still download and parse all the blog generation UI, ad generation UI, blog outline editor, and schema panel code. The large component also means longer parse/compile time and more memory usage on mobile devices. Each keystroke in a textarea triggers re-renders of the entire 2700-line component tree.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "The file is 2745 lines with ~40 useState declarations (lines 50-101). It contains three generation modes with distinct UI that are conditionally rendered but all bundled together.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Split into sub-components by generation mode: <OrganicModeForm />, <AdModeForm />, <BlogModeForm />. Use React.lazy() or next/dynamic for the ad and blog mode panels so they're only loaded when the user switches to those modes. Extract the results display into separate components. This would reduce the initial parse/compile cost and enable code-splitting by mode.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-012",
+    "lens": "performance",
+    "pass": "Network & requests",
+    "title": "Dashboard page fires three parallel Firestore queries on every mount",
+    "category": "performance",
+    "location": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 60,
+      "others": []
+    },
+    "issue": "The dashboard page fires getProjects, getTrashedProjects, and getRecentGenerations in a Promise.all on every mount. These are client-side Firestore SDK calls that each make a network request. Combined with the useUsage transaction from the layout and the onAuthStateChanged listener, a dashboard page load triggers 4-5 Firestore round-trips sequentially (auth resolves first, then these queries fire).",
+    "consequence": "Dashboard page load requires auth resolution (~200-500ms) followed by 3 parallel Firestore queries (~200-500ms each). Total time to interactive is 400-1000ms+ just in Firestore operations, before any rendering occurs. This creates a visible loading skeleton duration.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Dashboard page.tsx lines 59-69: Promise.all([getProjects, getTrashedProjects, getRecentGenerations]). These only fire after auth resolves (line 72-74 useEffect depends on user).",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Consider consolidating these into a single API route that returns all dashboard data in one request (projects, trashed, recent generations). This reduces 3 Firestore client calls to 1 server call. Server-side Firestore operations via Admin SDK are faster due to lower latency to Google's backend. Alternatively, cache project lists client-side and use stale-while-revalidate pattern.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-013",
+    "lens": "performance",
+    "pass": "Bundle size",
+    "title": "posthog-js imported in multiple client components",
+    "category": "performance",
+    "location": {
+      "file": "components/analytics-tracker.tsx",
+      "line": 5,
+      "others": [
+        "components/roadmap/RoadmapView.tsx",
+        "components/roadmap/RoadmapItemCard.tsx",
+        "components/roadmap/UpgradeCtaModal.tsx",
+        "app/(auth)/signup/page.tsx",
+        "lib/auth-context.tsx"
+      ]
+    },
+    "issue": "posthog-js (~30KB gzipped) is imported directly in 7 different files across the codebase. While Next.js/webpack should deduplicate the module, the direct imports spread posthog coupling throughout the codebase and make it harder to lazy-load or tree-shake. The instrumentation-client.ts correctly initializes it once, but individual components import and call posthog.capture() directly.",
+    "consequence": "posthog-js ends up in the client bundle for any page that uses any of these components. The direct coupling makes it impossible to defer analytics loading without touching every file. Minor bundle impact due to deduplication, but the architecture prevents future optimization.",
+    "severity": "low",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "7 files import posthog directly. instrumentation-client.ts handles initialization. webpack deduplication means only one copy ships, but the dependency graph forces it into the initial bundle.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Create a thin analytics wrapper (lib/analytics.ts) that re-exports a capture function. This wrapper can handle the case where posthog isn't loaded yet (e.g., queue events). Individual components import from the wrapper instead of posthog-js directly. This enables future lazy-loading of the posthog library itself.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-014",
+    "lens": "performance",
+    "pass": "Caching",
+    "title": "No Cache-Control headers for static marketing pages",
+    "category": "performance",
+    "location": {
+      "file": "next.config.ts",
+      "line": 18,
+      "others": []
+    },
+    "issue": "The next.config.ts headers() function only sets Cache-Control for API routes (no-store) and COOP for all routes. There are no caching headers configured for static assets, marketing pages, or fonts. While Vercel CDN adds its own caching layer, the lack of explicit s-maxage or stale-while-revalidate headers means the app relies entirely on Vercel's defaults rather than explicit control.",
+    "consequence": "Without explicit cache headers, static marketing pages may be re-rendered more frequently than necessary. Blog posts and legal pages that rarely change could benefit from aggressive CDN caching.",
+    "severity": "low",
+    "confidence_type": "reasoning",
+    "verification": {
+      "status": "unverified",
+      "evidence": "next.config.ts headers() only has two entries: COOP for all routes and no-cache for API routes. No static asset or page caching headers defined.",
+      "verifier_disagreed": false,
+      "note": "Vercel's CDN provides reasonable defaults, and Next.js static pages are cached by default. This is more of a hardening/explicit-control issue."
+    },
+    "fix": "Add explicit Cache-Control headers for static assets: source: '/_next/static/:path*' with 'public, max-age=31536000, immutable'. For marketing pages served via ISR, set appropriate s-maxage values. This ensures caching behavior is explicit rather than relying on platform defaults.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-015",
+    "lens": "performance",
+    "pass": "Bundle size",
+    "title": "No dynamic imports used anywhere in the app",
+    "category": "performance",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 1,
+      "others": [
+        "components/carousel/CarouselPreview.tsx",
+        "components/ui/ProductTour.tsx",
+        "components/ui/CommandPalette.tsx"
+      ]
+    },
+    "issue": "A grep for next/dynamic and dynamic() across the entire codebase returns zero results. No component uses React.lazy() or next/dynamic for code-splitting. Heavy components like CarouselPreview (imports JSZip), ProductTour (imports driver.js), CommandPalette (imports cmdk), BrandingPanel, and the entire onboarding wizard with 10 step components are all statically imported.",
+    "consequence": "The entire dashboard JavaScript bundle includes all feature code upfront: carousel rendering, ZIP download, product tour, command palette, all onboarding steps, all generation modes. There is no route-based or feature-based code splitting beyond what Next.js does automatically per page. This inflates the initial load for every dashboard page.",
+    "severity": "high",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Grep for 'dynamic\\s*\\(' returned no files. No imports of next/dynamic found. CarouselPreview statically imports JSZip, ProductTour statically imports driver.js, CommandPalette statically imports cmdk.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Add dynamic imports for heavy, conditionally-rendered components: (1) next/dynamic for CarouselPreview, ProductTour, CommandPalette, BrandingPanel. (2) React.lazy for onboarding step components that render one at a time. (3) Dynamic import for JSZip inside the download handler. (4) Dynamic import for cmdk inside CommandPalette (only loaded when Cmd+K is pressed).",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-016",
+    "lens": "performance",
+    "pass": "Runtime & interaction",
+    "title": "Project page saves to sessionStorage on every keystroke",
+    "category": "performance",
+    "location": {
+      "file": "app/(dashboard)/dashboard/projects/[id]/page.tsx",
+      "line": 249,
+      "others": []
+    },
+    "issue": "The project page has a useEffect (line 249-311) that calls sessionStorage.setItem with JSON.stringify of 17 form fields on every state change. Since masterContent is one of the dependencies, every keystroke in the content textarea triggers a JSON.stringify of the entire form state and a synchronous sessionStorage write. For large master content (up to 50,000 characters on Agency plan), this could cause jank.",
+    "consequence": "On every keystroke in the master content textarea, the browser synchronously serializes up to 50KB+ of form state to JSON and writes it to sessionStorage. This blocks the main thread and can cause input lag, especially on lower-end devices or with large content.",
+    "severity": "medium",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "Lines 249-311 show a useEffect with masterContent in the dependency array that calls sessionStorage.setItem(formStateKey, JSON.stringify({...17 fields...})). masterContent can be up to 50,000 chars.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Debounce the sessionStorage write. Use a 500ms debounce timer so the save only happens after the user pauses typing. Alternatively, save on blur events for text fields and on change events for select/toggle fields. This prevents synchronous writes on every keystroke.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-017",
+    "lens": "performance",
+    "pass": "Rendering path",
+    "title": "About page is a client component with no interactivity",
+    "category": "performance",
+    "location": {
+      "file": "app/about/AboutContent.tsx",
+      "line": 1,
+      "others": []
+    },
+    "issue": "AboutContent.tsx is marked \"use client\" but contains only static text content and one next/image. There are no event handlers, state, effects, or any interactive elements. The entire about page is purely informational prose that could be server-rendered HTML.",
+    "consequence": "The about page ships its entire content as JavaScript that must be downloaded, parsed, and hydrated before text becomes visible. This delays LCP unnecessarily for a page that is 100% static content.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "AboutContent.tsx line 1: \"use client\". The component contains only static JSX with text paragraphs and one Image. No useState, useEffect, or event handlers.",
+      "verifier_disagreed": false,
+      "note": "The \"use client\" may be inherited from SiteNav dependency, but the content itself is static."
+    },
+    "fix": "Make AboutContent a server component by removing \"use client\". Since SiteNav is a client component, it will remain a client boundary within the page, but all the static prose text will be server-rendered HTML. If SiteNav is the only reason for \"use client\", it's already imported as a component and will work as a client island within a server component parent.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  },
+  {
+    "id": "PERF-018",
+    "lens": "performance",
+    "pass": "Rendering path",
+    "title": "Roadmap public page is entirely client-rendered",
+    "category": "performance",
+    "location": {
+      "file": "app/roadmap/RoadmapContent.tsx",
+      "line": 1,
+      "others": [
+        "app/roadmap/page.tsx"
+      ]
+    },
+    "issue": "The public roadmap page (app/roadmap/) uses a server component wrapper (page.tsx with metadata) that renders <RoadmapContent />, which is a \"use client\" component. However, the roadmap page contains a large amount of static text content (category descriptions, shipped features list, feature items) that could be server-rendered. The roadmap data is hardcoded in the component, not fetched dynamically.",
+    "consequence": "The entire roadmap content (potentially several KB of feature descriptions) is shipped as JavaScript rather than pre-rendered HTML. Users see nothing until the JS bundle loads and executes.",
+    "severity": "low",
+    "confidence_type": "factual",
+    "verification": {
+      "status": "unverified",
+      "evidence": "app/roadmap/RoadmapContent.tsx line 1: \"use client\". Contains hardcoded roadmap categories and items as static data.",
+      "verifier_disagreed": false,
+      "note": ""
+    },
+    "fix": "Convert the static roadmap data and list rendering to a server component. Extract any interactive elements (vote buttons, modals) into client component islands.",
+    "dedup": {
+      "merged_from": [],
+      "also_seen_by_lenses": []
+    },
+    "added_post_verification": false
+  }
+]

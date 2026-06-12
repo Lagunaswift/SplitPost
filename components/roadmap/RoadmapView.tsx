@@ -44,26 +44,16 @@ export function RoadmapView({ initialData }: RoadmapViewProps) {
   const { user, getIdToken } = useAuth();
   const [data, setData] = useState(initialData);
 
+  const [voteError, setVoteError] = useState<string | null>(null);
+
   const handleVoteChange = useCallback(
     async (itemId: string, voted: boolean) => {
       const token = await getIdToken();
       if (!token) return;
 
-      const method = voted ? "POST" : "DELETE";
-      const res = await fetch("/api/roadmap/vote", {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ itemId }),
-      });
+      setVoteError(null);
+      const prevData = data;
 
-      if (!res.ok) return;
-
-      const result = await res.json();
-
-      // Optimistically update the local state
       setData((prev) => {
         const updated = { ...prev, buckets: { ...prev.buckets } };
         for (const bucket of Object.keys(updated.buckets) as RoadmapBucket[]) {
@@ -71,17 +61,56 @@ export function RoadmapView({ initialData }: RoadmapViewProps) {
             item.id === itemId
               ? {
                   ...item,
-                  hasUserVoted: result.hasUserVoted,
-                  upvoteCount: result.newCount,
-                  interestLabel: result.interestLabel as InterestLabel,
+                  hasUserVoted: voted,
+                  upvoteCount: item.upvoteCount + (voted ? 1 : -1),
                 }
               : item,
           );
         }
         return updated;
       });
+
+      try {
+        const method = voted ? "POST" : "DELETE";
+        const res = await fetch("/api/roadmap/vote", {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ itemId }),
+        });
+
+        if (!res.ok) {
+          setData(prevData);
+          setVoteError("Vote failed. Please try again.");
+          return;
+        }
+
+        const result = await res.json();
+
+        setData((prev) => {
+          const updated = { ...prev, buckets: { ...prev.buckets } };
+          for (const bucket of Object.keys(updated.buckets) as RoadmapBucket[]) {
+            updated.buckets[bucket] = updated.buckets[bucket].map((item: RoadmapItemWithVote) =>
+              item.id === itemId
+                ? {
+                    ...item,
+                    hasUserVoted: result.hasUserVoted,
+                    upvoteCount: result.newCount,
+                    interestLabel: result.interestLabel as InterestLabel,
+                  }
+                : item,
+            );
+          }
+          return updated;
+        });
+      } catch {
+        setData(prevData);
+        setVoteError("Vote failed. Please try again.");
+      }
     },
-    [getIdToken],
+    [getIdToken, data],
   );
 
   useEffect(() => {
@@ -113,6 +142,12 @@ export function RoadmapView({ initialData }: RoadmapViewProps) {
 
   return (
     <div className="max-w-[720px] mx-auto">
+      {voteError && (
+        <div role="alert" className="mb-4 rounded-lg bg-[var(--rose-light)] px-4 py-3 text-sm text-[var(--rose-deep)] flex items-center justify-between">
+          <span>{voteError}</span>
+          <button onClick={() => setVoteError(null)} aria-label="Dismiss error" className="ml-4 text-[var(--rose-deep)] hover:text-[var(--navy)] font-medium">Dismiss</button>
+        </div>
+      )}
       <header className="mb-10">
         <h1 className="font-display text-3xl tracking-tight text-[var(--navy)] mb-2">
           Roadmap

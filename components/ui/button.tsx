@@ -41,10 +41,10 @@ const variants = {
 } as const;
 
 const sizes = {
-  sm: "h-8 px-3 text-caption gap-1.5 rounded-2xl",
-  md: "h-10 px-5 text-body-sm gap-2 rounded-3xl",
+  sm: "h-11 px-3 text-caption gap-1.5 rounded-2xl",
+  md: "h-11 px-5 text-body-sm gap-2 rounded-3xl",
   lg: "h-12 px-6 text-body gap-2 rounded-3xl",
-  icon: "h-9 w-9 rounded-full justify-center",
+  icon: "h-11 w-11 rounded-full justify-center",
 } as const;
 
 /* ── Spinner ──────────────────────────────────── */

@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 export function ReauthModal() {
   const { user, sessionExpired, clearSessionExpired, signIn } = useAuth();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const trapRef = useFocusTrap<HTMLDivElement>();
 
   if (!sessionExpired || !user) return null;
 
@@ -27,9 +29,9 @@ export function ReauthModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] p-6 shadow-xl">
-        <h3 className="text-lg font-medium text-[var(--navy)]">Session expired</h3>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="reauth-title">
+      <div ref={trapRef} className="mx-4 w-full max-w-sm rounded-2xl bg-[var(--card-bg)] p-6 shadow-xl">
+        <h3 id="reauth-title" className="text-lg font-medium text-[var(--navy)]">Session expired</h3>
         <p className="mt-2 text-sm text-[var(--navy-faint)]">
           Your session has expired. Please sign in again to continue.
         </p>
@@ -60,7 +62,7 @@ export function ReauthModal() {
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--white)] px-3 py-2 text-sm text-[var(--navy)] outline-none focus:border-[var(--rose)]"
             />
           </div>
-          {error && <p className="text-xs text-[var(--rose-deep)]">{error}</p>}
+          {error && <p role="alert" className="text-xs text-[var(--rose-deep)]">{error}</p>}
           <button
             type="submit"
             disabled={submitting || !password}

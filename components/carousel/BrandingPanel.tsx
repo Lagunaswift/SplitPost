@@ -26,18 +26,18 @@ function ContrastBadge({ fg, bg, label, tooltip }: { fg: string; bg: string; lab
   const ratio = contrastRatio(fg, bg);
   const pass = ratio >= 4.5;
   return (
-    <div className="flex items-center gap-1.5 mt-1 group relative cursor-help">
+    <button type="button" className="flex items-center gap-1.5 mt-1 group relative cursor-help" aria-label={`${label}: ${ratio.toFixed(1)} to 1 contrast ratio`}>
       <span className={`text-overline font-mono px-1.5 py-0.5 rounded ${
         pass ? "bg-success-subtle text-success" : "bg-error-subtle text-error"
       }`}>
         {ratio.toFixed(1)}:1
       </span>
       <span className="text-overline text-[var(--navy-hint)]">{label}</span>
-      <div className="absolute bottom-full left-0 mb-1.5 hidden group-hover:block w-56 px-2.5 py-1.5 rounded-xl bg-[var(--navy)] text-overline text-white leading-relaxed shadow-lg z-10">
+      <div className="absolute bottom-full left-0 mb-1.5 hidden group-hover:block group-focus-within:block w-56 px-2.5 py-1.5 rounded-xl bg-[var(--navy)] text-overline text-white leading-relaxed shadow-lg z-10">
         {tooltip}
         {!pass && " Aim for 4.5:1 or higher."}
       </div>
-    </div>
+    </button>
   );
 }
 

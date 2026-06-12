@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { isValidString } from "@/lib/validate";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { isValidString, detectInjection, containsOutputLeakage } from "@/lib/validate";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
-import { logError } from "@/lib/logger";
+import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" } });
+const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: process.env.ANTHROPIC_API_BASE || undefined, defaultHeaders: { "anthropic-no-log": "true" }, timeout: 60_000 });
 
 const STRUCTURE_PROMPT = `You are a content strategy expert. A user has defined a content pillar for their brand. Your job is to write a structural template that tells an AI exactly how to shape posts for this pillar.
 
@@ -28,12 +28,15 @@ Return ONLY the structure template text. No labels, no JSON, no commentary, no p
 export async function POST(request: NextRequest) {
   // IP catch-all
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   // Auth
   const userId = await verifyAuthToken(request);
   if (!userId) return unauthorisedResponse();
+
+  const userLimit = await safeLimit(rateLimiters.pillarStructure, userId);
+  if (!userLimit.success) return rateLimitExceededResponse(userLimit.reset);
 
   // Parse body
   let label: string;
@@ -55,6 +58,20 @@ export async function POST(request: NextRequest) {
 
   if (!isValidString(label, 100)) {
     return apiError({ error: "Pillar label is required.", code: "INPUT.VALIDATION", status: 400 });
+  }
+
+  const combinedInput = [label, hint, projectName, projectDescription, voiceTone].join(" ");
+  const injection = detectInjection(combinedInput);
+  if (injection.matched) {
+    logSecurityEvent("security.injection_blocked", {
+      route: "generate-pillar-structure",
+      ruleId: injection.patternId,
+      inputHash: hashInput(combinedInput),
+      inputLength: combinedInput.length,
+      userId,
+      ip,
+    });
+    return apiError({ error: "Content contains patterns that cannot be processed.", code: "INPUT.INJECTION", status: 422 });
   }
 
   // Build the user message with as much brand context as available
@@ -82,6 +99,12 @@ export async function POST(request: NextRequest) {
       response.content[0].type === "text" ? response.content[0].text.trim() : "";
 
     if (!structure) {
+      return apiError({ error: "Could not generate structure. The pillar is still usable without it.", code: "PILLAR.STRUCTURE_FAILED", status: 500 });
+    }
+
+    const leakage = containsOutputLeakage(structure);
+    if (leakage.leaked) {
+      logError("generate-pillar-structure", "OUTPUT.LEAKAGE", new Error("Output leakage detected"), { userId, matchCount: leakage.matches.length });
       return apiError({ error: "Could not generate structure. The pillar is still usable without it.", code: "PILLAR.STRUCTURE_FAILED", status: 500 });
     }
 

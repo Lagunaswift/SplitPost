@@ -7,8 +7,10 @@ import { User } from "@/lib/types";
 const ALERT_RECIPIENT = "james@splitpost.io";
 
 export async function GET(request: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret) return new Response("Unauthorized", { status: 401 });
   const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (authHeader !== `Bearer ${cronSecret}`) {
     return new Response("Unauthorized", { status: 401 });
   }
 

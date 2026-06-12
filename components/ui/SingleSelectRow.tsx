@@ -13,6 +13,7 @@ export function SingleSelectRow({ options, selected, onChange }: SingleSelectRow
         <button
           key={opt}
           type="button"
+          aria-pressed={selected === opt}
           onClick={() => onChange(opt)}
           className={`px-4 py-2 rounded-full text-body-sm border-[1.5px] transition-all duration-150 ${
             selected === opt
