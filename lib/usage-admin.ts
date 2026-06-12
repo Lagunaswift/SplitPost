@@ -86,7 +86,7 @@ export async function checkUsageLimit(
     const periodId = data.billingPeriodStart;
     if (!allowed && data.limitReachedEmailSent !== periodId) {
       transaction.update(userRef, { limitReachedEmailSent: periodId });
-      import("@/lib/email").then(({ sendEmail }) =>
+      import("@/lib/email").then(({ sendEmail, signUnsubscribe }) =>
         import("@/emails/LimitReached").then(({ LimitReachedEmail }) =>
           sendEmail({
             to: data.email,
@@ -96,6 +96,8 @@ export async function checkUsageLimit(
               plan: data.plan,
               used: data.generationsUsed,
               limit,
+              userId,
+              unsubscribeSig: signUnsubscribe(userId),
             }),
           })
         )
@@ -133,6 +135,11 @@ export async function checkAndReserveUsage(
 
     const data = snap.data() as User;
     const now = new Date();
+
+    // ── Block generation if payment is past due ──
+    if (data.paymentPastDue && data.plan !== "free") {
+      return { allowed: false, used: data.generationsUsed || 0, limit: 0 };
+    }
 
     // ── Active trial: reserve from trial cap ──
     if (data.trial && !data.trial.converted) {
@@ -219,7 +226,7 @@ export async function checkAndReserveUsage(
       const periodId = data.billingPeriodStart;
       if (data.limitReachedEmailSent !== periodId) {
         transaction.update(userRef, { limitReachedEmailSent: periodId });
-        import("@/lib/email").then(({ sendEmail }) =>
+        import("@/lib/email").then(({ sendEmail, signUnsubscribe }) =>
           import("@/emails/LimitReached").then(({ LimitReachedEmail }) =>
             sendEmail({
               to: data.email,
@@ -229,6 +236,8 @@ export async function checkAndReserveUsage(
                 plan: data.plan,
                 used,
                 limit,
+                userId,
+                unsubscribeSig: signUnsubscribe(userId),
               }),
             })
           )

@@ -31,7 +31,10 @@ export function logError(
 
 export type SecurityEvent =
   | "security.injection_blocked"
-  | "security.output_leakage_blocked";
+  | "security.output_leakage_blocked"
+  | "security.rate_limit_exceeded"
+  | "security.auth_failed"
+  | "security.payment_anomaly";
 
 interface SecurityEventContext {
   /** Short stable ID identifying which rule fired (e.g. a pattern ID). */

@@ -1,6 +1,7 @@
 import { getAuth } from "firebase-admin/auth";
 import { getAdminApp } from "./firebase-admin";
 import { NextRequest } from "next/server";
+import { logSecurityEvent } from "./logger";
 
 export async function verifyAuthToken(request: NextRequest): Promise<string | null> {
   const authHeader = request.headers.get("Authorization");
@@ -14,7 +15,13 @@ export async function verifyAuthToken(request: NextRequest): Promise<string | nu
     const decoded = await getAuth().verifyIdToken(token, true);
     return decoded.uid;
   } catch (err) {
-    console.error("[auth] Token verification failed:", err instanceof Error ? err.message : "unknown");
+    const forwarded = request.headers.get("x-forwarded-for");
+    const ip = forwarded?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip") ?? "unknown";
+    logSecurityEvent("security.auth_failed", {
+      route: new URL(request.url).pathname,
+      ip,
+      ruleId: err instanceof Error ? err.message.slice(0, 60) : "unknown",
+    });
     return null;
   }
 }

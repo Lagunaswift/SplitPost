@@ -1,18 +1,18 @@
 import { NextRequest } from "next/server";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getAdminDb, getAdminAuth } from "@/lib/firebase-admin";
-import { rateLimiters, rateLimitExceededResponse, getClientIp } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   // 1. Global IP rate limit
   const ip = getClientIp(request);
-  const ipLimit = await rateLimiters.globalIp.limit(ip);
+  const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   // 2. Signup-specific rate limit
-  const signupLimit = await rateLimiters.signup.limit(ip);
+  const signupLimit = await safeLimit(rateLimiters.signup, ip);
   if (!signupLimit.success) {
     return apiError({ error: "Too many signups. Try again later.", code: "RATE_LIMIT.SIGNUP", status: 429 });
   }
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     return apiError({ error: "Could not read the request.", code: "INPUT.INVALID_JSON", status: 400 });
   }
 
-  const { name, agreedTermsAt, acquisitionSource, promoCode, firstBlogPost } = body;
+  const { name, agreedTermsAt, acquisitionSource, promoCode, firstBlogPost, marketingConsent } = body;
 
   // 5. Validate
   if (typeof name !== "string" || name.length > 200) {
@@ -88,6 +88,10 @@ export async function POST(request: NextRequest) {
     ...(firstBlogPost && typeof firstBlogPost === "string" && firstBlogPost.length <= 200
       ? { firstBlogPost }
       : {}),
+    emailPrefs: {
+      promotions: marketingConsent === true,
+      consentedAt: marketingConsent === true ? now : null,
+    },
   });
 
   try {

@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
+import { logSecurityEvent } from "@/lib/logger";
 
 let redis: Redis | null = null;
 
@@ -83,6 +84,34 @@ export const rateLimiters = {
     analytics: false,
   }),
 
+  extractVoice: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(5, "3600 s"),
+    prefix: "ratelimit:extract-voice",
+    analytics: false,
+  }),
+
+  fetchWebsiteVoice: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(10, "3600 s"),
+    prefix: "ratelimit:fetch-website-voice",
+    analytics: false,
+  }),
+
+  pillarStructure: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(20, "3600 s"),
+    prefix: "ratelimit:pillar-structure",
+    analytics: false,
+  }),
+
+  unsubscribe: new Ratelimit({
+    redis: lazyRedis(),
+    limiter: Ratelimit.slidingWindow(5, "3600 s"),
+    prefix: "ratelimit:unsubscribe",
+    analytics: false,
+  }),
+
   waitlist: new Ratelimit({
     redis: lazyRedis(),
     limiter: Ratelimit.slidingWindow(3, "3600 s"),
@@ -90,6 +119,22 @@ export const rateLimiters = {
     analytics: false,
   }),
 };
+
+export async function safeLimit(
+  limiter: Ratelimit,
+  key: string
+): Promise<{ success: boolean; reset: number }> {
+  try {
+    return await limiter.limit(key);
+  } catch {
+    logSecurityEvent("security.rate_limit_exceeded", {
+      route: "rate-limit",
+      ruleId: "redis_unavailable",
+      ip: key,
+    });
+    return { success: false, reset: Date.now() + 60_000 };
+  }
+}
 
 export function rateLimitExceededResponse(reset: number) {
   return NextResponse.json(

@@ -25,8 +25,8 @@ interface AuthState {
   getIdToken: () => Promise<string | null>;
   reloadAuth: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<{ needsVerification: boolean }>;
-  signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null) => Promise<{ created: boolean }>;
+  signUp: (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null, marketingConsent?: boolean) => Promise<{ needsVerification: boolean }>;
+  signInWithGoogle: (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null, marketingConsent?: boolean) => Promise<{ created: boolean }>;
   signOut: () => Promise<void>;
 }
 
@@ -75,10 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(dbUser);
 
         if (posthog.__loaded) {
-          posthog.identify(fbUser.uid, {
-            email: fbUser.email ?? undefined,
-            name: fbUser.displayName ?? undefined,
-          });
+          posthog.identify(fbUser.uid);
         }
       } else {
         if (posthog.__loaded) posthog.reset();
@@ -99,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(getAuthInstance(), email, password);
   };
 
-  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null): Promise<{ needsVerification: boolean }> => {
+  const signUp = async (email: string, password: string, name: string, agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null, marketingConsent?: boolean): Promise<{ needsVerification: boolean }> => {
     const cred = await createUserWithEmailAndPassword(getAuthInstance(), email, password);
     const token = await cred.user.getIdToken();
     const res = await fetch("/api/auth/create-user", {
@@ -108,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ name, agreedTermsAt, acquisitionSource, ...(promoCode ? { promoCode } : {}), ...(firstBlogPost ? { firstBlogPost } : {}) }),
+      body: JSON.stringify({ name, agreedTermsAt, acquisitionSource, marketingConsent: !!marketingConsent, ...(promoCode ? { promoCode } : {}), ...(firstBlogPost ? { firstBlogPost } : {}) }),
     });
     if (!res.ok) {
       await cred.user.delete();
@@ -117,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { needsVerification: !cred.user.emailVerified };
   };
 
-  const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null): Promise<{ created: boolean }> => {
+  const signInWithGoogle = async (agreedTermsAt?: string, acquisitionSource?: string, promoCode?: string | null, firstBlogPost?: string | null, marketingConsent?: boolean): Promise<{ created: boolean }> => {
     const provider = new GoogleAuthProvider();
     const cred = await signInWithPopup(getAuthInstance(), provider);
 
@@ -143,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           name: cred.user.displayName ?? "",
           agreedTermsAt,
           acquisitionSource: acquisitionSource || new URLSearchParams(window.location.search).get("utm_source") || "direct",
+          marketingConsent: !!marketingConsent,
           ...(promoCode ? { promoCode } : {}),
           ...(firstBlogPost ? { firstBlogPost } : {}),
         }),
