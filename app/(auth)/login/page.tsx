@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { LogoSvg } from "@/components/Logo";
 import { getRecaptchaToken } from "@/lib/recaptcha-client";
-import posthog from "posthog-js";
+import { track, EVENTS } from "@/lib/analytics-events";
 
 export default function LoginPage() {
   const { user, loading: authLoading, signIn, signInWithGoogle } = useAuth();
@@ -41,7 +41,7 @@ export default function LoginPage() {
         return;
       }
       await signIn(email, password);
-      posthog.capture("auth.login_completed", { method: "password" });
+      track(EVENTS.AUTH_LOGIN_COMPLETED, { method: "password" });
       router.push("/dashboard");
     } catch {
       setError("Invalid email or password.");
@@ -66,7 +66,7 @@ export default function LoginPage() {
         return;
       }
       await signInWithGoogle();
-      posthog.capture("auth.login_completed", { method: "google" });
+      track(EVENTS.AUTH_LOGIN_COMPLETED, { method: "google" });
       router.push("/dashboard");
     } catch (err) {
       if (err instanceof Error && err.message === "no-account") {

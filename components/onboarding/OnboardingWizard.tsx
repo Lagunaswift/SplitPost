@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { v4 as uuid } from "uuid";
 import { useAuth } from "@/lib/auth-context";
 import { createProject } from "@/lib/db";
-import posthog from "posthog-js";
+import { track, EVENTS } from "@/lib/analytics-events";
 import { Voice, Pillar, PlatformConfig, Project, SentencePattern, VoiceSources, getDefaultVoice } from "@/lib/types";
 import { ProjectBasics } from "@/components/onboarding/steps/ProjectBasics";
 import { PathSelect } from "@/components/onboarding/steps/PathSelect";
@@ -291,7 +291,7 @@ export function OnboardingWizard() {
       setSaving(false);
       return;
     }
-    posthog.capture("onboarding.completed", {
+    track(EVENTS.ONBOARDING_COMPLETED, {
       platformCount: state.platforms.length,
       pillarCount: cleanedPillars.length,
     });

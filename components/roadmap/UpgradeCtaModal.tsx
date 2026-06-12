@@ -2,7 +2,7 @@
 
 import { useEffect, useCallback } from "react";
 import Link from "next/link";
-import posthog from "posthog-js";
+import { track, EVENTS } from "@/lib/analytics-events";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 interface UpgradeCtaModalProps {
@@ -52,7 +52,7 @@ export function UpgradeCtaModal({ isOpen, onClose, itemId, userTier }: UpgradeCt
             className="rounded-3xl bg-[var(--rose)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-opacity"
             data-track="roadmap_upgrade_cta"
             onClick={() => {
-              posthog.capture("roadmap.upgrade_cta_clicked", {
+              track(EVENTS.ROADMAP_UPGRADE_CTA_CLICKED, {
                 itemId,
                 userTier,
               });

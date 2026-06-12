@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
-import posthog from "posthog-js";
+import { track, EVENTS } from "@/lib/analytics-events";
 import { RoadmapItemCard } from "./RoadmapItemCard";
 import { EmailWatermark } from "./EmailWatermark";
 import { LoadingLogo } from "@/components/ui/LoadingLogo";
@@ -129,7 +129,7 @@ export function RoadmapView({ initialData }: RoadmapViewProps) {
       bucketCounts[bucket] = (items as RoadmapItemWithVote[]).length;
       itemCount += (items as RoadmapItemWithVote[]).length;
     }
-    posthog.capture("roadmap.viewed", {
+    track(EVENTS.ROADMAP_VIEWED, {
       userTier: data.userTier,
       itemCount,
       bucketCounts,

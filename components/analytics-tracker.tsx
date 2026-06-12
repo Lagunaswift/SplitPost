@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
+import { track, EVENTS } from "@/lib/analytics-events";
 
 const SCROLL_DEPTH_THRESHOLDS = [25, 50, 75, 100] as const;
 const BOUNCE_THRESHOLD_MS = 10_000;
@@ -128,7 +129,7 @@ export function AnalyticsTracker() {
             tagName === "BUTTON" && btn.type === "submit" && btn.form != null;
           if (isRealSubmitButton) return;
 
-          posthog.capture("button_clicked", {
+          track(EVENTS.BUTTON_CLICKED, {
             button_text: getButtonLabel(btn),
             location: getElementLocation(btn),
             pathname: window.location.pathname,
@@ -143,7 +144,7 @@ export function AnalyticsTracker() {
             const url = new URL(rawHref, window.location.href);
             if (!url.protocol.startsWith("http")) return;
             if (url.origin === window.location.origin) return;
-            posthog.capture("outbound_link_clicked", {
+            track(EVENTS.OUTBOUND_LINK_CLICKED, {
               destination_url: url.href,
               destination_host: url.host,
               link_text: getButtonLabel(anchor),
@@ -177,7 +178,7 @@ export function AnalyticsTracker() {
       const fieldCount = form.querySelectorAll(
         "input:not([type='hidden']):not([type='submit']):not([type='button']), textarea, select"
       ).length;
-      posthog.capture("form_submitted", {
+      track(EVENTS.FORM_SUBMITTED, {
         form_name: formName,
         field_count: fieldCount,
         pathname: window.location.pathname,
@@ -205,7 +206,7 @@ export function AnalyticsTracker() {
       if (scrollable <= 0) {
         if (!fired.has(100)) {
           fired.add(100);
-          posthog.capture("scroll_depth_reached", {
+          track(EVENTS.SCROLL_DEPTH_REACHED, {
             depth_percentage: 100,
             pathname: window.location.pathname,
             note: "page_fit_in_viewport",
@@ -221,7 +222,7 @@ export function AnalyticsTracker() {
       for (const threshold of SCROLL_DEPTH_THRESHOLDS) {
         if (percent >= threshold && !fired.has(threshold)) {
           fired.add(threshold);
-          posthog.capture("scroll_depth_reached", {
+          track(EVENTS.SCROLL_DEPTH_REACHED, {
             depth_percentage: threshold,
             pathname: window.location.pathname,
           });

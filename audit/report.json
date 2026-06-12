@@ -1659,7 +1659,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "SCALE-001",
@@ -1838,7 +1838,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "SCALE-009",
@@ -2553,7 +2553,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "OPS-016",
@@ -4270,7 +4270,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PERF-013",
@@ -4305,7 +4305,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "PERF-014",
@@ -6204,7 +6204,7 @@
         "also_seen_by_lenses": []
       },
       "added_post_verification": false,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "COPY-001",
@@ -7266,8 +7266,8 @@
     "verified_date": "2026-06-12"
   },
   "remediation": {
-    "fixed": 201,
-    "open": 33,
+    "fixed": 207,
+    "open": 27,
     "summary": "Production audit remediation. All critical and high severity findings fixed. Medium and low fixes in progress."
   }
 }
