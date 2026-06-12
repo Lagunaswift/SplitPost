@@ -10,7 +10,7 @@ import { detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { GenerateBlogRequestSchema, parseRequestBody } from "@/lib/schemas";
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
-import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
+import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit, acquireConcurrencySlot, releaseConcurrencySlot } from "@/lib/rate-limit";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { calculateCost } from "@/lib/pricing";
@@ -33,6 +33,19 @@ export async function POST(request: NextRequest) {
   const userLimit = await safeLimit(rateLimiters.generate, userId);
   if (!userLimit.success) return rateLimitExceededResponse(userLimit.reset);
 
+  const slotAcquired = await acquireConcurrencySlot(userId);
+  if (!slotAcquired) {
+    return apiError({ error: "You already have a generation in progress. Please wait for it to finish.", code: "GENERATE.CONCURRENT", status: 429 });
+  }
+
+  try {
+    return await handleGenerateBlog(request, userId, ip);
+  } finally {
+    await releaseConcurrencySlot(userId);
+  }
+}
+
+async function handleGenerateBlog(request: NextRequest, userId: string, ip: string) {
   // 4. Parse body
   let rawBody: unknown;
   try {

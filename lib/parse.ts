@@ -15,13 +15,18 @@ const STRUCTURAL_MARKERS = /\[(?:COVER|SLIDE\s*\d+|CTA|CAPTION|HASHTAGS|TWEET\s*
 // Always require the full qualifier chain (e.g. "Here is the corrected", not "Here is the").
 const VALIDATOR_LINE_PATTERNS = [
   /^(?:I (?:need to|will|should|'ll) (?:check|review|look|examine|verify|validate))\b/i,
-  /^(?:Let me (?:check|review|look|examine))\b/i,
-  /^(?:Checking|Looking|Reviewing|Examining)\s+(?:for|the|this|at|through)\b/i,
-  /^(?:Here (?:is|are) the (?:corrected|rewritten|revised|updated))\b/i,
-  /^(?:These?\s+(?:sentences?|lines?|paragraphs?)\s+(?:form|violate|break))\b/i,
-  /^(?:This (?:violates?|breaks?) (?:the|a|rule|constraint|pattern))\b/i,
-  /^(?:Violation|Rewrite|Rewritten|Corrected|Fixed|Updated)\s*:/i,
-  /^\d+\.\s*(?:No |Found |Checking )/i,
+  /^(?:Let me (?:check|review|look|examine|verify|analyze))\b/i,
+  /^(?:Checking|Looking|Reviewing|Examining|Analyzing|Scanning)\s+(?:for|the|this|at|through|each)\b/i,
+  /^(?:Here (?:is|are) the (?:corrected|rewritten|revised|updated|validated|final))\b/i,
+  /^(?:These?\s+(?:sentences?|lines?|paragraphs?)\s+(?:form|violate|break|use|contain))\b/i,
+  /^(?:This (?:violates?|breaks?|uses?|contains?) (?:the|a|rule|constraint|pattern|contraction))\b/i,
+  /^(?:Violation|Rewrite|Rewritten|Corrected|Fixed|Updated|Original|Issue)\s*:/i,
+  /^\d+\.\s*(?:No |Found |Checking |The |This )/i,
+  /^(?:I (?:found|noticed|detected|spotted|identified|see))\s+(?:a |an |the |that |some |\d)/i,
+  /^(?:(?:The|This) (?:content|text|output|post|caption) (?:violates?|breaks?|contains?|uses?|has))\b/i,
+  /^(?:After (?:checking|reviewing|validating|examining))\b/i,
+  /^(?:All (?:rules?|constraints?|requirements?) (?:are|have been) (?:met|satisfied|followed))/i,
+  /^(?:No (?:violations?|issues?|problems?) (?:found|detected|identified))/i,
 ];
 
 /**

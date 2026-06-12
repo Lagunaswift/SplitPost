@@ -15,7 +15,6 @@ export function DataExportButton() {
     try {
       const token = await getIdToken();
       const res = await fetch("/api/account/export", {
-        method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) {

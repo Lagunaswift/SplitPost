@@ -88,7 +88,7 @@ export default function SignupPage() {
         return;
       }
       const { needsVerification } = await signUp(email, password, name, new Date().toISOString(), acquisitionSource, promoCode, firstBlogPost, marketingConsent);
-      posthog.capture("signup", { method: "password", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
+      posthog.capture("auth.signup_completed", { method: "password", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
       if (typeof window !== 'undefined' && window.rdt) {
         window.rdt('track', 'SignUp');
       }
@@ -137,7 +137,7 @@ export default function SignupPage() {
       }
       const { created } = await signInWithGoogle(new Date().toISOString(), acquisitionSource, promoCode, firstBlogPost, marketingConsent);
       if (created) {
-        posthog.capture("signup", { method: "google", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
+        posthog.capture("auth.signup_completed", { method: "google", first_blog_post: firstBlogPost ?? null, acquisition_source: acquisitionSource });
         if (typeof window !== 'undefined' && window.rdt) {
           window.rdt('track', 'SignUp');
         }

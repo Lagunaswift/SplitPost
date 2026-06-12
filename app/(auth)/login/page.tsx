@@ -41,7 +41,7 @@ export default function LoginPage() {
         return;
       }
       await signIn(email, password);
-      posthog.capture("login", { method: "password" });
+      posthog.capture("auth.login_completed", { method: "password" });
       router.push("/dashboard");
     } catch {
       setError("Invalid email or password.");
@@ -66,7 +66,7 @@ export default function LoginPage() {
         return;
       }
       await signInWithGoogle();
-      posthog.capture("login", { method: "google" });
+      posthog.capture("auth.login_completed", { method: "google" });
       router.push("/dashboard");
     } catch (err) {
       if (err instanceof Error && err.message === "no-account") {

@@ -70,7 +70,10 @@ export async function POST(request: NextRequest) {
       await Promise.allSettled(allEmailIds.map((id) => cancelScheduledEmail(id)));
     }
 
-    // Delete all Firestore data in batches
+    // Mark user as deleting to prevent concurrent operations
+    await db.collection("users").doc(userId).update({ deletionInProgress: true });
+
+    // Delete all Firestore data in batches — parallelised per collection
     const collections = [
       { name: "projects", field: "userId" },
       { name: "generations", field: "userId" },
@@ -79,7 +82,7 @@ export async function POST(request: NextRequest) {
       { name: "roadmap_votes", field: "userId" },
     ];
 
-    for (const col of collections) {
+    const deleteCollection = async (col: { name: string; field: string }) => {
       const snap = await db.collection(col.name).where(col.field, "==", userId).get();
       const batches: FirebaseFirestore.WriteBatch[] = [];
       let currentBatch = db.batch();
@@ -98,6 +101,14 @@ export async function POST(request: NextRequest) {
 
       for (const batch of batches) {
         await batch.commit();
+      }
+    };
+
+    const results = await Promise.allSettled(collections.map(deleteCollection));
+    for (let i = 0; i < results.length; i++) {
+      if (results[i].status === "rejected") {
+        logError("account/delete", "COLLECTION.DELETE_FAILED", (results[i] as PromiseRejectedResult).reason, { userId, collection: collections[i].name });
+        deletionWarnings.push(`${collections[i].name}_delete_failed`);
       }
     }
 

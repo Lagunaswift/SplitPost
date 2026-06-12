@@ -17,11 +17,14 @@ export async function createCheckoutSession(
   userId: string,
   userEmail: string,
   priceId: string,
-  extraMetadata?: Record<string, string>
+  extraMetadata?: Record<string, string>,
+  stripeCustomerId?: string,
 ): Promise<string> {
   const stripe = getStripe();
   const session = await stripe.checkout.sessions.create({
-    customer_email: userEmail,
+    ...(stripeCustomerId
+      ? { customer: stripeCustomerId }
+      : { customer_email: userEmail }),
     mode: "subscription",
     allow_promotion_codes: true,
     line_items: [

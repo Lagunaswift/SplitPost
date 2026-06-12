@@ -163,6 +163,36 @@ export function rateLimitExceededResponse(reset: number) {
   );
 }
 
+const MAX_CONCURRENT_GENERATIONS = 2;
+const CONCURRENCY_TTL_SECONDS = 300;
+
+export async function acquireConcurrencySlot(userId: string): Promise<boolean> {
+  try {
+    const r = getRedis();
+    const key = `concurrency:generate:${userId}`;
+    const count = await r.incr(key);
+    if (count === 1) await r.expire(key, CONCURRENCY_TTL_SECONDS);
+    if (count > MAX_CONCURRENT_GENERATIONS) {
+      await r.decr(key);
+      return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export async function releaseConcurrencySlot(userId: string): Promise<void> {
+  try {
+    const r = getRedis();
+    const key = `concurrency:generate:${userId}`;
+    const val = await r.decr(key);
+    if (val <= 0) await r.del(key);
+  } catch {
+    // Best effort
+  }
+}
+
 export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = forwarded?.split(",")[0]?.trim()

@@ -20,5 +20,28 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
-  return <AboutContent />;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: "About SplitPost",
+    description: "Why I built SplitPost: the story behind voice-enforced content repurposing.",
+    url: "https://splitpost.io/about",
+    mainEntity: {
+      "@type": "SoftwareApplication",
+      name: "SplitPost",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: "Voice-enforced content repurposing SaaS. Takes master content and generates platform-native social media variants.",
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <AboutContent />
+    </>
+  );
 }

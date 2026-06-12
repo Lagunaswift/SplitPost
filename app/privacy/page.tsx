@@ -87,8 +87,19 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-base font-medium text-[var(--navy)] mb-2">6. Data Retention</h2>
-            <p>
-              Your content and account data are retained for as long as your account is active. Upon account deletion, your data will be permanently deleted within 30 days. Aggregated, anonymised analytics data may be retained indefinitely. Billing records are retained as required by applicable tax and accounting laws.
+            <p className="mb-2">
+              Your content and account data are retained for as long as your account is active. Specific retention periods:
+            </p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li><strong>Generation history:</strong> retained according to your plan tier (90 days for free accounts, longer or indefinitely for paid plans).</li>
+              <li><strong>Voice profiles and projects:</strong> retained while your account is active.</li>
+              <li><strong>Account and usage data:</strong> retained while your account is active.</li>
+              <li><strong>Aggregated usage statistics:</strong> retained for 90 days, then automatically expired.</li>
+              <li><strong>Billing records:</strong> retained as required by applicable tax and accounting laws (typically 6 years under UK law).</li>
+              <li><strong>Audit logs:</strong> retained for 12 months for security and compliance purposes.</li>
+            </ul>
+            <p className="mt-2">
+              Upon account deletion, your personal data will be permanently deleted within 30 days. Aggregated, anonymised analytics data may be retained indefinitely.
             </p>
           </section>
 

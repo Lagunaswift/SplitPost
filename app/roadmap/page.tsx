@@ -18,5 +18,21 @@ export const metadata: Metadata = {
 };
 
 export default function RoadmapPage() {
-  return <RoadmapContent />;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "SplitPost Roadmap",
+    description: "What's shipped, what's being built, and what's coming next in SplitPost.",
+    url: "https://splitpost.io/roadmap",
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <RoadmapContent />
+    </>
+  );
 }

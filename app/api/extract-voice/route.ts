@@ -6,6 +6,9 @@ import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { detectInjection, containsOutputLeakage } from "@/lib/validate";
 import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
+import { calculateCost } from "@/lib/pricing";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
 const anthropic = getAnthropicClient();
 
@@ -103,6 +106,22 @@ export async function POST(req: NextRequest) {
     });
 
     const text = response.content[0].type === "text" ? response.content[0].text : "";
+
+    const costUsd = calculateCost("claude-sonnet-4-6", response.usage);
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const db = getAdminDb();
+      await db.collection("daily_stats").doc(todayKey).set({
+        date: todayKey,
+        voice_extraction_cost_usd: FieldValue.increment(costUsd),
+        voice_extractions: FieldValue.increment(1),
+        total_cost_usd: FieldValue.increment(costUsd),
+        updated_at: FieldValue.serverTimestamp(),
+        expiresAt: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
+      }, { merge: true });
+    } catch (err) {
+      logError("extract-voice", "STATS.WRITE_FAILED", err, { userId: authenticatedUid, costUsd });
+    }
 
     const leakage = containsOutputLeakage(text);
     if (leakage.leaked) {

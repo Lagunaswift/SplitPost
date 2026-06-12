@@ -5,6 +5,9 @@ import { isValidString, detectInjection, containsOutputLeakage } from "@/lib/val
 import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
+import { calculateCost } from "@/lib/pricing";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
 const anthropic = getAnthropicClient();
 
@@ -97,6 +100,22 @@ export async function POST(request: NextRequest) {
 
     const structure =
       response.content[0].type === "text" ? response.content[0].text.trim() : "";
+
+    const costUsd = calculateCost("claude-sonnet-4-6", response.usage);
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const db = getAdminDb();
+      await db.collection("daily_stats").doc(todayKey).set({
+        date: todayKey,
+        pillar_structure_cost_usd: FieldValue.increment(costUsd),
+        pillar_structures: FieldValue.increment(1),
+        total_cost_usd: FieldValue.increment(costUsd),
+        updated_at: FieldValue.serverTimestamp(),
+        expiresAt: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
+      }, { merge: true });
+    } catch (err) {
+      logError("generate-pillar-structure", "STATS.WRITE_FAILED", err, { userId, costUsd });
+    }
 
     if (!structure) {
       return apiError({ error: "Could not generate structure. The pillar is still usable without it.", code: "PILLAR.STRUCTURE_FAILED", status: 500 });

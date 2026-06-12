@@ -6,7 +6,7 @@ import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from 
 import { apiError } from "@/lib/api-error";
 import { logError } from "@/lib/logger";
 
-export async function POST(request: NextRequest) {
+export async function GET(request: NextRequest) {
   const ip = getClientIp(request);
   const ipLimit = await safeLimit(rateLimiters.globalIp, ip);
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);

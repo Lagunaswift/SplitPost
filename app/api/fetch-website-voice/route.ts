@@ -5,6 +5,9 @@ import { isValidArticleUrl, detectInjection, containsOutputLeakage } from "@/lib
 import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
+import { calculateCost } from "@/lib/pricing";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { VoiceSources } from "@/lib/types";
 
 const anthropic = getAnthropicClient();
@@ -157,6 +160,22 @@ export async function POST(request: NextRequest) {
     });
 
     const text = response.content[0].type === "text" ? response.content[0].text : "";
+
+    const costUsd = calculateCost("claude-sonnet-4-6", response.usage);
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const db = getAdminDb();
+      await db.collection("daily_stats").doc(todayKey).set({
+        date: todayKey,
+        website_voice_cost_usd: FieldValue.increment(costUsd),
+        website_voice_extractions: FieldValue.increment(1),
+        total_cost_usd: FieldValue.increment(costUsd),
+        updated_at: FieldValue.serverTimestamp(),
+        expiresAt: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
+      }, { merge: true });
+    } catch (err) {
+      logError("fetch-website-voice", "STATS.WRITE_FAILED", err, { userId, costUsd });
+    }
 
     const leakage = containsOutputLeakage(text);
     if (leakage.leaked) {

@@ -45,7 +45,8 @@ export async function POST(request: NextRequest) {
       userId,
       user.email,
       priceId,
-      user.promoCode ? { promoCode: user.promoCode } : undefined
+      user.promoCode ? { promoCode: user.promoCode } : undefined,
+      user.stripeCustomerId || undefined,
     );
 
     // PostHog: upgrade.checkout_started
