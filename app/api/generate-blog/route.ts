@@ -14,6 +14,7 @@ import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit, acquir
 import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { calculateCost } from "@/lib/pricing";
+import { getTodayKey, evaluateDailySpend, recordUserDailySpend } from "@/lib/spend-admin";
 import { DEFAULT_BLOG_SETTINGS, SiblingBlogPost } from "@/lib/types";
 import { getPostHogServer } from "@/lib/posthog-server";
 
@@ -114,31 +115,34 @@ async function handleGenerateBlog(request: NextRequest, userId: string, ip: stri
     return apiError({ error: "Pillar not found.", code: "INPUT.VALIDATION", status: 400 });
   }
 
-  // Free-tier daily spend ceiling (applies to trial users with plan="free")
-  const todayKey = new Date().toISOString().slice(0, 10);
+  // Daily spend controls (AI-004 global ceiling, AI-021 per-user cap, plus the
+  // free-tier ceiling) via the shared gate — gates both the outline and draft
+  // steps since it runs before either branch.
+  const todayKey = getTodayKey();
   const adminDb = getAdminDb();
   const statsRef = adminDb.collection("stats").doc(`daily_${todayKey}`);
 
-  if (user.plan === "free") {
-    const ceilingUsd = parseFloat(process.env.FREE_TIER_DAILY_CEILING_USD ?? "95");
-    try {
-      const statsSnap = await statsRef.get();
-      if (statsSnap.exists) {
-        const currentFreeCost = typeof statsSnap.data()?.free_tier_cost_usd === "number" ? statsSnap.data()!.free_tier_cost_usd : 0;
-        if (Number.isFinite(ceilingUsd) && currentFreeCost >= ceilingUsd) {
-          logError("generate-blog", "RATE_LIMIT.FREE_TIER_CEILING", new Error("free tier daily ceiling reached"), { userId, currentFreeCost, ceilingUsd });
-          return apiError({
-            error: "We're seeing high demand right now. Free generations will be available again tomorrow. Upgrade to Pro for uninterrupted access.",
-            code: "RATE_LIMIT.FREE_TIER_CEILING",
-            status: 429,
-            detail: "high_demand",
-          });
-        }
-      }
-    } catch (err) {
-      logError("generate-blog", "STATS.READ_FAILED", err, { userId });
-      return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE_BLOG.STATS_UNAVAILABLE", status: 503 });
+  try {
+    const spend = await evaluateDailySpend({
+      plan: user.plan,
+      user,
+      dailySpendCapUsd: planLimits.dailySpendCapUsd,
+      todayKey,
+      route: "generate-blog",
+      userId,
+      ip,
+    });
+    if (!spend.decision.allowed) {
+      return apiError({
+        error: spend.decision.error!,
+        code: spend.decision.code!,
+        status: spend.decision.status!,
+        ...(spend.decision.detail ? { detail: spend.decision.detail } : {}),
+      });
     }
+  } catch (err) {
+    logError("generate-blog", "STATS.READ_FAILED", err, { userId });
+    return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE_BLOG.STATS_UNAVAILABLE", status: 503 });
   }
 
   const blogSettings = project.blogSettings ?? DEFAULT_BLOG_SETTINGS;
@@ -192,6 +196,36 @@ async function handleGenerateBlog(request: NextRequest, userId: string, ip: stri
       if (!outline || outline.sections.length === 0) {
         await refundUsage(userId, 1);
         return apiError({ error: "Failed to generate outline. Please try again.", code: "GENERATE_BLOG.OUTLINE_PARSE", status: 500 });
+      }
+
+      // Track the outline pass cost so it counts toward the global ceiling and
+      // the per-user daily cap (AI-004/AI-021). Previously the outline's Sonnet
+      // call was unmetered — a gap in both the daily stats and the spend cap.
+      const outlineCostUsd = calculateCost("claude-sonnet-4-6", response.usage);
+      try {
+        const tierIsFree = user.plan === "free";
+        await statsRef.set(
+          {
+            date: todayKey,
+            blog_outline_generations: FieldValue.increment(1),
+            total_cost_usd: FieldValue.increment(outlineCostUsd),
+            ...(tierIsFree
+              ? { free_tier_cost_usd: FieldValue.increment(outlineCostUsd) }
+              : { paid_tier_cost_usd: FieldValue.increment(outlineCostUsd) }),
+            updated_at: FieldValue.serverTimestamp(),
+            expiresAt: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
+          },
+          { merge: true },
+        );
+      } catch (err) {
+        logError("generate-blog", "STATS.WRITE_FAILED", err, { userId, outlineCostUsd });
+      }
+      if (outlineCostUsd > 0) {
+        try {
+          await recordUserDailySpend(userId, outlineCostUsd, todayKey);
+        } catch (err) {
+          logError("generate-blog", "USER_SPEND.WRITE_FAILED", err, { userId, outlineCostUsd });
+        }
       }
 
       return NextResponse.json({ outline });
@@ -407,6 +441,15 @@ async function handleGenerateBlog(request: NextRequest, userId: string, ip: stri
       );
     } catch (err) {
       logError("generate-blog", "STATS.WRITE_FAILED", err, { userId, totalCostUsd });
+    }
+
+    // Per-user daily spend (AI-021) — draft pass (outline pass recorded its own).
+    if (totalCostUsd > 0) {
+      try {
+        await recordUserDailySpend(userId, totalCostUsd, todayKey);
+      } catch (err) {
+        logError("generate-blog", "USER_SPEND.WRITE_FAILED", err, { userId, totalCostUsd });
+      }
     }
 
     getPostHogServer()?.capture({

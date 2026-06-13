@@ -13,6 +13,7 @@ import { GenerateAdRequestSchema, parseRequestBody } from "@/lib/schemas";
 import { apiError } from "@/lib/api-error";
 import { logError, logSecurityEvent, hashInput } from "@/lib/logger";
 import { calculateCost } from "@/lib/pricing";
+import { getTodayKey, evaluateDailySpend, recordUserDailySpend } from "@/lib/spend-admin";
 import { rateLimiters, rateLimitExceededResponse, getClientIp, safeLimit, acquireConcurrencySlot, releaseConcurrencySlot } from "@/lib/rate-limit";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
@@ -131,31 +132,33 @@ async function handleGenerateAd(request: NextRequest, userId: string, ip: string
     }
   }
 
-  // 6b. Free-tier daily spend ceiling (applies to trial users with plan="free")
-  const todayKey = new Date().toISOString().slice(0, 10);
+  // 6b. Daily spend controls (AI-004 global ceiling, AI-021 per-user cap, plus
+  // the free-tier ceiling) via the shared gate — identical to generate.
+  const todayKey = getTodayKey();
   const adminDb = getAdminDb();
   const statsRef = adminDb.collection("stats").doc(`daily_${todayKey}`);
 
-  if (user.plan === "free") {
-    const ceilingUsd = parseFloat(process.env.FREE_TIER_DAILY_CEILING_USD ?? "95");
-    try {
-      const statsSnap = await statsRef.get();
-      if (statsSnap.exists) {
-        const currentFreeCost = typeof statsSnap.data()?.free_tier_cost_usd === "number" ? statsSnap.data()!.free_tier_cost_usd : 0;
-        if (Number.isFinite(ceilingUsd) && currentFreeCost >= ceilingUsd) {
-          logError("generate-ad", "RATE_LIMIT.FREE_TIER_CEILING", new Error("free tier daily ceiling reached"), { userId, currentFreeCost, ceilingUsd });
-          return apiError({
-            error: "We're seeing high demand right now. Free generations will be available again tomorrow. Upgrade to Pro for uninterrupted access.",
-            code: "RATE_LIMIT.FREE_TIER_CEILING",
-            status: 429,
-            detail: "high_demand",
-          });
-        }
-      }
-    } catch (err) {
-      logError("generate-ad", "STATS.READ_FAILED", err, { userId });
-      return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE_AD.STATS_UNAVAILABLE", status: 503 });
+  try {
+    const spend = await evaluateDailySpend({
+      plan: user.plan,
+      user,
+      dailySpendCapUsd: planLimits.dailySpendCapUsd,
+      todayKey,
+      route: "generate-ad",
+      userId,
+      ip,
+    });
+    if (!spend.decision.allowed) {
+      return apiError({
+        error: spend.decision.error!,
+        code: spend.decision.code!,
+        status: spend.decision.status!,
+        ...(spend.decision.detail ? { detail: spend.decision.detail } : {}),
+      });
     }
+  } catch (err) {
+    logError("generate-ad", "STATS.READ_FAILED", err, { userId });
+    return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE_AD.STATS_UNAVAILABLE", status: 503 });
   }
 
   // 7. Atomic usage reservation — each ad platform counts as 1 generation.
@@ -381,6 +384,16 @@ async function handleGenerateAd(request: NextRequest, userId: string, ip: string
     );
   } catch (err) {
     logError("generate-ad", "STATS.WRITE_FAILED", err, { userId, totalCostUsd });
+  }
+
+  // Per-user daily spend (AI-021) — fold this generation's cost into the cap so
+  // ad spend counts against the user's daily ceiling, same as generate.
+  if (totalCostUsd > 0) {
+    try {
+      await recordUserDailySpend(userId, totalCostUsd, todayKey);
+    } catch (err) {
+      logError("generate-ad", "USER_SPEND.WRITE_FAILED", err, { userId, totalCostUsd });
+    }
   }
 
   return Response.json({ results });

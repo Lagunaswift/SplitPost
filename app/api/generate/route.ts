@@ -17,6 +17,11 @@ import { calculateCost } from "@/lib/pricing";
 import { Resend } from "resend";
 import { generateForPlatform } from "@/lib/generation/pipeline";
 import { getPostHogServer } from "@/lib/posthog-server";
+import {
+  getTodayKey,
+  evaluateDailySpend,
+  recordUserDailySpend,
+} from "@/lib/spend-admin";
 
 const anthropic = getAnthropicClient();
 
@@ -212,41 +217,38 @@ async function handleGenerate(request: NextRequest, userId: string, ip: string) 
     });
   }
 
-  // 9b. Free-tier daily spend kill switch.
-  // Read env var per-request so the ceiling can be raised/lowered in Vercel
-  // without a redeploy. Paid tiers (pro/agency) are never blocked here — quota
-  // limits in step 7 already gate them.
-  const todayKey = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  // 9b. Daily spend controls (AI-004 global ceiling, AI-021 per-user cap, plus
+  // the existing free-tier ceiling) via the shared gate so the logic stays
+  // identical across generate, generate-ad, and generate-blog. Cost is only
+  // known after the model runs, so this checks accumulated spend up front; the
+  // actual cost is folded in after generation (step 13/13b).
+  const todayKey = getTodayKey();
   const adminDbForGate = getAdminDb();
   const statsRef = adminDbForGate.collection("stats").doc(`daily_${todayKey}`);
-  let priorFreeTierCostUsd = 0; // captured for alert-threshold crossing detection (Phase 7)
+  let priorFreeTierCostUsd = 0; // captured for alert-threshold crossing detection (step 14)
 
-  if (user.plan === "free") {
-    const ceilingUsd = parseFloat(process.env.FREE_TIER_DAILY_CEILING_USD ?? "95");
-    try {
-      const statsSnap = await statsRef.get();
-      if (statsSnap.exists) {
-        const data = statsSnap.data() ?? {};
-        const currentFreeCost = typeof data.free_tier_cost_usd === "number" ? data.free_tier_cost_usd : 0;
-        priorFreeTierCostUsd = currentFreeCost;
-        if (Number.isFinite(ceilingUsd) && currentFreeCost >= ceilingUsd) {
-          logError("generate", "RATE_LIMIT.FREE_TIER_CEILING", new Error("free tier daily ceiling reached"), {
-            userId,
-            currentFreeCost,
-            ceilingUsd,
-          });
-          return apiError({
-            error: "We're seeing high demand right now. Free generations will be available again tomorrow. Upgrade to Pro for uninterrupted access.",
-            code: "RATE_LIMIT.FREE_TIER_CEILING",
-            status: 429,
-            detail: "high_demand",
-          });
-        }
-      }
-    } catch (err) {
-      logError("generate", "STATS.READ_FAILED", err, { userId });
-      return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE.STATS_UNAVAILABLE", status: 503 });
+  try {
+    const spend = await evaluateDailySpend({
+      plan: user.plan,
+      user,
+      dailySpendCapUsd: planLimits.dailySpendCapUsd,
+      todayKey,
+      route: "generate",
+      userId,
+      ip,
+    });
+    priorFreeTierCostUsd = spend.priorFreeTierCostUsd;
+    if (!spend.decision.allowed) {
+      return apiError({
+        error: spend.decision.error!,
+        code: spend.decision.code!,
+        status: spend.decision.status!,
+        ...(spend.decision.detail ? { detail: spend.decision.detail } : {}),
+      });
     }
+  } catch (err) {
+    logError("generate", "STATS.READ_FAILED", err, { userId });
+    return apiError({ error: "Unable to verify usage limits. Please try again.", code: "GENERATE.STATS_UNAVAILABLE", status: 503 });
   }
 
   // 9c. Atomic quota reservation — must run last, just before the LLM call, so a
@@ -577,6 +579,17 @@ async function handleGenerate(request: NextRequest, userId: string, ip: string) 
         }
       } catch (err) {
         logError("generate", "STATS.WRITE_FAILED", err, { userId, totalCostUsd });
+      }
+
+      // 13b. Per-user daily spend (AI-021). Best-effort and separate from the
+      // aggregate stats write above so a failure in either doesn't mask the
+      // other; the cost was already incurred regardless.
+      if (totalCostUsd > 0) {
+        try {
+          await recordUserDailySpend(userId, totalCostUsd, todayKey);
+        } catch (err) {
+          logError("generate", "USER_SPEND.WRITE_FAILED", err, { userId, totalCostUsd });
+        }
       }
     }
 

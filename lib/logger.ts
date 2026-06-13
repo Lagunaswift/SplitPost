@@ -34,7 +34,8 @@ export type SecurityEvent =
   | "security.output_leakage_blocked"
   | "security.rate_limit_exceeded"
   | "security.auth_failed"
-  | "security.payment_anomaly";
+  | "security.payment_anomaly"
+  | "security.user_daily_spend_cap";
 
 interface SecurityEventContext {
   /** Short stable ID identifying which rule fired (e.g. a pattern ID). */

@@ -38,6 +38,14 @@ export interface User {
   emailVerifiedAt?: string;         // ISO date — set when user verifies email
   limitReachedEmailSent?: string;  // Period ID when limit email was last sent
 
+  // ── Per-user daily spend cap (AI-021) ──
+  // Bounds a single account's actual Anthropic spend per UTC day. Resets when
+  // `date` rolls over. Enforced against PLAN_LIMITS[plan].dailySpendCapUsd.
+  dailySpend?: {
+    date: string;     // YYYY-MM-DD (UTC)
+    costUsd: number;  // accumulated spend for that day
+  };
+
   dripSequence?: {
     scheduledEmailIds: {
       drip1?: string;
@@ -500,6 +508,9 @@ export const PLAN_LIMITS = {
     adPlatforms: [] as readonly string[],
     blogEnabled: false,
     blogGenCost: 2,
+    // Per-user daily $ backstop (AI-021). Free is also bounded by the global
+    // free-tier ceiling; this is generous headroom over the 3-gen monthly cap.
+    dailySpendCapUsd: 3,
   },
   pro: {
     generations: 15,
@@ -524,6 +535,9 @@ export const PLAN_LIMITS = {
     adPlatforms: ["meta-feed", "google-search", "reddit-ads"] as readonly string[],
     blogEnabled: true,
     blogGenCost: 2,
+    // Per-user daily $ backstop (AI-021). 15 gens/mo all as blog ≈ $4-5; $20
+    // gives legit bursts room while stopping a billing-edge account at ~100x.
+    dailySpendCapUsd: 20,
   },
   agency: {
     generations: 40,
@@ -548,6 +562,9 @@ export const PLAN_LIMITS = {
     adPlatforms: ["meta-feed", "meta-stories", "google-search", "google-display", "youtube-preroll", "tiktok-ads", "reddit-ads"] as readonly string[],
     blogEnabled: true,
     blogGenCost: 2,
+    // Per-user daily $ backstop (AI-021). 40 gens/mo max burn ≈ $24; $60 is a
+    // comfortable ceiling that only trips on genuinely anomalous usage.
+    dailySpendCapUsd: 60,
   },
 } as const;
 
