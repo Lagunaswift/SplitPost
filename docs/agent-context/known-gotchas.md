@@ -28,7 +28,7 @@ Both `lib/db.ts` (client SDK) and `lib/db-admin.ts` (Admin SDK) export a functio
 
 ## Firestore mock nested field paths
 
-The in-memory Firestore double in `tests/helpers/mock-firestore.ts` supports dot-notation nested field paths (e.g. `trial.converted`) in `.where()` queries. If you add a query filtering on a nested field and tests return unexpected results, verify the mock's path-splitting logic handles your field structure. The mock does not support array-contains, in, or compound queries.
+The in-memory Firestore double in `tests/helpers/mock-firestore.ts` supports dot-notation nested field paths (e.g. `trial.converted`) in `.where()` queries. If you add a query filtering on a nested field and tests return unexpected results, verify the mock's path-splitting logic handles your field structure. Chained `.where()` clauses now compose with logical AND — including two range bounds on one field (`>`/`>=`/`<`/`<=`, which also compare ISO date strings correctly) — so compound equality+range queries behave like real Firestore. The mock still does not support array-contains, `in`, or OR queries.
 
 ## NextRequest type mismatch in tests
 

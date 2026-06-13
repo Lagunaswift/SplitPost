@@ -15,6 +15,10 @@ vi.mock("@/lib/firebase-admin", () => ({
 
 vi.mock("@/lib/email", () => ({
   sendEmail: (...args: unknown[]) => mockSendEmail(...args),
+  // The route also gates on canSendPromotional and signs unsubscribe links;
+  // both are imported from @/lib/email and must be present on the mock.
+  canSendPromotional: async () => true,
+  signUnsubscribe: () => "sig",
 }));
 
 vi.mock("@/emails/TrialExpiring", () => ({

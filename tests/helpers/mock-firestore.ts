@@ -55,7 +55,9 @@ function createDocRef(collectionName: string, docId: string) {
   };
 }
 
-function createQuerySnapshot(collectionName: string, filter?: { field: string; op: string; value: unknown }, limitCount?: number) {
+type MockFilter = { field: string; op: string; value: unknown };
+
+function createQuerySnapshot(collectionName: string, filters: MockFilter[] = [], limitCount?: number) {
   const col = getCollection(collectionName);
   let docs = Array.from(col.entries()).map(([id, data]) => ({
     id,
@@ -64,7 +66,11 @@ function createQuerySnapshot(collectionName: string, filter?: { field: string; o
     exists: true,
   }));
 
-  if (filter) {
+  // Apply every filter (logical AND), so chained .where() clauses compose the
+  // way real Firestore composes them — including two range bounds on one field
+  // (e.g. trial.expiresAt > now AND <= now+24h). Previously only the last
+  // .where() survived, which silently dropped lower-bound filters.
+  for (const filter of filters) {
     docs = docs.filter((doc) => {
       // Support nested field paths like "trial.converted"
       const data = doc.data();
@@ -81,7 +87,9 @@ function createQuerySnapshot(collectionName: string, filter?: { field: string; o
         case "==": return val === filter.value;
         case "!=": return val !== filter.value;
         case ">": return (val as number) > (filter.value as number);
+        case ">=": return (val as number) >= (filter.value as number);
         case "<": return (val as number) < (filter.value as number);
+        case "<=": return (val as number) <= (filter.value as number);
         default: return true;
       }
     });
@@ -92,13 +100,14 @@ function createQuerySnapshot(collectionName: string, filter?: { field: string; o
   return { docs, empty: docs.length === 0, size: docs.length };
 }
 
-function createQuery(collectionName: string, filter?: { field: string; op: string; value: unknown }) {
+function createQuery(collectionName: string, filters: MockFilter[] = []) {
   return {
-    get: async () => createQuerySnapshot(collectionName, filter),
+    get: async () => createQuerySnapshot(collectionName, filters),
     limit: (n: number) => ({
-      get: async () => createQuerySnapshot(collectionName, filter, n),
+      get: async () => createQuerySnapshot(collectionName, filters, n),
     }),
-    where: (field: string, op: string, value: unknown) => createQuery(collectionName, { field, op, value }),
+    where: (field: string, op: string, value: unknown) =>
+      createQuery(collectionName, [...filters, { field, op, value }]),
   };
 }
 
@@ -106,7 +115,7 @@ export function createMockDb() {
   return {
     collection: (name: string) => ({
       doc: (id: string) => createDocRef(name, id),
-      where: (field: string, op: string, value: unknown) => createQuery(name, { field, op, value }),
+      where: (field: string, op: string, value: unknown) => createQuery(name, [{ field, op, value }]),
       get: async () => createQuerySnapshot(name),
     }),
     batch: () => {

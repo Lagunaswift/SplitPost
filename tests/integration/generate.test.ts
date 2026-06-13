@@ -31,6 +31,11 @@ vi.mock("@/lib/rate-limit", () => ({
   },
   rateLimitExceededResponse: () => Response.json({ error: "Rate limited" }, { status: 429 }),
   getClientIp: () => "127.0.0.1",
+  // The route also uses these (added by the AI-001 fail-closed / AI-022
+  // concurrency fixes). Mock the happy path so the handler runs end-to-end.
+  safeLimit: async () => ({ success: true }),
+  acquireConcurrencySlot: async () => true,
+  releaseConcurrencySlot: async () => {},
 }));
 
 vi.mock("@/lib/usage-admin", () => ({

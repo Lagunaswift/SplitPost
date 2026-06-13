@@ -29,6 +29,8 @@ vi.mock("@/lib/rate-limit", () => ({
   },
   rateLimitExceededResponse: () => Response.json({ error: "Rate limited" }, { status: 429 }),
   getClientIp: () => "127.0.0.1",
+  // create-user gates with safeLimit (added by the AI-001 fail-closed fix).
+  safeLimit: async () => ({ success: true }),
 }));
 
 vi.mock("@/lib/logger", () => ({

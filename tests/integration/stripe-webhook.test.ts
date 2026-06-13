@@ -27,6 +27,9 @@ vi.mock("@/lib/stripe", () => ({
     },
     subscriptions: {
       retrieve: async () => ({
+        // Real subscriptions carry a status; the route guards on active/trialing
+        // before upgrading, so the mock must include it or the upgrade is skipped.
+        status: "active",
         items: { data: [{ price: { id: "price_pro_test" } }] },
       }),
     },

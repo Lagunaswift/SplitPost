@@ -17,6 +17,18 @@ vi.mock("@/lib/auth-server", () => ({
 
 vi.mock("@/lib/logger", () => ({
   logError: () => {},
+  logSecurityEvent: () => {},
+  hashInput: () => "hash",
+}));
+
+// The route rate-limits via safeLimit (rateLimiters.globalIp + .extractVoice).
+// Without this mock the real limiter runs, fails on no-Redis, and calls
+// logSecurityEvent — which is why every test here was erroring at step 1.
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimiters: { globalIp: {}, extractVoice: {} },
+  safeLimit: async () => ({ success: true }),
+  rateLimitExceededResponse: () => Response.json({ error: "Rate limited" }, { status: 429 }),
+  getClientIp: () => "127.0.0.1",
 }));
 
 vi.mock("@anthropic-ai/sdk", () => {
