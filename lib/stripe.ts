@@ -2,6 +2,21 @@ import Stripe from "stripe";
 
 let _stripe: Stripe | null = null;
 
+// SEC-011 — STRIPE_SECRET_KEY should be a RESTRICTED key (rk_live_…), not a
+// full secret key (sk_live_…), so a leak can't touch the whole Stripe account.
+// The code makes exactly these calls, so the restricted key needs only these
+// resource permissions (everything else set to None):
+//
+//   Checkout Sessions ........ Write   (createCheckoutSession)
+//   Billing Portal ........... Write   (createPortalSession)
+//   Subscriptions ............ Write   (subscriptions.retrieve + .cancel)
+//   Customers ................ Write   (customers.del on account deletion)
+//
+// Webhook handling uses webhooks.constructEvent(), which verifies the signature
+// locally with STRIPE_WEBHOOK_SECRET — it needs no API-key permission.
+// To rotate: create the restricted key in Stripe → Developers → API keys →
+// Create restricted key, then set STRIPE_SECRET_KEY to it in Vercel. No code
+// change — the same env var name holds the rk_ value.
 export function getStripe(): Stripe {
   if (!_stripe) {
     const key = process.env.STRIPE_SECRET_KEY;
