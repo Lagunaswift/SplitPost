@@ -20,6 +20,12 @@ import { getPostHogServer } from "@/lib/posthog-server";
 
 const anthropic = getAnthropicClient();
 
+// The draft step runs two sequential, non-streaming model calls (Opus draft +
+// Sonnet validation, 8192 max_tokens each) to produce a full article, which can
+// take several minutes for long posts. Give the serverless function headroom so
+// it is not killed mid-generation. (Vercel: requires Pro plan; Hobby caps at 60s.)
+export const maxDuration = 300;
+
 export async function POST(request: NextRequest) {
   // 1. Global IP rate limit
   const ip = getClientIp(request);

@@ -606,7 +606,11 @@ export default function ProjectPage(props: { params: Promise<{ id: string }> }) 
           outline: blogOutline,
           ...(blogMasterContent.trim() && { masterContent: blogMasterContent.trim() }),
         }),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
+        // Blog draft runs two sequential model passes (Opus draft + Sonnet
+        // validation) and can take several minutes for long posts. The server
+        // already completes and returns 200 past the old 120s ceiling; the
+        // browser was aborting first, so give the client matching headroom.
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(300_000)]),
       });
 
       const data = await res.json();
