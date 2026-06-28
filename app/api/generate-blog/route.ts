@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAnthropicClient } from "@/lib/anthropic";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
-import { getUser, getProject, getSiblingBlogPosts } from "@/lib/db-admin";
+import { getUser, getProject } from "@/lib/db-admin";
 import { checkAndReserveUsage, refundUsage } from "@/lib/usage-admin";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
 import { assembleBlogOutlinePrompt, assembleBlogDraftPrompt, assembleBlogValidationPrompt } from "@/lib/blog-prompt-assembly";
@@ -15,7 +15,7 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { Timestamp, FieldValue } from "firebase-admin/firestore";
 import { calculateCost } from "@/lib/pricing";
 import { getTodayKey, evaluateDailySpend, recordUserDailySpend } from "@/lib/spend-admin";
-import { DEFAULT_BLOG_SETTINGS, SiblingBlogPost } from "@/lib/types";
+import { DEFAULT_BLOG_SETTINGS } from "@/lib/types";
 import { getPostHogServer } from "@/lib/posthog-server";
 
 const anthropic = getAnthropicClient();
@@ -149,15 +149,6 @@ async function handleGenerateBlog(request: NextRequest, userId: string, ip: stri
   const targetLength = reqLength ?? blogSettings.targetLength;
   const outputFormat = reqFormat ?? blogSettings.outputFormat;
 
-  let siblingPosts: SiblingBlogPost[] = [];
-  if (blogSettings.includeInternalLinks) {
-    try {
-      siblingPosts = await getSiblingBlogPosts(userId, projectId, pillarId, topic);
-    } catch (err) {
-      logError("generate-blog", "SIBLINGS.QUERY_FAILED", err, { userId, projectId });
-    }
-  }
-
   // ── OUTLINE STEP (costs 1 generation) ──
   if (step === "outline") {
     const outlineUsage = await checkAndReserveUsage(userId, 1);
@@ -173,7 +164,7 @@ async function handleGenerateBlog(request: NextRequest, userId: string, ip: stri
     }
 
     try {
-      const outlinePrompt = assembleBlogOutlinePrompt(project, pillar, topic, targetKeyword, targetLength, siblingPosts, masterContent);
+      const outlinePrompt = assembleBlogOutlinePrompt(project, pillar, topic, targetKeyword, targetLength, masterContent);
 
       const response = await anthropic.messages.create({
         model: "claude-sonnet-4-6",
@@ -284,7 +275,7 @@ async function handleGenerateBlog(request: NextRequest, userId: string, ip: stri
       dateModified: generationDate,
     };
     const { staticBlock, draftInstructions } = assembleBlogDraftPrompt(
-      project, pillar, topic, reqOutline, targetKeyword, targetLength, outputFormat, blogSettings, schemaInputs, siblingPosts, masterContent
+      project, pillar, topic, reqOutline, targetKeyword, targetLength, outputFormat, blogSettings, schemaInputs, masterContent
     );
 
     const genResponse = await anthropic.messages.create({

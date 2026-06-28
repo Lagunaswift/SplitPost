@@ -247,7 +247,6 @@ export interface BlogSettings {
   ctaSecondary?: BlogCTA;
   outputFormat: "html" | "markdown";
   includeMetadata: boolean;
-  includeInternalLinks: boolean;
 }
 
 export const DEFAULT_BLOG_SETTINGS: BlogSettings = {
@@ -257,14 +256,7 @@ export const DEFAULT_BLOG_SETTINGS: BlogSettings = {
   ctaPrimary: { label: "", url: "", description: "" },
   outputFormat: "html",
   includeMetadata: true,
-  includeInternalLinks: true,
 };
-
-export interface SiblingBlogPost {
-  topic: string;
-  metaTitle: string;
-  targetKeyword: string;
-}
 
 export interface BlogOutlineSection {
   heading: string;

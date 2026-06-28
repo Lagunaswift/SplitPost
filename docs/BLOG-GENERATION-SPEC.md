@@ -25,7 +25,6 @@ export interface BlogSettings {
   ctaSecondary?: BlogCTA;
   outputFormat: "html" | "markdown";
   includeMetadata: boolean;                   // generate meta title + description
-  includeInternalLinks: boolean;              // attempt to weave in CTA links naturally
 }
 ```
 
@@ -39,7 +38,6 @@ const DEFAULT_BLOG_SETTINGS: BlogSettings = {
   ctaPrimary: { label: "", url: "", description: "" },
   outputFormat: "html",
   includeMetadata: true,
-  includeInternalLinks: true,
 };
 ```
 
