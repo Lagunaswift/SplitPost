@@ -5,10 +5,19 @@ import { getAdminDb } from "./firebase-admin";
 export const DEFAULT_FROM = "SplitPost <hello@splitpost.io>";
 export const DRIP_FROM = "James from SplitPost <james@splitpost.io>";
 
-const UNSUB_SECRET = process.env.UNSUB_HMAC_SECRET || "splitpost-unsub-dev-key";
+// Resolved lazily (like getResend below) so a missing secret fails fast at
+// call time in production instead of silently signing with a public dev key.
+function getUnsubSecret(): string {
+  const secret = process.env.UNSUB_HMAC_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("UNSUB_HMAC_SECRET is not configured");
+  }
+  return "splitpost-unsub-dev-key";
+}
 
 export function signUnsubscribe(uid: string): string {
-  return crypto.createHmac("sha256", UNSUB_SECRET).update(uid).digest("hex").slice(0, 16);
+  return crypto.createHmac("sha256", getUnsubSecret()).update(uid).digest("hex").slice(0, 16);
 }
 
 export function verifyUnsubscribe(uid: string, sig: string): boolean {
