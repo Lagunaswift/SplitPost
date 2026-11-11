@@ -9,6 +9,7 @@ export type OrganicPlatformId =
   | "instagram-story"
   | "linkedin"
   | "twitter"
+  | "bluesky"
   | "twitter-thread"
   | "reddit"
   | "facebook"

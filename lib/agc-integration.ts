@@ -58,6 +58,13 @@ export async function verifyAgcIntegration(request: Request): Promise<string | n
       const usage = snapshot.data() ?? {};
       const nonces: string[] = Array.isArray(usage.nonces) ? usage.nonces : [];
       if (nonces.includes(nonce) || nonces.length >= limit) return false;
+      // A signature from just before midnight remains valid for sixty seconds.
+      // Check yesterday's ledger before accepting it into today's allowance.
+      if (Date.now() - Date.parse(day + "T00:00:00Z") < 60_000) {
+        const previousDay = new Date(Date.parse(day + "T00:00:00Z") - 86400_000).toISOString().slice(0, 10);
+        const previous = (await tx.get(db.collection("agcIntegrationUsage").doc(previousDay))).data();
+        if (Array.isArray(previous?.nonces) && previous.nonces.includes(nonce)) return false;
+      }
       tx.set(ref, { nonces: [...nonces, nonce], expiresAt: new Date(Date.now() + 3 * 86400_000) });
       return true;
     });

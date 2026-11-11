@@ -7,6 +7,7 @@ export { INSTAGRAM_REEL } from "./instagram-reel";
 export { INSTAGRAM_STORY } from "./instagram-story";
 export { LINKEDIN } from "./linkedin";
 export { TWITTER } from "./twitter";
+export { BLUESKY } from "./bluesky";
 export { TWITTER_THREAD } from "./twitter-thread";
 export { REDDIT } from "./reddit";
 export { FACEBOOK } from "./facebook";
@@ -31,6 +32,7 @@ import { INSTAGRAM_REEL } from "./instagram-reel";
 import { INSTAGRAM_STORY } from "./instagram-story";
 import { LINKEDIN } from "./linkedin";
 import { TWITTER } from "./twitter";
+import { BLUESKY } from "./bluesky";
 import { TWITTER_THREAD } from "./twitter-thread";
 import { REDDIT } from "./reddit";
 import { FACEBOOK } from "./facebook";
@@ -57,6 +59,7 @@ export const PLATFORM_CONTRACTS: Record<string, PlatformContract> = {
   "instagram-story": INSTAGRAM_STORY,
   linkedin: LINKEDIN,
   twitter: TWITTER,
+  bluesky: BLUESKY,
   "twitter-thread": TWITTER_THREAD,
   reddit: REDDIT,
   facebook: FACEBOOK,

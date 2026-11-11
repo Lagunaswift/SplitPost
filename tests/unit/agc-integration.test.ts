@@ -1,12 +1,12 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { createHmac, createHash } from "node:crypto";
 
-const mock = vi.hoisted(() => ({ data: {} as Record<string, unknown>, fail: false }));
+const mock = vi.hoisted(() => ({ data: {} as Record<string, Record<string, unknown>>, fail: false }));
 vi.mock("@/lib/firebase-admin", () => ({ getAdminDb: () => ({
-  collection: () => ({ doc: () => ({}) }),
+  collection: () => ({ doc: (id: string) => ({ id }) }),
   runTransaction: async (fn: (tx: unknown) => unknown) => {
     if (mock.fail) throw new Error("Offline");
-    return fn({ get: async () => ({ data: () => mock.data }), set: (_ref: unknown, data: Record<string, unknown>) => { mock.data = data; } });
+    return fn({ get: async (ref: {id: string}) => ({ data: () => mock.data[ref.id] }), set: (ref: {id: string}, data: Record<string, unknown>) => { mock.data[ref.id] = data; } });
   },
 }) }));
 import { verifyAgcIntegration } from "@/lib/agc-integration";
@@ -24,8 +24,16 @@ beforeEach(() => {
   vi.stubEnv("AGC_INTEGRATION_USER_ID", "owner"); vi.stubEnv("AGC_INTEGRATION_PROJECT_ID", "agc"); vi.stubEnv("AGC_INTEGRATION_PILLAR_ID", "guides");
   vi.stubEnv("AGC_INTEGRATION_REQUESTS_PER_DAY", "2");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 describe("scoped AGC generation", () => {
+  it("rejects a valid signed request replayed across UTC midnight", async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-11T23:59:45Z"));
+    const req = request();
+    expect(await verifyAgcIntegration(req)).toBe("owner");
+    vi.setSystemTime(new Date("2026-11-12T00:00:15Z"));
+    expect(await verifyAgcIntegration(req)).toBeNull();
+    expect(await verifyAgcIntegration(request({}, "b".repeat(32)))).toBe("owner");
+  });
   it("authenticates signed requests without consuming the handler body", async () => {
     const req = request(); expect(await verifyAgcIntegration(req)).toBe("owner"); expect((await req.json()).projectId).toBe("agc");
   });
