@@ -334,6 +334,10 @@ STRUCTURE RULES:
 
 Write the full LinkedIn post. No labels or section markers needed.`;
 
+    case "bluesky":
+      return `OUTPUT FORMAT: BLUESKY
+Write one self-contained post under 300 characters, including the supplied website link. Use the source material and the project voice. State one specific observation. Do not invent results, add engagement bait or reproduce platform labels. Return only the post text.`;
+
     case "twitter":
       return `OUTPUT FORMAT — TWITTER/X:
 

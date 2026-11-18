@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAnthropicClient } from "@/lib/anthropic";
+import { verifyAgcIntegration } from "@/lib/agc-integration";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { getUser, getProject } from "@/lib/db-admin";
 import { checkAndReserveUsage, refundUsage } from "@/lib/usage-admin";
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   // 2. Auth
-  const userId = await verifyAuthToken(request);
+  const userId = await verifyAuthToken(request) ?? await verifyAgcIntegration(request);
   if (!userId) return unauthorisedResponse();
 
   // 3. Per-user rate limit

@@ -688,6 +688,7 @@ export const PLATFORMS = [
   { id: "instagram-story", label: "Instagram Story", maxChars: 800 },
   { id: "linkedin", label: "LinkedIn", maxChars: 3000 },
   { id: "twitter", label: "Twitter/X", maxChars: 280 },
+  { id: "bluesky", label: "Bluesky", maxChars: 300 },
   { id: "twitter-thread", label: "Twitter/X Thread", maxChars: 2240 },
   { id: "reddit", label: "Reddit", maxChars: 40000 },
   { id: "facebook", label: "Facebook", maxChars: 63206 },
@@ -730,6 +731,12 @@ export const PLATFORM_GROUPS: PlatformGroup[] = [
     label: "LinkedIn",
     variants: [{ id: "linkedin", label: "Post" }],
     defaultId: "linkedin",
+  },
+  {
+    key: "bluesky",
+    label: "Bluesky",
+    variants: [{ id: "bluesky", label: "Post" }],
+    defaultId: "bluesky",
   },
   {
     key: "twitter",

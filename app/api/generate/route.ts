@@ -5,6 +5,7 @@ import { checkUsageLimit, checkAndReserveUsage, refundUsage } from "@/lib/usage-
 import { getProject, getUser } from "@/lib/db-admin";
 import { PlatformResult, PLATFORM_GROUPS, Generation } from "@/lib/types";
 import { getEffectivePlanLimits } from "@/lib/plan-resolver";
+import { verifyAgcIntegration } from "@/lib/agc-integration";
 import { verifyAuthToken, unauthorisedResponse } from "@/lib/auth-server";
 import { detectInjection } from "@/lib/validate";
 import { GenerateRequestSchema, parseRequestBody } from "@/lib/schemas";
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
   if (!ipLimit.success) return rateLimitExceededResponse(ipLimit.reset);
 
   // 2. Auth verification — userId comes from token, never from body
-  const userId = await verifyAuthToken(request);
+  const userId = await verifyAuthToken(request) ?? await verifyAgcIntegration(request);
   if (!userId) return unauthorisedResponse();
 
   // 3. Per-user rate limit
