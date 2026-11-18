@@ -9,7 +9,7 @@ Set encrypted deployment values:
 - `AGC_INTEGRATION_USER_ID`: the existing SplitPost account used for AGC
 - `AGC_INTEGRATION_PROJECT_ID`: the existing AGC voice project
 - `AGC_INTEGRATION_PILLAR_ID`: its chosen editorial pillar
-- `AGC_INTEGRATION_REQUESTS_PER_DAY=6`: at most 30 is accepted by code
+- `AGC_INTEGRATION_REQUESTS_PER_DAY=6`: at most 30 is accepted by code; zero or an invalid value disables integration authentication
 
 Requests sign `agc-splitpost-v1`, method, pathname, timestamp, nonce and SHA-256 of the exact body, separated by newlines, with HMAC-SHA-256. Timestamp is milliseconds and must be within sixty seconds. Nonces are 32 lowercase hexadecimal characters. Headers are `x-agc-timestamp`, `x-agc-nonce` and `x-agc-signature`.
 

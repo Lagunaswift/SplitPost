@@ -26,6 +26,11 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 describe("scoped AGC generation", () => {
+  it.each(["0", "-1", "invalid", "1.5"])("rejects disabled or invalid allowance %s without reserving usage", async limit => {
+    vi.stubEnv("AGC_INTEGRATION_REQUESTS_PER_DAY", limit);
+    expect(await verifyAgcIntegration(request())).toBeNull();
+    expect(mock.data).toEqual({});
+  });
   it("rejects a valid signed request replayed across UTC midnight", async () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-11T23:59:45Z"));
     const req = request();

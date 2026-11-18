@@ -49,7 +49,8 @@ export async function verifyAgcIntegration(request: Request): Promise<string | n
     if (path === "/api/generate" && (!Array.isArray(data.platformIds) || data.platformIds.length > 3 || data.platformIds.some((p: unknown) => !["twitter", "bluesky", "reddit"].includes(String(p))) || data.retryContext)) return null;
     if (path === "/api/generate-blog" && (!["outline", "draft"].includes(data.step) || data.outputFormat !== "markdown")) return null;
     const rawLimit = Number(env.AGC_INTEGRATION_REQUESTS_PER_DAY ?? 6);
-    const limit = Number.isInteger(rawLimit) && rawLimit >= 1 ? Math.min(rawLimit, 30) : 6;
+    const limit = Number.isInteger(rawLimit) && rawLimit >= 0 ? Math.min(rawLimit, 30) : 0;
+    if (limit === 0) return null;
     const day = new Date().toISOString().slice(0, 10);
     const db = getAdminDb();
     const ref = db.collection("agcIntegrationUsage").doc(day);
